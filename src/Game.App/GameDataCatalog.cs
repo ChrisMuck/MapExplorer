@@ -126,6 +126,12 @@ public sealed class GameDataCatalog
         "location-placement"
     };
 
+    // Optional: without the document the world has no weather or dangerous paths.
+    private static readonly HashSet<string> HazardDocumentTypes = new(StringComparer.Ordinal)
+    {
+        HazardDataLoader.DocumentType
+    };
+
     private static readonly HashSet<string> TutorialDocumentTypes = new(StringComparer.Ordinal)
     {
         "tutorial-campaign"
@@ -183,7 +189,8 @@ public sealed class GameDataCatalog
         WorldGen.PlacementTable? placement,
         WorldGenerationPresetCatalog worldGeneration,
         TutorialCampaignDefinition tutorial,
-        IEnumerable<GameDataDocumentInfo> documents)
+        IEnumerable<GameDataDocumentInfo> documents,
+        HazardDefinitionSet? hazards = null)
     {
         RootPath = RequireText(rootPath, nameof(rootPath));
         UsesManifest = usesManifest;
@@ -218,6 +225,8 @@ public sealed class GameDataCatalog
         VariantInitialStates = initialStates;
         WorldGeneration = worldGeneration ?? throw new ArgumentNullException(nameof(worldGeneration));
         Tutorial = tutorial ?? throw new ArgumentNullException(nameof(tutorial));
+        Hazards = hazards ?? HazardDefinitionSet.Empty;
+        HazardTexts = new HazardTextResolver(textId => scenes.Texts.Resolve(textId));
         this.documents = (documents ?? throw new ArgumentNullException(nameof(documents))).ToList();
     }
 
@@ -243,6 +252,10 @@ public sealed class GameDataCatalog
     public WorldGenerationPresetCatalog WorldGeneration { get; }
     /// <summary>Validated deterministic composition of the curated tutorial world.</summary>
     public TutorialCampaignDefinition Tutorial { get; }
+    /// <summary>Weather and dangerous paths (core concept 8).</summary>
+    public HazardDefinitionSet Hazards { get; }
+    /// <summary>Localized hazard notices and warnings.</summary>
+    public HazardTextResolver HazardTexts { get; }
     public IReadOnlyList<GameDataDocumentInfo> Documents => documents;
 
     /// <summary>
@@ -286,6 +299,7 @@ public sealed class GameDataCatalog
         var visualDefinitionDocuments = sources.Where(source => VisualDefinitionDocumentTypes.Contains(source.DocumentType)).Select(source => source.Json).ToList();
         var placementDocuments = sources.Where(source => LocationPlacementDocumentTypes.Contains(source.DocumentType)).Select(source => source.Json).ToList();
         var tutorialDocuments = sources.Where(source => TutorialDocumentTypes.Contains(source.DocumentType)).Select(source => source.Json).ToList();
+        var hazardDocuments = sources.Where(source => HazardDocumentTypes.Contains(source.DocumentType)).Select(source => source.Json).ToList();
 
         var unsupported = sources
             .Where(source => !LocationDocumentTypes.Contains(source.DocumentType)
@@ -296,7 +310,8 @@ public sealed class GameDataCatalog
                 && !VisualDocumentTypes.Contains(source.DocumentType)
                 && !VisualDefinitionDocumentTypes.Contains(source.DocumentType)
                 && !LocationPlacementDocumentTypes.Contains(source.DocumentType)
-                && !TutorialDocumentTypes.Contains(source.DocumentType))
+                && !TutorialDocumentTypes.Contains(source.DocumentType)
+                && !HazardDocumentTypes.Contains(source.DocumentType))
             .Select(source => $"{source.RelativePath} ({source.DocumentType})")
             .ToList();
         if (unsupported.Count > 0)
@@ -327,6 +342,7 @@ public sealed class GameDataCatalog
             var placement = placementDocuments.Count == 0 ? null : LocationPlacementLoader.LoadFromJson(placementDocuments);
             if (placement != null) LocationPlacementLoader.ValidateAgainstCatalog(placement, authoring, seed => crossSystem.Evidence.Find(seed) != null);
             var tutorial = TutorialCampaignDataLoader.LoadFromJson(tutorialDocuments, locations);
+            var hazards = hazardDocuments.Count == 0 ? HazardDefinitionSet.Empty : HazardDataLoader.LoadFromJson(hazardDocuments, scenes.Texts.ContainsInDefaultLocale);
             return new GameDataCatalog(
                 rootPath,
                 usesManifest,
@@ -340,7 +356,8 @@ public sealed class GameDataCatalog
                 placement,
                 worldGeneration,
                 tutorial,
-                sources.Select(source => new GameDataDocumentInfo(source.RelativePath, source.DocumentType, source.SchemaVersion)));
+                sources.Select(source => new GameDataDocumentInfo(source.RelativePath, source.DocumentType, source.SchemaVersion)),
+                hazards);
         }
         catch (LocationDataException)
         {

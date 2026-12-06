@@ -1,0 +1,42 @@
+{
+  "documentType": "hazard-definitions",
+  "schemaVersion": 1,
+  "contentVersion": 1,
+  "items": [
+    {
+      "id": "hazard-storm",
+      "kind": "weather",
+      "nameTextId": "hazard.storm.name",
+      "noticeTextId": "hazard.storm.notice",
+      "terrains": ["Mountain", "Hills", "Coast", "Snow"],
+      "effect": { "haltsTravel": true },
+      "radius": 1,
+      "warningDays": 1,
+      "minActiveDays": 2,
+      "maxActiveDays": 5,
+      "driftIntervalDays": 2,
+      "dailyFormationPercent": 20,
+      "maxConcurrent": 2
+    },
+    {
+      "id": "hazard-scree-pass",
+      "kind": "path",
+      "nameTextId": "hazard.scree-pass.name",
+      "noticeTextId": "hazard.scree-pass.notice",
+      "terrains": ["Hills"],
+      "effect": { "supplyLoss": 2 },
+      "mitigation": { "role": "Engineer", "effect": { "extraMovementCost": 1 }, "textId": "hazard.scree-pass.mitigation" },
+      "tilesPerHazard": 15
+    },
+    {
+      "id": "hazard-fever-swamp",
+      "kind": "path",
+      "nameTextId": "hazard.fever-swamp.name",
+      "noticeTextId": "hazard.fever-swamp.notice",
+      "terrains": ["Swamp"],
+      "effect": { "injuresMember": true },
+      "mitigation": { "role": "Medic", "effect": {}, "textId": "hazard.fever-swamp.mitigation" },
+      "tilesPerHazard": 6
+    }
+  ]
+}

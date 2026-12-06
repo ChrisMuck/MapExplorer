@@ -10,9 +10,19 @@ namespace Game.App
 public sealed class MoveExpeditionResult
 {
     private MoveExpeditionResult(bool success, HexCoord? from, HexCoord? to, int cost,
-        IEnumerable<SceneDescriptionResult>? arrivalScenes, string? error)
+        IEnumerable<SceneDescriptionResult>? arrivalScenes, string? error,
+        IEnumerable<HazardWarning>? hazardWarnings = null,
+        IEnumerable<string>? hazardWarningTexts = null,
+        IEnumerable<HazardOutcome>? hazardOutcomes = null,
+        IEnumerable<KnownHazardState>? noticedHazards = null,
+        bool needsHazardConfirmation = false)
     {
         Success = success;
+        HazardWarnings = (hazardWarnings ?? Enumerable.Empty<HazardWarning>()).ToList();
+        HazardWarningTexts = (hazardWarningTexts ?? Enumerable.Empty<string>()).ToList();
+        HazardOutcomes = (hazardOutcomes ?? Enumerable.Empty<HazardOutcome>()).ToList();
+        NoticedHazards = (noticedHazards ?? Enumerable.Empty<KnownHazardState>()).ToList();
+        NeedsHazardConfirmation = needsHazardConfirmation;
         From = from;
         To = to;
         Cost = cost;
@@ -32,10 +42,37 @@ public sealed class MoveExpeditionResult
 
     public string? Error { get; }
 
+    /// <summary>
+    /// The step leads into known hazards and was not taken. The player sees the fixed consequences
+    /// and repeats the move with confirmation (core concept 8).
+    /// </summary>
+    public bool NeedsHazardConfirmation { get; }
+
+    /// <summary>Known hazards on the destination and what they do to this group.</summary>
+    public IReadOnlyList<HazardWarning> HazardWarnings { get; }
+
+    /// <summary>Player text for each warning, e.g. "Geröllpass: −2 Vorräte".</summary>
+    public IReadOnlyList<string> HazardWarningTexts { get; }
+
+    /// <summary>What the hazards did after the expedition went anyway.</summary>
+    public IReadOnlyList<HazardOutcome> HazardOutcomes { get; }
+
+    /// <summary>Hazards the expedition noticed for the first time after this step.</summary>
+    public IReadOnlyList<KnownHazardState> NoticedHazards { get; }
+
     public static MoveExpeditionResult Moved(HexCoord from, HexCoord to, int cost,
-        IEnumerable<SceneDescriptionResult>? arrivalScenes = null)
+        IEnumerable<SceneDescriptionResult>? arrivalScenes = null,
+        IEnumerable<HazardOutcome>? hazardOutcomes = null,
+        IEnumerable<KnownHazardState>? noticedHazards = null)
     {
-        return new MoveExpeditionResult(true, from, to, cost, arrivalScenes, null);
+        return new MoveExpeditionResult(true, from, to, cost, arrivalScenes, null,
+            hazardOutcomes: hazardOutcomes, noticedHazards: noticedHazards);
+    }
+
+    public static MoveExpeditionResult ConfirmHazards(HexCoord from, HexCoord to, IReadOnlyList<HazardWarning> warnings, IEnumerable<string> warningTexts)
+    {
+        return new MoveExpeditionResult(false, from, to, 0, null, "The destination has known hazards; confirm to go anyway.",
+            warnings, warningTexts, needsHazardConfirmation: true);
     }
 
     public static MoveExpeditionResult Rejected(string error)

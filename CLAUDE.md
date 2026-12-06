@@ -48,7 +48,7 @@ Do not use a fast/simple model for:
 - Use commands for player actions.
 - Add or update tests when changing `Game.Core`.
 - Map: hidden logical hex grid, low-poly 3D presentation with a freely rotatable orthographic camera, relief only visual, no permanent visible hex lines.
-- No failure through bad luck: outcomes follow rules and decisions, never dice, including travel and scouts. Hazards are foreseeable world state with certain consequences. Randomness only for world generation.
+- No failure through bad luck: outcomes follow rules and decisions, never dice, including travel and scouts. Hazards are foreseeable world state with certain consequences. Randomness never decides the expedition's progress; the world may develop with seeded randomness (weather, territory, changing places), but never without a prior warning.
 - A missing role hides an option entirely; roles reveal opportunities through scene text.
 - Use portraits/images/placeholders for important communication and discoveries.
 - Change the concept only in `docs/kernkonzept.md`.

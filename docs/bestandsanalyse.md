@@ -96,12 +96,15 @@ Voraussetzungen „Wissen bekannt“ und „Gegenstand dabei“ gibt es; fehlend
 fehlende Gegenstände, unpassende Zustände und erledigte Aktionen blenden Optionen aus. „Ruf mindestens“
 folgt mit den Ruf-Stufen (Schritt 5), „Merker gesetzt“ mit dem Geheimnis-Format (Schritt 7).
 
-Weitere Zufallsstellen außerhalb der Ortsaktionen, die nach Kernkonzept 3.2 alle wegfallen müssen:
+Zufall darf die Entwicklung der Welt bestimmen, aber nie das Vorankommen der Expedition (Kernkonzept
+3.2, präzisiert am 6. Dezember 2026). Weitere Zufallsstellen außerhalb der Ortsaktionen:
 
 - Kundschafter-Missionen würfeln ihren Ausgang (`ScoutMissionResolutionService`); das wird in
   Schritt 4 auf Regeln umgestellt.
 - Verzweigungen verzögerter Folgen werden gewichtet ausgewählt (`ConsequenceDefinition.SelectBranch`).
-  Sie müssen von Bedingungen abhängen, etwa davon, was die Expedition getan hat.
+  Das ist Weltentwicklung und darf bleiben, solange die Auswahl aus dem Startwert der Welt kommt und
+  die Folgen sich ankündigen, bevor sie die Expedition treffen. Wo eine Verzweigung davon abhängen
+  soll, was die Expedition getan hat, wird das als Bedingung ergänzt.
 - Fundtabellen ziehen Funde (`LocationFindingAcquisitionService`); das wird mit den Fundorten neu
   geregelt (Schritt 6): Was wo liegt, legt die Welterzeugung fest.
 - Dauer und Ertrag der Auswertung liegen in einer Spanne (`FindingAnalysisHandoffService`). Das wird
@@ -168,13 +171,34 @@ Grauen-Logik der Beispielkette lässt sich darauf abbilden.
 | Sperren an Kanten (`IsBlockedByEdgeLocation`, Schluchten, Brücken). | **bleibt**: Das sind die gesperrten Wege aus dem Konzept. |
 | `EndDayCommand` verbraucht 2 Vorräte pro Tag, unabhängig von der Gruppengröße. Sind die Vorräte aufgebraucht, ist die Expedition verloren. | 1 Vorrat pro Tag (in Daten einstellbar). Ohne Vorräte **hungert** die Expedition: Mitglieder werden geschwächt, die Moral sinkt. Kein sofortiger Verlust. |
 | Bewegungspunkte sichtbar und als Kosten für Aktionen. | **bleibt** |
-| Keine Reisegefahren als Teil der Welt. | **Neu:** Wetterlagen und gefährliche Wege als Weltzustand, bei der Welterzeugung festgelegt und mit der Zeit fortgeschrieben, erkennbar durch Kundschafter, Einwohner und Zeichen. Wer ein Feld mit bekannter Gefahr betreten will, sieht vorher die festen Folgen. |
+| Keine Reisegefahren als Teil der Welt. | **Neu:** Gefährliche Wege als Weltzustand aus der Welterzeugung, Unwetter, die während des Spiels entstehen und weiterziehen, erkennbar durch Sicht, Kundschafter, Einwohner und Zeichen. Wer ein Feld mit bekannter Gefahr betreten will, sieht vorher die festen Folgen. |
 
 **Stand Schritt 3a (Branch `rebuild/reise-zum-ziel`):** Das Tagesende verbraucht 1 Vorrat pro Tag;
 reichen die Vorräte nicht, sinkt die Stimmung, ein Mitglied wird geschwächt (Träger zuerst) und ein
 Ereignis „Hunger“ entsteht. Die Expedition bleibt aktiv. Eine zunächst gebaute Wegsuche mit
-Mehrtagesreise hat der Owner verworfen; die Reise bleibt Feld für Feld. Offen für Schritt 3b: Wetter
-und gefährliche Wege als erkennbare Gefahren.
+Mehrtagesreise hat der Owner verworfen; die Reise bleibt Feld für Feld.
+
+**Stand Schritt 3b (Branch `rebuild/gefahren`):** Gefahrenarten stehen in
+`GameData/World/hazard-definitions.json` (Unwetter, Geröllpass, Fiebersumpf) und werden beim Laden
+geprüft. Die Welt hält Gefahren (`WorldState.Hazards`), das Wissen die bemerkten Gefahren
+(`KnowledgeState.KnownHazards`); beide stehen in den Laufzeit-Schnappschüssen.
+
+- **Unwetter entstehen während des Spiels** aus dem Startwert der Welt und dem Tag (Owner-Entscheidung
+  vom 6. Dezember 2026: fest platzierte Unwetter wirken nicht lebendig). Sie entstehen über passendem
+  Gelände, kündigen sich mindestens einen Tag vorher an und ziehen in ihre Windrichtung weiter. Wer
+  sie gesehen hat, kann ihren Weg genau vorhersagen. Die Expedition sieht Fronten auf 4 Felder, mit
+  Kundschafter auf 6. Die Prüfung der Daten stellt sicher, dass eine Front immer einen Tag vorher
+  sichtbar ist.
+- **Gefährliche Wege** sind dauerhaft und vom Nachbarfeld aus zu sehen. In erzeugten Welten verteilt
+  sie die Erzeugung (nicht an der Basis, ihren Nachbarfeldern und den Orten); die Tutorial-Welt hat
+  noch keine.
+- Wer ein Feld mit bekannter Gefahr betreten will, bekommt die festen Folgen angezeigt und muss
+  bestätigen. Rollen mildern: Ingenieur sichert den Geröllpass (+1 Bewegungspunkt statt −2 Vorräte),
+  Sanitäter verhindert das Sumpffieber.
+- Wer im Unwetter steht, sitzt fest, bis es weiterzieht; jeder Tag kostet trotzdem einen Vorrat.
+- Folgen treten nur für bemerkte Gefahren ein: Die Welt trifft die Expedition nie ohne Vorwarnung.
+- WPF-Simulator und Unity bestätigen vorläufig durch einen zweiten Klick auf dasselbe Ziel; die
+  eigentliche Oberfläche dafür kommt mit Schritt 9.
 
 ### 3.7 Gruppe, Rollen, Basis: passt, Details anpassen
 
@@ -319,7 +343,7 @@ blockiert die ersten Schritte nicht.
 | Frage | Entscheidung |
 | --- | --- |
 | Ruf als eigener Wert oder aus Vertrauen und Zorn berechnet? | **berechnet**: Effekte ändern weiter Vertrauen, Zorn, Furcht; die Ruf-Stufe ergibt sich daraus. So bleiben Daten und Reaktionsregeln gültig. |
-| Zufall im Spiel? | **keiner** (verschärft am 6. Dezember 2026): Eine Expedition scheitert nie durch Pech, nur durch Entscheidungen. Auch Reisen und Kundschafter folgen Regeln; Gefahren sind erkennbarer Teil der Welt. Zufall nur bei der Welterzeugung. |
+| Zufall im Spiel? | **nie für das Vorankommen der Expedition** (6. Dezember 2026): Eine Expedition scheitert nie durch Pech, nur durch Entscheidungen. Auch Reisen und Kundschafter folgen Regeln; Gefahren sind erkennbarer Teil der Welt. Die Welt selbst darf sich mit Zufall aus dem Startwert entwickeln (Wetter, Gebiete, Orte), aber nie ohne Vorwarnung. |
 | Kundschafter-Missionen im Vertical Slice? | **behalten** (geändert am 6. Dezember 2026): Wer ausgesandt ist, fehlt in der Gruppe; dafür bringt er Wissen über die Welt mit (Abschnitt 3.8) |
 | Träger und Soldaten benannt oder als Einheiten? | **offen**: benannt passt zu „Rollen bemerken“, Einheiten sind einfacher zu verwalten |
 | Reisen per Ziel oder per Feld? | **per Feld** (geändert am 6. Dezember 2026): Die Expedition zieht wie bisher von Feld zu Feld; keine automatische Wegsuche |

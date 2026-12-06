@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Core;
 
 namespace Game.App
 {
@@ -19,9 +20,13 @@ public sealed class EndDayResult
         IEnumerable<ScoutMissionResolutionResult>? scoutResolutions,
         string? error,
         bool hungerDay = false,
-        string? weakenedMemberId = null)
+        string? weakenedMemberId = null,
+        IEnumerable<KnownHazardState>? noticedHazards = null,
+        string? heldByHazardId = null)
     {
         Success = success;
+        NoticedHazards = (noticedHazards ?? Enumerable.Empty<KnownHazardState>()).ToList();
+        HeldByHazardId = heldByHazardId;
         WorldDay = worldDay;
         ExpeditionDay = expeditionDay;
         SuppliesConsumed = suppliesConsumed;
@@ -48,6 +53,12 @@ public sealed class EndDayResult
     /// <summary>The member weakened by hunger, if anyone could still be weakened.</summary>
     public string? WeakenedMemberId { get; }
 
+    /// <summary>Hazards noticed at the start of the new day, such as a forming weather front.</summary>
+    public IReadOnlyList<KnownHazardState> NoticedHazards { get; }
+
+    /// <summary>The known weather that holds the expedition in place today, if any.</summary>
+    public string? HeldByHazardId { get; }
+
     public IReadOnlyList<ScoutMissionResolutionResult> ScoutResolutions
     {
         get { return scoutResolutions; }
@@ -62,9 +73,11 @@ public sealed class EndDayResult
         IEnumerable<ScoutMissionResolutionResult>? scoutResolutions = null,
         bool expeditionLost = false,
         bool hungerDay = false,
-        string? weakenedMemberId = null)
+        string? weakenedMemberId = null,
+        IEnumerable<KnownHazardState>? noticedHazards = null,
+        string? heldByHazardId = null)
     {
-        return new EndDayResult(true, worldDay, expeditionDay, suppliesConsumed, expeditionLost, scoutResolutions, null, hungerDay, weakenedMemberId);
+        return new EndDayResult(true, worldDay, expeditionDay, suppliesConsumed, expeditionLost, scoutResolutions, null, hungerDay, weakenedMemberId, noticedHazards, heldByHazardId);
     }
 
     public static EndDayResult Rejected(string error)

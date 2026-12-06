@@ -62,9 +62,10 @@ public sealed class SimulationSession
         return result;
     }
 
-    public MoveExpeditionResult MoveExpedition(HexCoord destination)
+    /// <param name="acceptKnownHazards">The player has seen the hazard warnings for the destination and goes anyway.</param>
+    public MoveExpeditionResult MoveExpedition(HexCoord destination, bool acceptKnownHazards = false)
     {
-        var result = Application.MoveExpedition(Game, destination);
+        var result = Application.MoveExpedition(Game, destination, acceptKnownHazards);
         Record("move-expedition", result.Success, result.Error ?? destination.ToString());
         return result;
     }

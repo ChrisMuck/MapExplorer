@@ -80,8 +80,16 @@ Dasselbe Wissen öffnet später die Höhle und hilft beim ersten Kontakt mit den
   mildern (Träger sichern Lasten, ein Ingenieur sichert einen Steig).
 - Wer ins **Unbekannte** geht, weiß, dass es unbekannt ist. Auch dort haben schwere Folgen Vorzeichen,
   die man rechtzeitig sehen kann, etwa eine Wolkenwand am Vortag.
-- Zufall gibt es nur bei der **Erzeugung der Welt** (Gelände, Auswahl der Geheimnisse, Fundorte,
-  Wetterlagen). Alles, was dabei entsteht, ist im Spiel erkennbar.
+- **Zufall bestimmt nie das Vorankommen der Expedition**: nicht, was eine Handlung bewirkt, nicht, was
+  ein Kundschafter erlebt, nicht, was auf einem Weg passiert.
+- **Die Welt entwickelt sich dagegen auch mit Zufall** (Entscheidung vom 6. Dezember 2026): Unwetter
+  entstehen und ziehen weiter, Völker übernehmen oder verlassen Gebiete, Orte verändern sich mit der
+  Zeit. Dieser Zufall kommt aus dem Startwert der Welt und ist reproduzierbar. Er trifft die Expedition
+  **nie ohne Vorwarnung**: Was sie betrifft, kündigt sich an, bevor es wirkt (eine Wolkenwand am
+  Vortag, Pfähle an einer neuen Grenze, Gerüchte über ein verlassenes Dorf).
+- Wer zu lange wartet, findet einen Ort womöglich unter **anderen Bedingungen** vor: Ein Fund ist
+  schwerer zu erreichen, ein Rätsel verlangt anderes Wissen, ein Volk ist weitergezogen. Auch das ist
+  eine Folge von Entscheidungen, nicht Pech.
 
 Ein Scheitern soll sich anfühlen wie „Hätte ich auf Mara gehört“, nie wie Pech.
 
@@ -512,8 +520,8 @@ Aufbauspiel und keine Wirtschaft.
 ## 19. Tests und Werkzeuge
 
 - Jede Änderung an `Game.Core` bekommt Tests. Kernlogik hängt nicht von manuellen Unity-Tests ab.
-- Während des Spiels gibt es keinen Zufall, der über Ergebnisse entscheidet (Abschnitt 3.2). Der
-  Zufall der Welterzeugung kommt aus dem Startwert der Welt und ist reproduzierbar.
+- Zufall entscheidet nie über das Vorankommen der Expedition (Abschnitt 3.2). Zufall in der Erzeugung
+  und in der Entwicklung der Welt kommt aus dem Startwert der Welt und ist reproduzierbar.
 - Der **Simulationsrunner** (Konsole und WPF) zeigt die verborgene Weltentwicklung und dient dem
   Balancing.
 - Der **Text-Prototyp** bleibt Referenz für das gewünschte Spielgefühl.
