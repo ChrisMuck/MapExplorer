@@ -31,6 +31,8 @@ var gameStateTests = new GameStateTests();
 gameStateTests.RunAll();
 var moveCommandTests = new MoveExpeditionCommandTests();
 moveCommandTests.RunAll();
+var travelTests = new TravelTests();
+travelTests.RunAll();
 var annotationTests = new MapAnnotationCommandTests();
 annotationTests.RunAll();
 var scoutMissionTests = new SendScoutMissionCommandTests();
@@ -1616,20 +1618,33 @@ internal sealed class ExpeditionLifecycleCommandTests
 
     private static void EndDayWithoutFoodLosesExpedition()
     {
+        // Hunger instead of instant loss (core concept 8): the expedition is weakened, never lost by hunger.
         var map = HexMapState.CreateFilled(new HexMapBounds(3, 3), TerrainType.Grassland);
         var expedition = new ExpeditionState(
             1,
             new HexCoord(1, 0),
-            new[] { new ExpeditionMemberState("scout", "Scout", ExpeditionMemberRole.Scout) },
-            supplies: 1);
+            new[]
+            {
+                new ExpeditionMemberState("scout", "Scout", ExpeditionMemberRole.Scout),
+                new ExpeditionMemberState("carrier", "Carrier", ExpeditionMemberRole.Carrier)
+            },
+            supplies: 0,
+            morale: 70);
         var game = new GameState(new WorldState(map), new KnowledgeState(), new PlayerNotesState(), expedition, new BaseState(HexCoord.Zero));
 
-        var result = new EndDayCommand(suppliesPerDay: 2).Execute(game);
+        var result = new EndDayCommand().Execute(game);
 
-        AssertTrue(result.Success, "End day with last food succeeds as failure result");
-        AssertTrue(result.ExpeditionLost, "End day reports lost expedition");
-        AssertEqual(ExpeditionStatus.Lost, game.Expedition.Status, "Expedition is lost after food reaches zero");
-        AssertEqual(ExpeditionStatus.Lost, game.Base.LastExpeditionOutcome, "Lost outcome stored after supplies run out");
+        AssertTrue(result.Success, "End day without food succeeds");
+        AssertTrue(result.HungerDay, "End day reports a hunger day");
+        AssertFalse(result.ExpeditionLost, "Hunger does not lose the expedition");
+        AssertEqual(ExpeditionStatus.Active, game.Expedition.Status, "Expedition stays active while hungry");
+        AssertEqual("carrier", result.WeakenedMemberId, "Hunger weakens carriers first");
+        AssertEqual(ExpeditionMemberStatus.Injured, game.Expedition.FindMember("carrier")!.Status, "The weakened member can no longer contribute");
+        AssertEqual(70 - EndDayCommand.HungerMoraleLoss, game.Expedition.Morale, "Hunger lowers morale");
+        AssertTrue(game.Events.Events.Any(item => item.Kind == EventKind.Hunger), "Hunger is reported as an event");
+
+        var second = new EndDayCommand().Execute(game);
+        AssertEqual("scout", second.WeakenedMemberId, "The next hungry day weakens the next member who can still contribute");
     }
 
     private static void AssertEqual<T>(T expected, T actual, string message)

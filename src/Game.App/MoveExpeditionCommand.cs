@@ -115,62 +115,7 @@ public sealed class MoveExpeditionCommand
 
     private static bool IsBlockedByEdgeLocation(GameState game, HexCoord from, HexCoord to)
     {
-        if (HasOpenedRouteAcrossEdge(game.World, from, to))
-        {
-            return false;
-        }
-
-        foreach (var location in game.World.Locations)
-        {
-            if (location.Anchor.Kind == LocationAnchorKind.Edge &&
-                location.Anchor.Coords.Count == 2 &&
-                EdgeMatches(location.Anchor.Coords[0], location.Anchor.Coords[1], from, to) &&
-                IsBlockingOperationalState(location.OperationalStateId))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool HasOpenedRouteAcrossEdge(WorldState world, HexCoord from, HexCoord to)
-    {
-        foreach (var path in world.Paths)
-        {
-            // A authored visual road can still terminate at a damaged bridge or ravine. Only the
-            // ordinary OpenRoute effect creates a route that overrides an active edge obstacle.
-            // Without this distinction, a map artist could accidentally make a blocked location
-            // traversable merely by drawing the historical road through it.
-            if (path.Kind != WorldPathKind.Road ||
-                !path.Id.StartsWith("route-opened-", StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            for (var i = 0; i < path.Coords.Count - 1; i++)
-            {
-                if (EdgeMatches(path.Coords[i], path.Coords[i + 1], from, to))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private static bool EdgeMatches(HexCoord a, HexCoord b, HexCoord from, HexCoord to)
-    {
-        return (a == from && b == to) || (a == to && b == from);
-    }
-
-    private static bool IsBlockingOperationalState(string operationalStateId)
-    {
-        return operationalStateId == LocationStateIds.Operational.Blocked ||
-            operationalStateId == LocationStateIds.Operational.RiskyPassage ||
-            operationalStateId == LocationStateIds.Operational.Destroyed ||
-            operationalStateId == LocationStateIds.Operational.Sealed;
+        return WorldPassability.IsEdgeBlocked(game.World, from, to);
     }
 
     private void ApplyFactionEntry(GameState game, HexTileState destinationTile, HexCoord destination)

@@ -13,6 +13,7 @@ public enum EventKind
     WarningSign,
     FactionReaction,
     FoundObject,
-    WorldConsequence
+    WorldConsequence,
+    Hunger
 }
 }

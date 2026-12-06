@@ -171,6 +171,15 @@ Grauen-Logik der Beispielkette lässt sich darauf abbilden.
 
 Der Hexkarten-Unterbau bleibt; nur die Bedienung wechselt von Feldschritten zu Zielreisen.
 
+**Stand Schritt 3a (Branch `rebuild/reise-zum-ziel`):** `TravelRoutePlanner` (Core) sucht den
+günstigsten Weg über bekannte Felder und beachtet gesperrte Kanten (`WorldPassability`, jetzt von
+Einzelschritt und Reise gemeinsam genutzt). `TravelToCommand` zeigt vorab Weg, Tage und Vorräte und
+reist Schritt für Schritt über `MoveExpeditionCommand` und `EndDayCommand`; die Reise hält am Ziel,
+an einem Ort auf dem Weg, bei neuen Ereignissen, Kundschafter-Rückkehr und Hunger. Das Tagesende
+verbraucht 1 Vorrat pro Tag; reichen die Vorräte nicht, sinkt die Stimmung und ein Mitglied wird
+geschwächt (Träger zuerst), die Expedition bleibt aktiv. Offen für Schritt 3b: Wetter und gefährliche
+Wege als erkennbare Gefahren in der Reisevorschau. Die Oberfläche nutzt den Reisebefehl noch nicht.
+
 ### 3.7 Gruppe, Rollen, Basis: passt, Details anpassen
 
 **Was passt:**

@@ -18,6 +18,7 @@ public sealed class GameApplication
     private readonly LocationInteractionDefinitionSet locationInteractionDefinitions;
     private readonly IReadOnlyList<SpecialLocationState>? locationInstances;
     private readonly EndDayCommand endDayCommand;
+    private readonly TravelToCommand travelToCommand;
     private readonly AddMapMarkerCommand addMapMarkerCommand = new AddMapMarkerCommand();
     private readonly AddMapNoteCommand addMapNoteCommand = new AddMapNoteCommand();
     private readonly SendScoutMissionCommand sendScoutMissionCommand;
@@ -146,6 +147,7 @@ public sealed class GameApplication
         endDayCommand = new EndDayCommand(
             scoutMissionResolutionService: new ScoutMissionResolutionService(crossSystemData?.Evidence, crossSystemData?.FactionSignatures, crossSystemData?.ScoutContent),
             worldPhaseService: worldPhaseService);
+        travelToCommand = new TravelToCommand(movementCostService, moveExpeditionCommand, endDayCommand);
         advanceBaseTimeCommand = new AdvanceBaseTimeCommand(worldPhaseService);
     }
 
@@ -202,6 +204,18 @@ public sealed class GameApplication
     public EndDayResult EndDay(GameState game)
     {
         return endDayCommand.Execute(game);
+    }
+
+    /// <summary>Route, days and supplies for a journey to a destination, before the player decides (core concept 8).</summary>
+    public TravelPreview PreviewTravel(GameState game, HexCoord destination)
+    {
+        return travelToCommand.Preview(game, destination);
+    }
+
+    /// <summary>Travel to a destination over several days; stops as soon as something happens.</summary>
+    public TravelResult TravelTo(GameState game, HexCoord destination)
+    {
+        return travelToCommand.Execute(game, destination);
     }
 
     public MapAnnotationResult AddMapMarker(GameState game, HexCoord coord, PlayerMapMarkerKind kind, string label, string? factionId = null)
