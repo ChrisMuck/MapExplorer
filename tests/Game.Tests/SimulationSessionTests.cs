@@ -193,10 +193,10 @@ internal sealed class SimulationSessionTests
             active.UnsecuredKnowledge);
 
         var interaction = playback.Session.GetLocationInteraction("location-route-proof", scoutOnlyPreview);
-        var rebuild = interaction.Interaction!.Options.Single(option => option.Action.Id == "action-rebuild-bridge");
-
         AssertTrue(interaction.Success, "A hypothetical team uses the normal shared location option query");
-        AssertFalse(rebuild.IsAvailable, "Bridge repair is unavailable in the team preview without an engineer");
+        AssertTrue(interaction.Interaction!.FindOption("action-rebuild-bridge") == null, "Bridge repair is not offered in the team preview without an engineer");
+        AssertEqual(LocationOptionHiddenReason.MissingRole, interaction.Interaction.FindHiddenOption("action-rebuild-bridge")?.Reason,
+            "Bridge repair is hidden in the team preview because the engineer role is missing");
         AssertEqual(2, playback.Session.Game.Expedition.Members.Count, "Read-only team preview does not change the active expedition");
     }
 

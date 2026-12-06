@@ -6,6 +6,39 @@ using System.Linq;
 namespace Game.Core
 {
 
+/// <summary>
+/// What the expedition currently knows and carries, for knowledge- and item-gated actions
+/// (core concept 3.1). Built by the application layer from <c>KnowledgeState</c> and the expedition.
+/// </summary>
+public sealed class LocationRequirementContext
+{
+    public static readonly LocationRequirementContext Empty = new(Array.Empty<string>(), Array.Empty<string>());
+
+    public LocationRequirementContext(IEnumerable<string> knownEvidenceDefinitionIds, IEnumerable<string> carriedItemDefinitionIds)
+    {
+        KnownEvidenceDefinitionIds = new HashSet<string>(knownEvidenceDefinitionIds ?? Array.Empty<string>(), StringComparer.Ordinal);
+        CarriedItemDefinitionIds = new HashSet<string>(carriedItemDefinitionIds ?? Array.Empty<string>(), StringComparer.Ordinal);
+    }
+
+    public IReadOnlyCollection<string> KnownEvidenceDefinitionIds { get; }
+
+    public IReadOnlyCollection<string> CarriedItemDefinitionIds { get; }
+}
+
+/// <summary>An action that is not offered, with the reason it is hidden.</summary>
+public sealed class LocationHiddenOption
+{
+    public LocationHiddenOption(LocationActionDefinition action, LocationOptionHiddenReason reason)
+    {
+        Action = action ?? throw new ArgumentNullException(nameof(action));
+        Reason = reason;
+    }
+
+    public LocationActionDefinition Action { get; }
+
+    public LocationOptionHiddenReason Reason { get; }
+}
+
 public sealed class LocationInteractionOption
 {
     public LocationInteractionOption(
@@ -14,7 +47,8 @@ public sealed class LocationInteractionOption
         string? lockedReason,
         int rawRisk,
         LocationRiskBand riskBand,
-        LocationEstimateConfidence confidence)
+        LocationEstimateConfidence confidence,
+        IEnumerable<string>? unlockedByKnowledge = null)
     {
         Action = action ?? throw new ArgumentNullException(nameof(action));
         IsAvailable = isAvailable;
@@ -22,7 +56,11 @@ public sealed class LocationInteractionOption
         RawRisk = rawRisk;
         RiskBand = riskBand;
         Confidence = confidence;
+        UnlockedByKnowledge = new List<string>(unlockedByKnowledge ?? Enumerable.Empty<string>());
     }
+
+    /// <summary>Evidence definition IDs whose knowledge unlocked this option, for "Weil ihr wisst: …".</summary>
+    public IReadOnlyList<string> UnlockedByKnowledge { get; }
 
     public LocationActionDefinition Action { get; }
 
@@ -44,16 +82,27 @@ public sealed class LocationInteractionModel
     public LocationInteractionModel(
         SpecialLocationState location,
         IEnumerable<LocationInteractionOption> options,
-        LocationContentProfileDefinition? contentProfile = null)
+        LocationContentProfileDefinition? contentProfile = null,
+        IEnumerable<LocationHiddenOption>? hiddenOptions = null)
     {
         Location = location ?? throw new ArgumentNullException(nameof(location));
         Options = new List<LocationInteractionOption>(options ?? throw new ArgumentNullException(nameof(options)));
         ContentProfile = contentProfile;
+        HiddenOptions = new List<LocationHiddenOption>(hiddenOptions ?? Enumerable.Empty<LocationHiddenOption>());
     }
 
     public SpecialLocationState Location { get; }
 
+    /// <summary>Options the player sees: available ones and ones locked only by costs or position.</summary>
     public IReadOnlyList<LocationInteractionOption> Options { get; }
+
+    /// <summary>Options not offered because a role, knowledge, item or state is missing (core concept 3.3).</summary>
+    public IReadOnlyList<LocationHiddenOption> HiddenOptions { get; }
+
+    public LocationHiddenOption? FindHiddenOption(string actionId)
+    {
+        return HiddenOptions.FirstOrDefault(option => option.Action.Id == actionId);
+    }
 
     /// <summary>Authored presentation for this location, or null when no content profile is set.</summary>
     public LocationContentProfileDefinition? ContentProfile { get; }
@@ -75,26 +124,26 @@ public sealed class LocationInteractionModel
 public sealed class LocationInteractionService
 {
     private readonly LocationInteractionDefinitionSet definitions;
-    private readonly Random rng;
 
-    public LocationInteractionService(LocationInteractionDefinitionSet definitions, Random? rng = null)
+    public LocationInteractionService(LocationInteractionDefinitionSet definitions)
     {
         this.definitions = definitions ?? throw new ArgumentNullException(nameof(definitions));
-        this.rng = rng ?? new Random();
     }
 
     public LocationInteractionDefinitionSet Definitions => definitions;
 
     /// <summary>
-    /// Resolves an action's outcome table for the given risk band into a concrete tier + effect bundle
-    /// (concept Section 17.6). Returns null when the action has no outcome table (e.g. project actions).
-    /// A forced tier bypasses the weighted roll for deterministic tests.
+    /// Resolves an action's outcome table for the given risk band into a concrete tier + effect bundle.
+    /// Rules, not dice (core concept 3.2): the same action in the same band always has the same result,
+    /// the tier with the highest authored weight in that band's row (the first one on a tie). Different
+    /// results come from different situations (state, modifiers, faction attitude) and different actions.
+    /// Returns null when the action has no outcome table (e.g. project actions). A forced tier is for
+    /// tests and development scenarios.
     /// </summary>
     public LocationOutcomeResolution? ResolveOutcome(
         LocationActionDefinition action,
         LocationRiskBand band,
-        LocationOutcomeTier? forcedTier = null,
-        IDeterministicRandomSource? deterministicRandom = null)
+        LocationOutcomeTier? forcedTier = null)
     {
         if (action == null)
         {
@@ -107,43 +156,37 @@ public sealed class LocationInteractionService
             return null;
         }
 
-        var tier = forcedTier ?? RollTier(table.WeightsForBand(band), deterministicRandom);
+        var tier = forcedTier ?? DeterminedTier(table.WeightsForBand(band));
         return new LocationOutcomeResolution(tier, table.EffectsForTier(tier));
     }
 
-    private LocationOutcomeTier RollTier(IReadOnlyList<LocationOutcomeTierWeight> weights, IDeterministicRandomSource? deterministicRandom)
+    private static LocationOutcomeTier DeterminedTier(IReadOnlyList<LocationOutcomeTierWeight> weights)
     {
-        var total = 0;
-        foreach (var weight in weights)
+        if (weights.Count == 0)
         {
-            total += weight.Weight;
+            return LocationOutcomeTier.Success;
         }
 
-        if (total <= 0)
-        {
-            return weights.Count > 0 ? weights[0].Tier : LocationOutcomeTier.Success;
-        }
-
-        var roll = deterministicRandom != null ? deterministicRandom.NextInt(total) : rng.Next(total);
-        var accumulated = 0;
+        var determined = weights[0];
         foreach (var weight in weights)
         {
-            accumulated += weight.Weight;
-            if (roll < accumulated)
+            if (weight.Weight > determined.Weight)
             {
-                return weight.Tier;
+                determined = weight;
             }
         }
 
-        return weights[weights.Count - 1].Tier;
+        return determined.Tier;
     }
 
     public LocationInteractionModel BuildInteraction(
         SpecialLocationState location,
         ExpeditionState expedition,
         IReadOnlyList<FactionState>? linkedFactions = null,
-        IReadOnlyList<string>? scenarioBaseActionIds = null)
+        IReadOnlyList<string>? scenarioBaseActionIds = null,
+        LocationRequirementContext? context = null)
     {
+        context ??= LocationRequirementContext.Empty;
         if (location == null)
         {
             throw new ArgumentNullException(nameof(location));
@@ -168,6 +211,7 @@ public sealed class LocationInteractionService
         var activeModifiers = ActiveModifiers(location).ToList();
         var actionIds = ResolveActionIds(location, archetype, activeModifiers, scenarioBaseActionIds);
         var options = new List<LocationInteractionOption>();
+        var hidden = new List<LocationHiddenOption>();
 
         foreach (var actionId in actionIds)
         {
@@ -176,11 +220,24 @@ public sealed class LocationInteractionService
                 continue;
             }
 
-            // Repeat policy (§7.6): an exhausted action is shown but locked, not farmed.
-            var lockedReason = IsRepeatExhausted(action, location)
-                ? "Bereits durchgefuehrt."
-                : FirstUnmetRequirement(action, location, expedition, activeModifiers)
-                    ?? FirstUnpayableCost(action, expedition);
+            // Repeat policy (§7.6): an exhausted action disappears instead of being farmed.
+            if (IsRepeatExhausted(action, location))
+            {
+                hidden.Add(new LocationHiddenOption(action, LocationOptionHiddenReason.AlreadyResolved));
+                continue;
+            }
+
+            // A missing role, knowledge, item or state hides the option (core concept 3.3). Only
+            // position and costs lock a visible option, so the player learns what is needed.
+            var hiddenReason = FirstHidingRequirement(action, location, expedition, activeModifiers, context);
+            if (hiddenReason.HasValue)
+            {
+                hidden.Add(new LocationHiddenOption(action, hiddenReason.Value));
+                continue;
+            }
+
+            var lockedReason = FirstLockingRequirement(action, location, expedition, activeModifiers, context)
+                ?? FirstUnpayableCost(action, expedition);
             var rawRisk = CalculateRawRisk(action, location, activeModifiers, linkedFactions);
             options.Add(new LocationInteractionOption(
                 action,
@@ -188,10 +245,22 @@ public sealed class LocationInteractionService
                 lockedReason,
                 rawRisk,
                 ToBand(rawRisk),
-                action.RiskProfile.Confidence));
+                action.RiskProfile.Confidence,
+                UnlockingKnowledge(action, context)));
         }
 
-        return new LocationInteractionModel(location, options, contentProfile);
+        return new LocationInteractionModel(location, options, contentProfile, hidden);
+    }
+
+    /// <summary>Whether a member can contribute their role right now: not injured, away on a scout mission, missing or dead.</summary>
+    public static bool CanContributeRole(ExpeditionMemberState member)
+    {
+        return member.Status == ExpeditionMemberStatus.Available || member.Status == ExpeditionMemberStatus.Exhausted;
+    }
+
+    public static bool HasContributingRole(ExpeditionState expedition, ExpeditionMemberRole role)
+    {
+        return expedition.Members.Any(member => member.Role == role && CanContributeRole(member));
     }
 
     /// <summary>Repeat-policy key for consumed-action tracking (§7.6).</summary>
@@ -289,23 +358,78 @@ public sealed class LocationInteractionService
         }
     }
 
-    private static string? FirstUnmetRequirement(
+    private static LocationOptionHiddenReason? FirstHidingRequirement(
         LocationActionDefinition action,
         SpecialLocationState location,
         ExpeditionState expedition,
-        IReadOnlyList<LocationModifierDefinition> activeModifiers)
+        IReadOnlyList<LocationModifierDefinition> activeModifiers,
+        LocationRequirementContext context)
     {
         foreach (var requirement in action.HardRequirements)
         {
-            if (!IsRequirementMet(requirement, location, expedition, activeModifiers))
+            var reason = HidingReason(requirement);
+            if (reason.HasValue && !IsRequirementMet(requirement, location, expedition, activeModifiers, context))
             {
-                return requirement.Disclosure == LocationRequirementDisclosure.Known
-                    ? requirement.UnmetReason
-                    : "Noch nicht verfuegbar.";
+                return reason;
             }
         }
 
         return null;
+    }
+
+    private static string? FirstLockingRequirement(
+        LocationActionDefinition action,
+        SpecialLocationState location,
+        ExpeditionState expedition,
+        IReadOnlyList<LocationModifierDefinition> activeModifiers,
+        LocationRequirementContext context)
+    {
+        foreach (var requirement in action.HardRequirements)
+        {
+            if (!HidingReason(requirement).HasValue && !IsRequirementMet(requirement, location, expedition, activeModifiers, context))
+            {
+                return requirement.UnmetReason;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The hiding reason for a requirement kind, or null when an unmet requirement of this kind only
+    /// locks the option (position). Requirements authored as hidden until supported always hide.
+    /// </summary>
+    private static LocationOptionHiddenReason? HidingReason(LocationRequirementDefinition requirement)
+    {
+        switch (requirement.Kind)
+        {
+            case LocationRequirementKind.RolePresent:
+                return LocationOptionHiddenReason.MissingRole;
+            case LocationRequirementKind.KnowledgeKnownAny:
+                return LocationOptionHiddenReason.MissingKnowledge;
+            case LocationRequirementKind.ItemCarriedAny:
+                return LocationOptionHiddenReason.MissingItem;
+            case LocationRequirementKind.OperationalStateAny:
+                return LocationOptionHiddenReason.StateMismatch;
+            case LocationRequirementKind.ModifierActive:
+                return LocationOptionHiddenReason.ModifierInactive;
+            case LocationRequirementKind.AnchorKind:
+                return LocationOptionHiddenReason.AnchorMismatch;
+            default:
+                return requirement.Disclosure == LocationRequirementDisclosure.HiddenUntilSupported
+                    ? LocationOptionHiddenReason.NotYetDisclosed
+                    : null;
+        }
+    }
+
+    private static IReadOnlyList<string> UnlockingKnowledge(LocationActionDefinition action, LocationRequirementContext context)
+    {
+        return action.HardRequirements
+            .Where(requirement => requirement.Kind == LocationRequirementKind.KnowledgeKnownAny)
+            .SelectMany(requirement => requirement.Values)
+            .Where(context.KnownEvidenceDefinitionIds.Contains)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
     }
 
     private static string? FirstUnpayableCost(LocationActionDefinition action, ExpeditionState expedition)
@@ -362,7 +486,8 @@ public sealed class LocationInteractionService
         LocationRequirementDefinition requirement,
         SpecialLocationState location,
         ExpeditionState expedition,
-        IReadOnlyList<LocationModifierDefinition> activeModifiers)
+        IReadOnlyList<LocationModifierDefinition> activeModifiers,
+        LocationRequirementContext context)
     {
         switch (requirement.Kind)
         {
@@ -371,12 +496,15 @@ public sealed class LocationInteractionService
             case LocationRequirementKind.ModifierActive:
                 return activeModifiers.Any(modifier => requirement.Values.Contains(modifier.Id));
             case LocationRequirementKind.RolePresent:
-                return requirement.RequiredRole.HasValue && expedition.Members.Any(member =>
-                    member.Role == requirement.RequiredRole.Value && member.Status != ExpeditionMemberStatus.Missing && member.Status != ExpeditionMemberStatus.Dead);
+                return requirement.RequiredRole.HasValue && HasContributingRole(expedition, requirement.RequiredRole.Value);
             case LocationRequirementKind.PositionOnOrAdjacent:
                 return location.Anchor.Coords.Any(coord => expedition.Position == coord || expedition.Position.DistanceTo(coord) == 1);
             case LocationRequirementKind.AnchorKind:
                 return requirement.RequiredAnchorKind.HasValue && location.Anchor.Kind == requirement.RequiredAnchorKind.Value;
+            case LocationRequirementKind.KnowledgeKnownAny:
+                return requirement.Values.Any(context.KnownEvidenceDefinitionIds.Contains);
+            case LocationRequirementKind.ItemCarriedAny:
+                return requirement.Values.Any(context.CarriedItemDefinitionIds.Contains);
             default:
                 return false;
         }
@@ -420,31 +548,18 @@ public sealed class LocationInteractionService
     }
 
     /// <summary>
-    /// Recovery Check (§9.9): when a member-ending effect would apply on a bad outcome, a softer roll
-    /// decides whether the member is spared. A present Medic improves the odds; forced value for tests.
+    /// Recovery (§9.9), as a rule instead of a roll (core concept 3.2): when a member-ending effect would
+    /// apply, a medic who can help spares the member; without one the effect applies. Forced value for tests.
     /// </summary>
-    public LocationRecoveryOutcome RollRecovery(bool improved, LocationRecoveryOutcome? forced = null)
+    public LocationRecoveryOutcome ResolveRecovery(bool medicCanHelp, LocationRecoveryOutcome? forced = null)
     {
         if (forced.HasValue)
         {
             return forced.Value;
         }
 
-        var preservedChance = BaseRecoveryChance + (improved ? RecoveryImprovementBonus : 0);
-        var roll = rng.Next(100);
-        if (roll < preservedChance)
-        {
-            return LocationRecoveryOutcome.Preserved;
-        }
-
-        return roll < preservedChance + PartialRecoveryBand
-            ? LocationRecoveryOutcome.PartiallyPreserved
-            : LocationRecoveryOutcome.Lost;
+        return medicCanHelp ? LocationRecoveryOutcome.Preserved : LocationRecoveryOutcome.Lost;
     }
-
-    private const int BaseRecoveryChance = 35;
-    private const int RecoveryImprovementBonus = 25;
-    private const int PartialRecoveryBand = 30;
 
     private static LocationRiskBand ToBand(int rawRisk)
     {

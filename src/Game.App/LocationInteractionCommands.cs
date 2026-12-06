@@ -63,7 +63,8 @@ public sealed class GetLocationInteractionCommand
                 location,
                 expedition,
                 LocationInteractionSupport.LinkedFactions(game, location),
-                scenarioActionResolver?.ResolveBaseActionIds(location, game.Knowledge));
+                scenarioActionResolver?.ResolveBaseActionIds(location, game.Knowledge),
+                LocationInteractionSupport.RequirementContext(game, expedition));
         return LocationInteractionQueryResult.Found(interaction, BuildPresentation(game, interaction));
     }
 
@@ -149,6 +150,30 @@ internal static class LocationInteractionSupport
 
         return factions;
     }
+
+    public static LocationRequirementContext RequirementContext(GameState game, ExpeditionState expedition)
+    {
+        return LocationRequirementContexts.FromGame(game, expedition);
+    }
+}
+
+public static class LocationRequirementContexts
+{
+    /// <summary>
+    /// What the expedition knows and carries, for knowledge- and item-gated actions (core concept 3.1).
+    /// Contradicted evidence no longer counts as knowledge.
+    /// </summary>
+    public static LocationRequirementContext FromGame(GameState game, ExpeditionState expedition)
+    {
+        if (game == null) throw new ArgumentNullException(nameof(game));
+        if (expedition == null) throw new ArgumentNullException(nameof(expedition));
+        var knownEvidence = game.Knowledge.Evidence
+            .Where(item => item.KnowledgeState != EvidenceKnowledgeState.Contradicted)
+            .Select(item => item.DefinitionId);
+        var carried = expedition.FieldFindings.Select(item => item.DefinitionId)
+            .Concat(game.LeverageItems.ItemIds);
+        return new LocationRequirementContext(knownEvidence, carried);
+    }
 }
 
 public sealed class ResolveLocationActionCommand
@@ -191,11 +216,14 @@ public sealed class ResolveLocationActionCommand
             location,
             game.Expedition,
             LocationInteractionSupport.LinkedFactions(game, location),
-            scenarioActionResolver?.ResolveBaseActionIds(location, game.Knowledge));
+            scenarioActionResolver?.ResolveBaseActionIds(location, game.Knowledge),
+            LocationInteractionSupport.RequirementContext(game, game.Expedition));
         var option = interaction.FindOption(actionId);
         if (option == null)
         {
-            return LocationActionResult.Rejected("This action is not available for this location.");
+            return LocationActionResult.Rejected(interaction.FindHiddenOption(actionId) != null
+                ? "This action is not offered to the expedition right now."
+                : "This action is not available for this location.");
         }
 
         if (!option.IsAvailable)
@@ -212,8 +240,7 @@ public sealed class ResolveLocationActionCommand
             resolution = interactionService.ResolveOutcome(
                 option.Action,
                 option.RiskBand,
-                forcedTier,
-                new WorldDeterministicRandomSource(game.World));
+                forcedTier);
             if (resolution == null)
             {
                 return LocationActionResult.Rejected("This action has no outcome table yet.");
@@ -241,7 +268,7 @@ public sealed class ResolveLocationActionCommand
             return LocationActionResult.Resolved(location, option.Action, null, null, projectTexts);
         }
 
-        // Recovery Check (§9.9): a member-ending effect gets a softer roll before it is applied.
+        // Recovery (§9.9): a medic who can help spares a member from a member-ending effect.
         LocationRecoveryOutcome? recovery = null;
         if (resolution == null)
         {
@@ -250,7 +277,7 @@ public sealed class ResolveLocationActionCommand
 
         if (resolution.Effects.Any(effect => IsMemberEndingEffect(effect.Kind)))
         {
-            recovery = interactionService.RollRecovery(HasMedic(game.Expedition), forcedRecovery);
+            recovery = interactionService.ResolveRecovery(HasMedic(game.Expedition), forcedRecovery);
         }
 
         var triggerCountBeforeEffects = game.World.WorldTriggers.Count;
@@ -271,10 +298,7 @@ public sealed class ResolveLocationActionCommand
 
     private static bool HasMedic(ExpeditionState expedition)
     {
-        return expedition.Members.Any(member =>
-            member.Role == ExpeditionMemberRole.Medic &&
-            member.Status != ExpeditionMemberStatus.Missing &&
-            member.Status != ExpeditionMemberStatus.Dead);
+        return LocationInteractionService.HasContributingRole(expedition, ExpeditionMemberRole.Medic);
     }
 
     private static string? FirstUnpayableCost(LocationActionDefinition action, ExpeditionState expedition)

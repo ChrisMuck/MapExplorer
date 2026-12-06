@@ -232,10 +232,8 @@ public sealed class SimulationBatchRunner
                 issues.Add(new SimulationBatchIssue(SimulationBatchIssueKind.DeadEndKnownLocationOptions, seed, scenarioId, $"All player-visible options at '{location.Id}' are locked."));
             }
 
-            var hasLockedSpecialistChoice = interaction.Options.Any(option =>
-                !option.IsAvailable &&
-                catalog.Locations.Definitions.Actions.TryGetValue(option.Action.Id, out var action) &&
-                action.HardRequirements.Any(requirement => requirement.Kind == LocationRequirementKind.RolePresent));
+            // Specialist choices are hidden when the role is missing (core concept 3.3).
+            var hasLockedSpecialistChoice = interaction.HiddenOptions.Any(option => option.Reason == LocationOptionHiddenReason.MissingRole);
             var hasSafeChoice = available.Any(option =>
                 catalog.Locations.Definitions.Actions.TryGetValue(option.Action.Id, out var action) && IsSafeDecision(action));
             if (hasLockedSpecialistChoice && !hasSafeChoice)
