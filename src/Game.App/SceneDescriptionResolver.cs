@@ -252,6 +252,52 @@ public sealed class ExpeditionMemorialSceneView
 /// Read-only, already-authorized location observation. It contains no hidden context, modifier or
 /// faction claim that the inspection did not make visible.
 /// </summary>
+/// <summary>
+/// Who in the group can contribute which role, and what the expedition knows, for scene text that
+/// depends on the group (core concept 3.3). Only members who can contribute their role are listed.
+/// </summary>
+public sealed class SceneGroupView
+{
+    public static readonly SceneGroupView Empty = new(Array.Empty<(ExpeditionMemberRole Role, string Name)>(), Array.Empty<string>());
+
+    private readonly List<(ExpeditionMemberRole Role, string Name)> members;
+
+    public SceneGroupView(IEnumerable<(ExpeditionMemberRole Role, string Name)> contributingMembers, IEnumerable<string> knownEvidenceDefinitionIds)
+    {
+        members = (contributingMembers ?? Array.Empty<(ExpeditionMemberRole Role, string Name)>()).ToList();
+        KnownEvidenceDefinitionIds = (knownEvidenceDefinitionIds ?? Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToList();
+    }
+
+    public IReadOnlyList<(ExpeditionMemberRole Role, string Name)> ContributingMembers => members;
+
+    public IReadOnlyList<string> KnownEvidenceDefinitionIds { get; }
+
+    public static SceneGroupView From(ExpeditionState expedition, LocationRequirementContext context)
+    {
+        if (expedition == null) throw new ArgumentNullException(nameof(expedition));
+        var contributing = expedition.Members
+            .Where(LocationInteractionService.CanContributeRole)
+            .Select(member => (member.Role, member.Name));
+        return new SceneGroupView(contributing, context?.KnownEvidenceDefinitionIds ?? Array.Empty<string>());
+    }
+
+    public bool HasRole(string role) => members.Any(member => member.Role.ToString() == role);
+
+    /// <summary>The first member who can contribute one of the roles, in the order the roles are listed.</summary>
+    public string? FirstMemberWithRole(IEnumerable<string> roles)
+    {
+        foreach (var role in roles)
+        {
+            foreach (var member in members)
+            {
+                if (member.Role.ToString() == role) return member.Name;
+            }
+        }
+
+        return null;
+    }
+}
+
 public sealed class LocationSceneView
 {
     public LocationSceneView(string subjectRef, SceneTrigger trigger, string archetypeId, string variantId,
@@ -260,8 +306,9 @@ public sealed class LocationSceneView
         KnowledgeLevel knowledgeLevel, IEnumerable<string>? knownContextTags,
         IEnumerable<ObservableModifierScenePart>? observableModifiers, IEnumerable<string>? observableRelationKinds,
         string identityStage = "anonymous", string contactStatus = "Unknown", string? subjectLabel = null,
-        string? knowledgeAgeLabel = null, string? locale = null)
+        string? knowledgeAgeLabel = null, string? locale = null, SceneGroupView? group = null)
     {
+        Group = group ?? SceneGroupView.Empty;
         SubjectRef = Require(subjectRef, nameof(subjectRef));
         Trigger = trigger;
         ArchetypeId = Require(archetypeId, nameof(archetypeId));
@@ -306,6 +353,7 @@ public sealed class LocationSceneView
     public string? SubjectLabel { get; }
     public string? KnowledgeAgeLabel { get; }
     public string? Locale { get; }
+    public SceneGroupView Group { get; }
     public bool HasCurrentObservation => Trigger is SceneTrigger.Arrival or SceneTrigger.InspectionResult;
     public bool CurrentObservationDiffersFromStored => PreviousKnownCondition != null &&
         (PreviousKnownCondition.InteractionStateId != InteractionStateId ||
@@ -340,7 +388,7 @@ public sealed class SceneDescriptionResolver
             .Where(fragment => SourceAllowed(fragment.Source, view))
             .Where(fragment => Matches(fragment.When, view))
             .Select(fragment => new ResolvedFragment(fragment.Id, fragment.Group,
-                Interpolate(catalog.Texts.Resolve(fragment.TextId, view.Locale), view), fragment.Source.Kind, fragment.Priority,
+                Interpolate(catalog.Texts.Resolve(fragment.TextId, view.Locale), view, fragment.When), fragment.Source.Kind, fragment.Priority,
                 fragment.SupersedesFragmentIds, fragment.ExclusiveTag))
             .ToList();
 
@@ -486,6 +534,9 @@ public sealed class SceneDescriptionResolver
         if (!MatchesAnyOverlap(when.KnownContextTagsAny, view.KnownContextTags)) return false;
         if (!MatchesAnyOverlap(when.ObservableModifierIdsAny, view.ObservableModifiers.Select(item => item.ModifierId))) return false;
         if (!MatchesAnyOverlap(when.ObservableRelationKindsAny, view.ObservableRelationKinds)) return false;
+        if (when.RolePresentAny.Count > 0 && !when.RolePresentAny.Any(view.Group.HasRole)) return false;
+        if (when.RoleAbsentAll.Any(view.Group.HasRole)) return false;
+        if (!MatchesAnyOverlap(when.KnowledgeKnownAny, view.Group.KnownEvidenceDefinitionIds)) return false;
         if (!MatchesAny(when.ContactStatusAny, view.ContactStatus)) return false;
         if (when.IdentityStage != null && when.IdentityStage != view.IdentityStage) return false;
         if (when.KnowledgeLevelAtLeast != null && KnowledgeRank(view.KnowledgeLevel) < KnowledgeRank(when.KnowledgeLevelAtLeast)) return false;
@@ -503,8 +554,9 @@ public sealed class SceneDescriptionResolver
 
     private static bool MatchesAny(IReadOnlyList<string> expected, string actual) => expected.Count == 0 || expected.Contains(actual, StringComparer.Ordinal);
 
-    private static string Interpolate(string text, LocationSceneView view) =>
-        text.Replace("{subjectLabel}", view.SubjectLabel ?? string.Empty, StringComparison.Ordinal);
+    private static string Interpolate(string text, LocationSceneView view, SceneFragmentConditionDefinition when) =>
+        text.Replace("{subjectLabel}", view.SubjectLabel ?? string.Empty, StringComparison.Ordinal)
+            .Replace("{noticer}", view.Group.FirstMemberWithRole(when.RolePresentAny) ?? string.Empty, StringComparison.Ordinal);
 
     private static string Interpolate(string text, ContactSceneView view) =>
         text.Replace("{subjectLabel}", view.SubjectLabel ?? string.Empty, StringComparison.Ordinal);
@@ -525,6 +577,7 @@ public sealed class SceneDescriptionResolver
 
     private static bool Matches(SceneFragmentConditionDefinition when, ContactSceneView view)
     {
+        if (when.UsesGroupConditions) return false;
         if (!MatchesAnyOverlap(when.KnownContextTagsAny, view.KnownContextTags)) return false;
         if (!MatchesAny(when.ContactStatusAny, view.ContactStatus)) return false;
         if (when.IdentityStage != null && when.IdentityStage != view.IdentityStage) return false;
@@ -539,6 +592,7 @@ public sealed class SceneDescriptionResolver
 
     private static bool Matches(SceneFragmentConditionDefinition when, ScoutReturnSceneView view)
     {
+        if (when.UsesGroupConditions) return false;
         if (!MatchesAny(when.MissionStatusAny, view.MissionStatus)) return false;
         if (!MatchesAnyOverlap(when.MemberStatusAny, view.MemberStatuses)) return false;
         if (when.TeamOutcome != null && when.TeamOutcome != view.TeamOutcome) return false;
@@ -560,6 +614,7 @@ public sealed class SceneDescriptionResolver
 
     private static bool Matches(SceneFragmentConditionDefinition when, ReportEventSceneView view)
     {
+        if (when.UsesGroupConditions) return false;
         if (!MatchesAnyOverlap(when.KnownContextTagsAny, view.KnownContextTags)) return false;
         return when.KnownInteractionStatesAny.Count == 0 && when.KnownOperationalStatesAny.Count == 0 &&
             when.KnownPresenceStatesAny.Count == 0 && when.ObservableModifierIdsAny.Count == 0 &&
@@ -574,6 +629,7 @@ public sealed class SceneDescriptionResolver
 
     private static bool Matches(SceneFragmentConditionDefinition when, BaseReturnSceneView view)
     {
+        if (when.UsesGroupConditions) return false;
         if (!MatchesAnyOverlap(when.KnownContextTagsAny, view.KnownContextTags)) return false;
         if (when.TeamOutcome != null && when.TeamOutcome != view.TeamOutcome) return false;
         if (when.HasFindings != null && when.HasFindings != view.HasFindings) return false;
@@ -589,6 +645,7 @@ public sealed class SceneDescriptionResolver
 
     private static bool Matches(SceneFragmentConditionDefinition when, ExpeditionMemorialSceneView view)
     {
+        if (when.UsesGroupConditions) return false;
         if (!MatchesAnyOverlap(when.KnownContextTagsAny, view.KnownContextTags)) return false;
         return when.KnownInteractionStatesAny.Count == 0 && when.KnownOperationalStatesAny.Count == 0 &&
             when.KnownPresenceStatesAny.Count == 0 && when.ObservableModifierIdsAny.Count == 0 &&
