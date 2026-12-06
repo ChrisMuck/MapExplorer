@@ -5,7 +5,7 @@ using UnityEngine;
 namespace MapExplorer.MapStyle
 {
     /// <summary>
-    /// V0 style prototype for the low-poly map presentation (see docs/low_poly_map_presentation_concept.md).
+    /// V0 style prototype for the low-poly map presentation (see docs/archiv/low_poly_map_presentation_concept.md).
     /// A self-contained sandbox: it is not connected to GameState and contains no game rules. It only
     /// shows how a rotatable low-poly map, location states and knowledge levels could look.
     /// </summary>

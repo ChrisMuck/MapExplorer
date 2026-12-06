@@ -1,28 +1,38 @@
-# Endless Style Hex Map View
+# Expeditionsspiel (Arbeitstitel)
 
-Kleine Godot-4.7-Demo fuer eine rein visuelle HexMap-Ansicht im Stil einer 4X-Fantasy-Strategiekarte.
+Ein Erkundungs- und Entscheidungsspiel in Unity 6.5 und C#. Eine Expedition folgt Spuren von Ort zu
+Ort, trifft auf Einwohner mit eigenen Regeln und deckt Geheimnisse auf. Wissen ist der Fortschritt:
+Wer mehr weiß, hat mehr Möglichkeiten.
 
-## Inhalt
+## Dokumente
 
-- prozedural generierte Hexkarte mit axialen Koordinaten
-- erhoeht gerenderte Hex-Prismen mit dunklen Kanten
-- Biome fuer Wasser, Kueste, Grasland, Wald, Huegel, Berge und Schnee
-- prozedurale Terrain-Texturen fuer einen gemalten 4X-Kartenlook
-- schrittweise Hoehenabstufungen mit dezenten Hoehenkonturen
-- organische Fluss- und Strassen-Ribbons ueber mehrere Hexfelder
-- kleine Siedlungen als Strassenknotenpunkte
-- einfache prozedurale Details wie Baeume, Felsen, Berge und Kuestenmarker
-- orthografische Strategiekamera mit langsamem Orbit
-- Licht, Nebel, Wasserflaeche und Filmtone-Mapping fuer eine malerische Ansicht
+- `docs/kernkonzept.md`: das Spielkonzept, die einzige Quelle für Konzept, Darstellung, Architektur
+  und Umfang.
+- `docs/bestandsanalyse.md`: was vom vorhandenen Code passt, was umgebaut wird und in welcher
+  Reihenfolge.
+- `docs/beispielkette_halven.md`: die erste Geheimnis-Kette als ausgeschriebener Inhalt.
+- `docs/archiv/`: frühere, abgelöste Konzepte und Pläne.
+- `AGENTS.md`, `CLAUDE.md`: Arbeitsregeln für KI-Agenten.
+
+## Aufbau
+
+| Ordner | Inhalt |
+| --- | --- |
+| `src/Game.Core` | Spielzustand und Regeln in reinem C#, ohne Unity |
+| `src/Game.App` | Befehle, Anwendungsfälle, Laden der Spieldaten |
+| `src/WorldGen` | deterministischer Weltgenerator |
+| `src/Game.Simulation.Runner`, `src/Game.Simulation.Wpf` | Simulationsrunner zum Testen und Balancing |
+| `tests/Game.Tests` | Tests für Core und App |
+| `UnityHexMapView/` | Unity-Projekt mit Darstellung und Oberfläche |
+| `UnityHexMapView/Assets/StreamingAssets/GameData/` | alle Spielinhalte als JSON |
 
 ## Start
 
-Das Projekt in Godot 4.7 oeffnen und die Szene `res://scenes/HexMapView.tscn` starten.
+Das Unity-Projekt in `UnityHexMapView/` mit Unity 6.5 öffnen und die Szene
+`Assets/Scenes/UnityHexMapView.unity` starten.
 
-Ein Preview-Bild kann per Startargument `--capture-preview` als `res://preview_hex_map.png` geschrieben werden.
+Tests (eigener Test-Runner):
 
-Es werden keine externen Assets benoetigt. Alles ist prozedural aus Godot-Meshes und Materialien aufgebaut, damit die Ansicht direkt laeuft und spaeter leicht gegen freie Art-Assets ausgetauscht werden kann.
-
-## Unity-Vergleich
-
-Eine Unity-Variante liegt im Ordner `UnityHexMapView`. Dort die Szene `Assets/Scenes/UnityHexMapView.unity` oeffnen.
+```powershell
+dotnet run --project tests/Game.Tests
+```
