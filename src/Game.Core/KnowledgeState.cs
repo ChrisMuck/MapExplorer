@@ -8,12 +8,32 @@ namespace Game.Core
 public sealed class KnowledgeState
 {
     private readonly Dictionary<HexCoord, KnowledgeLevel> tileKnowledge = new();
+    private readonly Dictionary<string, KnownHazardState> knownHazards = new(StringComparer.Ordinal);
     private readonly List<ScoutReportState> scoutReports = new();
     private readonly List<DeliveredMissionOutcomeState> deliveredMissionOutcomes = new();
     private readonly List<EvidenceState> evidence = new();
     private readonly HashSet<string> claimedKnowledgeSources = new();
     private readonly Dictionary<string, HashSet<string>> knownLocationContextTags = new(StringComparer.Ordinal);
     private readonly Dictionary<string, LocationConditionKnowledgeState> knownLocationConditions = new(StringComparer.Ordinal);
+
+    /// <summary>Hazards the expedition has noticed, as they were observed (core concept 3.2).</summary>
+    public IReadOnlyCollection<KnownHazardState> KnownHazards => knownHazards.Values;
+
+    public KnownHazardState? FindHazard(string hazardId) => hazardId != null && knownHazards.TryGetValue(hazardId, out var known) ? known : null;
+
+    /// <summary>Records or refreshes what is known about a hazard.</summary>
+    public void LearnHazard(KnownHazardState known)
+    {
+        if (known == null) throw new ArgumentNullException(nameof(known));
+        knownHazards[known.HazardId] = known;
+    }
+
+    public int ForgetHazards(Func<KnownHazardState, bool> match)
+    {
+        var forgotten = knownHazards.Values.Where(match).Select(item => item.HazardId).ToList();
+        foreach (var id in forgotten) knownHazards.Remove(id);
+        return forgotten.Count;
+    }
 
     public KnowledgeLevel GetTileKnowledge(HexCoord coord)
     {

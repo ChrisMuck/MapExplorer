@@ -101,6 +101,8 @@ var sceneDescriptionResolverTests = new SceneDescriptionResolverTests();
 sceneDescriptionResolverTests.RunAll();
 var noticingSceneTests = new NoticingSceneTests();
 noticingSceneTests.RunAll();
+var hazardTests = new HazardTests();
+hazardTests.RunAll();
 var factionContactSceneTests = new FactionContactSceneTests();
 factionContactSceneTests.RunAll();
 var scoutReturnSceneTests = new ScoutReturnSceneTests();

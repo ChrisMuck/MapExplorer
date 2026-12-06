@@ -14,6 +14,8 @@ public sealed class MoveExpeditionCommand
     private readonly KnowledgeService knowledgeService;
     private readonly FactionTerritoryEntryResolver factionTerritoryEntryResolver;
     private readonly LocationInspectionPresentationResolver? locationPresentationResolver;
+    private readonly HazardService? hazardService;
+    private readonly HazardTextResolver? hazardTexts;
 
     public MoveExpeditionCommand(MovementCostService movementCostService)
         : this(movementCostService, new KnowledgeService())
@@ -29,15 +31,20 @@ public sealed class MoveExpeditionCommand
         MovementCostService movementCostService,
         KnowledgeService knowledgeService,
         FactionTerritoryEntryResolver? factionTerritoryEntryResolver,
-        LocationInspectionPresentationResolver? locationPresentationResolver = null)
+        LocationInspectionPresentationResolver? locationPresentationResolver = null,
+        HazardService? hazardService = null,
+        HazardTextResolver? hazardTexts = null)
     {
+        this.hazardService = hazardService;
+        this.hazardTexts = hazardTexts;
         this.movementCostService = movementCostService ?? throw new ArgumentNullException(nameof(movementCostService));
         this.knowledgeService = knowledgeService ?? throw new ArgumentNullException(nameof(knowledgeService));
         this.factionTerritoryEntryResolver = factionTerritoryEntryResolver ?? new FactionTerritoryEntryResolver(null);
         this.locationPresentationResolver = locationPresentationResolver;
     }
 
-    public MoveExpeditionResult Execute(GameState game, HexCoord destination)
+    /// <param name="acceptKnownHazards">The player has seen the warnings for the destination and goes anyway.</param>
+    public MoveExpeditionResult Execute(GameState game, HexCoord destination, bool acceptKnownHazards = false)
     {
         if (game == null)
         {
@@ -76,15 +83,38 @@ public sealed class MoveExpeditionCommand
             return MoveExpeditionResult.Rejected(cost.Reason ?? "Destination cannot be entered.");
         }
 
-        if (cost.Cost > game.Expedition.MovementPoints)
+        IReadOnlyList<HazardWarning> warnings = Array.Empty<HazardWarning>();
+        if (hazardService != null)
+        {
+            // The expedition looks around where it stands before it steps on.
+            hazardService.Observe(game);
+            var holding = hazardService.HoldingWeather(game);
+            if (holding != null)
+            {
+                return MoveExpeditionResult.Rejected(hazardTexts?.HeldByWeather(holding.Definition) ?? "Weather holds the expedition in place.");
+            }
+
+            warnings = hazardService.WarningsFor(game, destination);
+        }
+
+        var totalCost = cost.Cost + warnings.Sum(warning => warning.Effect.ExtraMovementCost);
+        if (totalCost > game.Expedition.MovementPoints)
         {
             return MoveExpeditionResult.Rejected("Not enough movement points.");
         }
 
+        if (warnings.Count > 0 && !acceptKnownHazards)
+        {
+            var day = game.World.WorldDay;
+            var texts = warnings.Select(warning => hazardTexts?.Warning(warning, destination, day) ?? warning.Definition.Id).ToList();
+            return MoveExpeditionResult.ConfirmHazards(from, destination, warnings, texts);
+        }
+
         var destinationWasConfirmed = game.Knowledge.GetTileKnowledge(destination) == KnowledgeLevel.Confirmed;
 
-        game.Expedition.SpendMovementPoints(cost.Cost);
+        game.Expedition.SpendMovementPoints(totalCost);
         game.Expedition.SetPosition(destination);
+        var hazardOutcomes = hazardService?.ApplyEntry(game, warnings) ?? Array.Empty<HazardOutcome>();
         knowledgeService.RevealFromExpedition(game.World.Map, game.Knowledge, destination);
         if (!destinationWasConfirmed && game.Knowledge.ClaimKnowledgeSource($"confirmed-hex:{destination.Q}:{destination.R}"))
         {
@@ -94,8 +124,9 @@ public sealed class MoveExpeditionCommand
         ApplyFactionEntry(game, destinationTile, destination);
 
         var arrivalScenes = ObserveArrivedLocations(game, destination);
+        var noticed = hazardService?.Observe(game) ?? Array.Empty<KnownHazardState>();
 
-        return MoveExpeditionResult.Moved(from, destination, cost.Cost, arrivalScenes);
+        return MoveExpeditionResult.Moved(from, destination, totalCost, arrivalScenes, hazardOutcomes, noticed);
     }
 
     private IReadOnlyList<SceneDescriptionResult> ObserveArrivedLocations(GameState game, HexCoord destination)

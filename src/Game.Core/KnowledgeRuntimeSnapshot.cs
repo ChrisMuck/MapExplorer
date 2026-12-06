@@ -9,7 +9,7 @@ namespace Game.Core
 /// <summary>Serialization-safe player knowledge. It contains no objective WorldState references.</summary>
 public sealed class KnowledgeRuntimeSnapshot
 {
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public List<TileKnowledgeRuntimeSnapshot> Tiles { get; set; } = new();
     public List<ScoutReportRuntimeSnapshot> ScoutReports { get; set; } = new();
@@ -18,6 +18,8 @@ public sealed class KnowledgeRuntimeSnapshot
     public List<string> ClaimedKnowledgeSources { get; set; } = new();
     public List<LocationContextKnowledgeRuntimeSnapshot> LocationContexts { get; set; } = new();
     public List<LocationConditionKnowledgeRuntimeSnapshot> LocationConditions { get; set; } = new();
+    /// <summary>Schema 3: hazards the expedition has noticed.</summary>
+    public List<KnownHazardRuntimeSnapshot> KnownHazards { get; set; } = new();
 
     public static KnowledgeRuntimeSnapshot Capture(KnowledgeState knowledge)
     {
@@ -33,7 +35,9 @@ public sealed class KnowledgeRuntimeSnapshot
             LocationContexts = knowledge.KnownLocationContexts.OrderBy(pair => pair.Key, StringComparer.Ordinal)
                 .Select(pair => new LocationContextKnowledgeRuntimeSnapshot { LocationId = pair.Key, ContextTags = pair.Value.OrderBy(tag => tag, StringComparer.Ordinal).ToList() }).ToList(),
             LocationConditions = knowledge.KnownLocationConditions.OrderBy(item => item.LocationId, StringComparer.Ordinal)
-                .Select(LocationConditionKnowledgeRuntimeSnapshot.FromState).ToList()
+                .Select(LocationConditionKnowledgeRuntimeSnapshot.FromState).ToList(),
+            KnownHazards = knowledge.KnownHazards.OrderBy(item => item.HazardId, StringComparer.Ordinal)
+                .Select(KnownHazardRuntimeSnapshot.FromState).ToList()
         };
     }
 
@@ -69,8 +73,34 @@ public sealed class KnowledgeRuntimeSnapshot
                 if (!knowledge.LearnLocationContextTag(context.LocationId, tag)) throw new InvalidOperationException($"Context tag '{tag}' is duplicated for '{context.LocationId}'.");
         }
         foreach (var condition in LocationConditions ?? new()) knowledge.RestoreLocationCondition(condition.ToState());
+        foreach (var hazard in KnownHazards ?? new())
+        {
+            if (knowledge.FindHazard(hazard.HazardId) != null) throw new InvalidOperationException($"Known hazard '{hazard.HazardId}' occurs more than once in saved knowledge.");
+            knowledge.LearnHazard(hazard.ToState());
+        }
         return knowledge;
     }
+}
+
+public sealed class KnownHazardRuntimeSnapshot
+{
+    public string HazardId { get; set; } = string.Empty;
+    public string DefinitionId { get; set; } = string.Empty;
+    public HazardFootprintRuntimeSnapshot Footprint { get; set; } = new();
+    public int ObservedDay { get; set; }
+    public HazardKnowledgeSource Source { get; set; }
+
+    public static KnownHazardRuntimeSnapshot FromState(KnownHazardState state) => new()
+    {
+        HazardId = state.HazardId,
+        DefinitionId = state.DefinitionId,
+        Footprint = HazardFootprintRuntimeSnapshot.FromState(state.Footprint),
+        ObservedDay = state.ObservedDay,
+        Source = state.Source
+    };
+
+    public KnownHazardState ToState() => new(HazardId, DefinitionId,
+        (Footprint ?? throw new InvalidOperationException($"Known hazard '{HazardId}' has no footprint.")).ToState(), ObservedDay, Source);
 }
 
 public sealed class DeliveredMissionParticipantRuntimeSnapshot

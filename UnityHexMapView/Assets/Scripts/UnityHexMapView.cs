@@ -96,6 +96,8 @@ public sealed class UnityHexMapView : MonoBehaviour
     private bool hasInspectedHex;
     private Vector2Int inspectedHex;
     private string interactionMessage = "Ready.";
+    // Interim confirmation until the UI step: a second click on the same tile goes anyway.
+    private HexCoord? pendingHazardDestination;
     private SpecialLocationState inspectedLocation;
     private PlayerMapMarkerKind selectedMarkerKind = PlayerMapMarkerKind.Question;
     private string markerLabelDraft = "";
@@ -2532,7 +2534,17 @@ public sealed class UnityHexMapView : MonoBehaviour
         }
 
         var destination = ViewCoordToCoreCoord(viewCoord);
-        var result = simulationSession.MoveExpedition(destination);
+        var confirmed = pendingHazardDestination == destination;
+        pendingHazardDestination = null;
+        var result = simulationSession.MoveExpedition(destination, confirmed);
+        if (result.NeedsHazardConfirmation)
+        {
+            pendingHazardDestination = destination;
+            interactionMessage = "Bekannte Gefahr: " + string.Join("; ", result.HazardWarningTexts) + ". Noch einmal klicken, um trotzdem zu gehen.";
+            RefreshHud();
+            return;
+        }
+
         if (!result.Success)
         {
             interactionMessage = result.Error ?? "Move rejected.";

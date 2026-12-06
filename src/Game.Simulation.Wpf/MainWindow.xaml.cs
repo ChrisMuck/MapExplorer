@@ -12,6 +12,8 @@ namespace Game.Simulation.Wpf;
 public partial class MainWindow : Window
 {
     private GameDataCatalog? catalog;
+    // Interim confirmation until the UI step: a second click on the same direction goes anyway.
+    private (HexCoord From, HexDirection Direction)? pendingHazardMove;
     private DevelopmentScenarioPlayback? playback;
     private IReadOnlyList<TestTeamMemberEntry> testTeamPool = Array.Empty<TestTeamMemberEntry>();
     private readonly HashSet<string> selectedTestTeamMemberIds = new(StringComparer.Ordinal);
@@ -219,7 +221,19 @@ public partial class MainWindow : Window
             return;
         }
 
-        var result = current.MoveExpedition(direction);
+        var from = current.Session.Game.Expedition.Position;
+        var confirmed = pendingHazardMove is { } pending && pending.From == from && pending.Direction == direction;
+        pendingHazardMove = null;
+        var result = current.MoveExpedition(direction, confirmed);
+        if (result.NeedsHazardConfirmation)
+        {
+            pendingHazardMove = (from, direction);
+            MovementResultText.Text = "Bekannte Gefahr: " + string.Join("; ", result.HazardWarningTexts) + ". Noch einmal klicken, um trotzdem zu gehen.";
+            SessionStatus.Text = "Bewegung wartet auf Bestätigung.";
+            RefreshInspector();
+            return;
+        }
+
         MovementResultText.Text = result.Success
             ? result.ArrivalScenes.Count > 0
                 ? result.ArrivalScenes[0].Message

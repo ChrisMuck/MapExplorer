@@ -26,6 +26,7 @@ public sealed class WorldRuntimeSnapshot
     public List<SimulationTraceRuntimeSnapshot> Traces { get; set; } = new();
     public List<string> AcquiredFindingKeys { get; set; } = new();
     public List<FindingTableRollRuntimeSnapshot> FindingTableRolls { get; set; } = new();
+    public List<HazardRuntimeSnapshot> Hazards { get; set; } = new();
 
     public static WorldRuntimeSnapshot Capture(WorldState world)
     {
@@ -44,7 +45,8 @@ public sealed class WorldRuntimeSnapshot
             Connections = world.Connections.Select(WorldConnectionRuntimeSnapshot.FromState).ToList(),
             Traces = world.Traces.Select(SimulationTraceRuntimeSnapshot.FromState).ToList(),
             AcquiredFindingKeys = world.AcquiredFindingKeys.OrderBy(key => key, StringComparer.Ordinal).ToList(),
-            FindingTableRolls = world.FindingTableRolls.Select(FindingTableRollRuntimeSnapshot.FromState).ToList()
+            FindingTableRolls = world.FindingTableRolls.Select(FindingTableRollRuntimeSnapshot.FromState).ToList(),
+            Hazards = world.Hazards.Select(HazardRuntimeSnapshot.FromState).ToList()
         };
     }
 
@@ -83,8 +85,47 @@ public sealed class WorldRuntimeSnapshot
             new DeterministicRandomState(RandomSeed, RandomCurrentState),
             AcquiredFindingKeys,
             connections,
-            (FindingTableRolls ?? new List<FindingTableRollRuntimeSnapshot>()).Select(roll => roll.ToState()));
+            (FindingTableRolls ?? new List<FindingTableRollRuntimeSnapshot>()).Select(roll => roll.ToState()),
+            (Hazards ?? new List<HazardRuntimeSnapshot>()).Select(hazard => hazard.ToState()));
     }
+}
+
+public sealed class HazardFootprintRuntimeSnapshot
+{
+    public RuntimeHexCoordSnapshot Origin { get; set; } = new();
+    public int OriginDay { get; set; }
+    public int Radius { get; set; }
+    public HexDirection? DriftDirection { get; set; }
+    public int DriftIntervalDays { get; set; }
+    public int? ActiveFromDay { get; set; }
+    public int? EndsAfterDay { get; set; }
+
+    public static HazardFootprintRuntimeSnapshot FromState(HazardFootprint footprint) => new()
+    {
+        Origin = RuntimeHexCoordSnapshot.FromState(footprint.Origin),
+        OriginDay = footprint.OriginDay,
+        Radius = footprint.Radius,
+        DriftDirection = footprint.DriftDirection,
+        DriftIntervalDays = footprint.DriftIntervalDays,
+        ActiveFromDay = footprint.ActiveFromDay,
+        EndsAfterDay = footprint.EndsAfterDay
+    };
+
+    public HazardFootprint ToState() => new((Origin ?? new RuntimeHexCoordSnapshot()).ToState(), OriginDay, Radius, DriftDirection, DriftIntervalDays, ActiveFromDay, EndsAfterDay);
+}
+
+public sealed class HazardRuntimeSnapshot
+{
+    public string Id { get; set; } = string.Empty;
+    public string DefinitionId { get; set; } = string.Empty;
+    public HazardFootprintRuntimeSnapshot Footprint { get; set; } = new();
+
+    public static HazardRuntimeSnapshot FromState(HazardState state) => new()
+    {
+        Id = state.Id, DefinitionId = state.DefinitionId, Footprint = HazardFootprintRuntimeSnapshot.FromState(state.Footprint)
+    };
+
+    public HazardState ToState() => new(Id, DefinitionId, (Footprint ?? throw new InvalidOperationException($"Hazard '{Id}' has no footprint.")).ToState());
 }
 
 public sealed class FindingTableRollRuntimeSnapshot

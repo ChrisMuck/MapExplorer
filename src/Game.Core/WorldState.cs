@@ -19,6 +19,7 @@ public sealed class WorldState
     private readonly List<SimulationTraceState> traces;
     private readonly HashSet<string> acquiredFindingKeys;
     private readonly List<FindingTableRollState> findingTableRolls;
+    private readonly List<HazardState> hazards;
 
     public WorldState(
         HexMapState map,
@@ -35,7 +36,8 @@ public sealed class WorldState
         DeterministicRandomState? random = null,
         IEnumerable<string>? acquiredFindingKeys = null,
         IEnumerable<WorldConnectionState>? connections = null,
-        IEnumerable<FindingTableRollState>? findingTableRolls = null)
+        IEnumerable<FindingTableRollState>? findingTableRolls = null,
+        IEnumerable<HazardState>? hazards = null)
     {
         if (worldDay < 1)
         {
@@ -55,6 +57,8 @@ public sealed class WorldState
         this.acquiredFindingKeys = new HashSet<string>((acquiredFindingKeys ?? Enumerable.Empty<string>())
             .Where(key => !string.IsNullOrWhiteSpace(key)).Select(key => key.Trim()), StringComparer.Ordinal);
         this.findingTableRolls = new List<FindingTableRollState>(findingTableRolls ?? Enumerable.Empty<FindingTableRollState>());
+        this.hazards = new List<HazardState>();
+        foreach (var hazard in hazards ?? Enumerable.Empty<HazardState>()) AddHazard(hazard);
         RuntimeIds = runtimeIds ?? new RuntimeIdAllocatorState();
         Random = random ?? new DeterministicRandomState();
         WorldDay = worldDay;
@@ -100,6 +104,20 @@ public sealed class WorldState
 
     /// <summary>Stable repeat-policy keys for findings already recovered in this world.</summary>
     public IReadOnlyCollection<string> AcquiredFindingKeys => acquiredFindingKeys;
+
+    /// <summary>Weather fronts and dangerous paths that exist in the world (core concept 8).</summary>
+    public IReadOnlyList<HazardState> Hazards => hazards;
+
+    public HazardState? FindHazard(string hazardId) => hazards.FirstOrDefault(item => string.Equals(item.Id, hazardId, StringComparison.Ordinal));
+
+    public void AddHazard(HazardState hazard)
+    {
+        if (hazard == null) throw new ArgumentNullException(nameof(hazard));
+        if (FindHazard(hazard.Id) != null) throw new InvalidOperationException($"Hazard '{hazard.Id}' already exists.");
+        hazards.Add(hazard);
+    }
+
+    public int RemoveHazards(Predicate<HazardState> match) => hazards.RemoveAll(match);
 
     public IReadOnlyList<FindingTableRollState> FindingTableRolls => findingTableRolls;
 

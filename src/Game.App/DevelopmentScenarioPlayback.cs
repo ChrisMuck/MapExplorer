@@ -134,11 +134,11 @@ public sealed class DevelopmentScenarioPlayback
     }
 
     /// <summary>Moves to one adjacent logical hex through the ordinary shared movement command.</summary>
-    public MoveExpeditionResult MoveExpedition(HexDirection direction)
+    public MoveExpeditionResult MoveExpedition(HexDirection direction, bool acceptKnownHazards = false)
     {
         if (!CanExecuteInteractive(out var error)) return MoveExpeditionResult.Rejected(error);
         HasInteractiveCommands = true;
-        return Session.MoveExpedition(Session.Game.Expedition.Position.Neighbor(direction));
+        return Session.MoveExpedition(Session.Game.Expedition.Position.Neighbor(direction), acceptKnownHazards);
     }
 
     /// <summary>Runs one player-selected location intervention through the shared session.</summary>

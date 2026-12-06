@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
 
@@ -11,22 +12,22 @@ public sealed class EndDayCommand
     /// <summary>Morale lost for each day the supplies do not cover.</summary>
     public const int HungerMoraleLoss = 10;
 
-    private static readonly ExpeditionMemberRole[] HungerOrder =
-    {
-        ExpeditionMemberRole.Carrier, ExpeditionMemberRole.Guard, ExpeditionMemberRole.Scout,
-        ExpeditionMemberRole.Engineer, ExpeditionMemberRole.Scholar, ExpeditionMemberRole.Medic
-    };
-
     private readonly int suppliesPerDay;
     private readonly ScoutMissionResolutionService scoutMissionResolutionService;
     private readonly WorldPhaseService worldPhaseService;
+    private readonly HazardService? hazardService;
+    private readonly HazardTextResolver? hazardTexts;
 
     /// <param name="suppliesPerDay">Supplies the whole expedition eats per day away from base (core concept 8: one per day).</param>
     public EndDayCommand(
         int suppliesPerDay = 1,
         ScoutMissionResolutionService? scoutMissionResolutionService = null,
-        WorldPhaseService? worldPhaseService = null)
+        WorldPhaseService? worldPhaseService = null,
+        HazardService? hazardService = null,
+        HazardTextResolver? hazardTexts = null)
     {
+        this.hazardService = hazardService;
+        this.hazardTexts = hazardTexts;
         if (suppliesPerDay < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(suppliesPerDay), suppliesPerDay, "Supply consumption must not be negative.");
@@ -61,6 +62,27 @@ public sealed class EndDayCommand
         game.World.AdvanceDays(1);
         worldPhaseService.Resolve(game);
 
+        // Weather develops with the world; the expedition looks at the sky and may be held in place.
+        IReadOnlyList<KnownHazardState> noticed = Array.Empty<KnownHazardState>();
+        string? heldBy = null;
+        if (hazardService != null)
+        {
+            hazardService.DevelopWeather(game.World);
+            noticed = hazardService.Observe(game);
+            foreach (var known in noticed)
+            {
+                var definition = hazardService.Definitions.Find(known.DefinitionId);
+                if (definition?.Kind == HazardKind.Weather) EnqueueWarningSign(game, definition, known);
+            }
+
+            var holding = hazardService.HoldingWeather(game);
+            if (holding != null)
+            {
+                heldBy = holding.Known.HazardId;
+                if (game.Expedition.MovementPoints > 0) game.Expedition.SpendMovementPoints(game.Expedition.MovementPoints);
+            }
+        }
+
         // Hunger instead of instant loss (core concept 8): the expedition is weakened, not lost.
         string? weakenedMemberId = null;
         if (hungry)
@@ -75,16 +97,25 @@ public sealed class EndDayCommand
         }
 
         return EndDayResult.Advanced(game.World.WorldDay, game.Expedition.ExpeditionDay, consumed, scoutResolutions,
-            hungerDay: hungry, weakenedMemberId: weakenedMemberId);
+            hungerDay: hungry, weakenedMemberId: weakenedMemberId, noticedHazards: noticed, heldByHazardId: heldBy);
+    }
+
+    private void EnqueueWarningSign(GameState game, HazardDefinition definition, KnownHazardState known)
+    {
+        var body = hazardTexts?.Notice(definition, known, game.Expedition.Position, game.World.WorldDay) ?? definition.Id;
+        game.Events.Enqueue(new EventState(
+            $"event-{game.Events.Events.Count + 1}",
+            EventKind.WarningSign,
+            hazardTexts?.Name(definition) ?? definition.Id,
+            "Expedition",
+            body,
+            new[] { new EventOptionState("acknowledge", "Weiter", "Die Expedition hat das Vorzeichen gesehen.", EventOptionEffectKind.None) }));
     }
 
     private static string? ApplyHunger(GameState game)
     {
         game.Expedition.AdjustMorale(-HungerMoraleLoss);
-        var weakened = HungerOrder
-            .Select(role => game.Expedition.Members.FirstOrDefault(member => member.Role == role && LocationInteractionService.CanContributeRole(member)))
-            .FirstOrDefault(member => member != null);
-        weakened?.SetStatus(ExpeditionMemberStatus.Injured);
+        var weakened = ExpeditionHardship.WeakenFirstMember(game.Expedition);
 
         var body = weakened == null
             ? "Die Vorräte reichen nicht mehr. Alle hungern, die Stimmung sinkt."

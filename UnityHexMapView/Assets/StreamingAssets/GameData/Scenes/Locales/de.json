@@ -459,6 +459,27 @@
     {"id": "location.fishing-village.desc", "text": "Hütten am Ufer, Boote und Gestelle mit Netzen zeigen, dass die Bewohner vom Wasser leben."},
     {"id": "location.fishing-village.found", "text": "Ein Fischerdorf wurde entdeckt."},
     {"id": "location.fishing-village.done", "text": "Das Fischerdorf wurde aufgesucht und festgehalten."},
-    {"id": "scene.fragment.open.fishing-village", "text": "Am Ufer liegen Boote neben Hütten, an Gestellen trocknen Netze."}
+    {"id": "scene.fragment.open.fishing-village", "text": "Am Ufer liegen Boote neben Hütten, an Gestellen trocknen Netze."},
+    {"id": "hazard.storm.name", "text": "Unwetter"},
+    {"id": "hazard.storm.notice", "text": "{where} türmt sich eine Wolkenwand auf. Der Wind treibt sie nach {direction}."},
+    {"id": "hazard.scree-pass.name", "text": "Geröllpass"},
+    {"id": "hazard.scree-pass.notice", "text": "Der Hang vor euch ist voller losem Geröll. Wer hier hinübersteigt, verliert leicht seine Lasten."},
+    {"id": "hazard.scree-pass.mitigation", "text": "Der Ingenieur sichert den Steig, das kostet Zeit."},
+    {"id": "hazard.fever-swamp.name", "text": "Fiebersumpf"},
+    {"id": "hazard.fever-swamp.notice", "text": "Über dem Sumpf hängt ein süßlicher Dunst. Wer hindurchwatet, holt sich leicht das Fieber."},
+    {"id": "hazard.fever-swamp.mitigation", "text": "Der Sanitäter kennt Mittel gegen das Sumpffieber."},
+    {"id": "hazard.where.bearing", "text": "Im {bearing}"},
+    {"id": "hazard.where.overhead", "text": "Direkt über euch"},
+    {"id": "hazard.compass.east", "text": "Osten"},
+    {"id": "hazard.compass.northeast", "text": "Nordosten"},
+    {"id": "hazard.compass.northwest", "text": "Nordwesten"},
+    {"id": "hazard.compass.west", "text": "Westen"},
+    {"id": "hazard.compass.southwest", "text": "Südwesten"},
+    {"id": "hazard.compass.southeast", "text": "Südosten"},
+    {"id": "hazard.effect.supply-loss", "text": "−{amount} Vorräte"},
+    {"id": "hazard.effect.injures", "text": "ein Mitglied fällt verletzt aus"},
+    {"id": "hazard.effect.extra-movement", "text": "+{amount} Bewegungspunkt"},
+    {"id": "hazard.effect.halts", "text": "die Expedition sitzt fest, bis das Unwetter weiterzieht ({days} Tage)"},
+    {"id": "hazard.held", "text": "Das {name} hält die Expedition fest. Heute kommt sie nicht weiter."}
   ]
 }

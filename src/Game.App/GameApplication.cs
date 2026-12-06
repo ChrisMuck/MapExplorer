@@ -45,6 +45,7 @@ public sealed class GameApplication
     private readonly ResolveLocationActionCommand resolveLocationActionCommand;
     private readonly AdvanceLocationProjectCommand advanceLocationProjectCommand;
     private readonly WorldGenBridge worldGenBridge;
+    private readonly HazardService? hazardService;
 
     public GameApplication()
         : this(null, null, null)
@@ -138,15 +139,20 @@ public sealed class GameApplication
         resolveLocationActionCommand = new ResolveLocationActionCommand(locationInteractionService, scenarioActionResolver, findingAcquisitionService);
         advanceLocationProjectCommand = new AdvanceLocationProjectCommand(locationInteractionDefinitions, findingAcquisitionService);
         var worldPhaseService = new WorldPhaseService(crossSystemData, dataCatalog?.Authoring);
+        hazardService = dataCatalog == null || dataCatalog.Hazards.All.Count == 0 ? null : new HazardService(dataCatalog.Hazards);
         moveExpeditionCommand = new MoveExpeditionCommand(
             movementCostService,
             new KnowledgeService(),
             new FactionTerritoryEntryResolver(crossSystemData),
-            locationPresentationResolver);
+            locationPresentationResolver,
+            hazardService,
+            dataCatalog?.HazardTexts);
         endDayCommand = new EndDayCommand(
             scoutMissionResolutionService: new ScoutMissionResolutionService(crossSystemData?.Evidence, crossSystemData?.FactionSignatures, crossSystemData?.ScoutContent),
-            worldPhaseService: worldPhaseService);
-        advanceBaseTimeCommand = new AdvanceBaseTimeCommand(worldPhaseService);
+            worldPhaseService: worldPhaseService,
+            hazardService: hazardService,
+            hazardTexts: dataCatalog?.HazardTexts);
+        advanceBaseTimeCommand = new AdvanceBaseTimeCommand(worldPhaseService, hazardService);
     }
 
     public GameState CreateTutorialGame()
@@ -167,7 +173,9 @@ public sealed class GameApplication
     /// <summary>Starts a campaign from an unseen generated world. Player-facing generation UI belongs in Unity.</summary>
     public GameState CreateGeneratedGame(WorldGenerationRequest request)
     {
-        return TutorialGameFactory.CreateGenerated(worldGenBridge.Generate(request));
+        var game = TutorialGameFactory.CreateGenerated(worldGenBridge.Generate(request));
+        hazardService?.PlacePathHazards(game.World, game.Base.Location);
+        return game;
     }
 
     private static GameDataCatalog? TryLoadDefaultCatalog()
@@ -197,6 +205,22 @@ public sealed class GameApplication
     public MoveExpeditionResult MoveExpedition(GameState game, HexCoord destination)
     {
         return moveExpeditionCommand.Execute(game, destination);
+    }
+
+    /// <summary>Moves into a tile with known hazards after the player has seen the warnings.</summary>
+    public MoveExpeditionResult MoveExpedition(GameState game, HexCoord destination, bool acceptKnownHazards)
+    {
+        return moveExpeditionCommand.Execute(game, destination, acceptKnownHazards);
+    }
+
+    /// <summary>Warnings for known hazards on a tile today, for the map and the move preview. Knowledge only.</summary>
+    public IReadOnlyList<string> GetHazardWarnings(GameState game, HexCoord coord)
+    {
+        if (game == null) throw new ArgumentNullException(nameof(game));
+        if (hazardService == null || DataCatalog == null) return Array.Empty<string>();
+        return hazardService.WarningsFor(game, coord)
+            .Select(warning => DataCatalog.HazardTexts.Warning(warning, coord, game.World.WorldDay))
+            .ToList();
     }
 
     public EndDayResult EndDay(GameState game)

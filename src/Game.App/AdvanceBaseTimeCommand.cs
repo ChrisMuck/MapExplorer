@@ -19,9 +19,12 @@ public sealed class AdvanceBaseTimeCommand
         "The Hidden Ones' tracks were seen and then lost in the northwest."
     };
 
-    public AdvanceBaseTimeCommand(WorldPhaseService? worldPhaseService = null)
+    private readonly HazardService? hazardService;
+
+    public AdvanceBaseTimeCommand(WorldPhaseService? worldPhaseService = null, HazardService? hazardService = null)
     {
         this.worldPhaseService = worldPhaseService ?? new WorldPhaseService();
+        this.hazardService = hazardService;
     }
 
     public AdvanceBaseTimeResult Execute(GameState game, int days = 1)
@@ -44,6 +47,7 @@ public sealed class AdvanceBaseTimeCommand
         game.World.AdvanceDays(days);
         game.Base.EvaluationQueue.AdvanceDays(days);
         worldPhaseService.Resolve(game);
+        hazardService?.DevelopWeather(game.World);
 
         var reaction = WorldReactions[game.World.WorldDay % WorldReactions.Length];
         var reactionEntry = $"World day {game.World.WorldDay}: {reaction}";
