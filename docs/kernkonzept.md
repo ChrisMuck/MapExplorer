@@ -1,34 +1,45 @@
 # Kernkonzept
 
-Status: **Entwurf zur Owner-Prüfung, Stand 6. Dezember 2026.** Die Grundsätze in Abschnitt 3 und der
-Aufbau in den Abschnitten 4 bis 6 wurden vom Owner im Text-Prototyp gespielt und bestätigt. Nach
-Freigabe ersetzt dieses Dokument die „Locked Current Decisions“ in
-`gameconcept/exploration_game_concept.md` als Leitdokument.
+Status: **Einzige Quelle für das Spielkonzept. Stand 6. Dezember 2026.**
 
-Dieses Dokument beschreibt das Spiel in seiner einfachsten Form. Jedes System, jedes Fachkonzept und
-jede Umsetzung wird daran gemessen: Dient es der Kernschleife, bleibt es. Sonst kommt es auf „später“
-oder entfällt.
+Dieses Dokument fasst alle bisherigen Konzepte zusammen. Was hier steht, gilt. Die früheren
+Konzepte liegen unter `docs/archiv/` und werden nicht mehr gepflegt; widersprechen sie diesem
+Dokument, gilt dieses Dokument. Änderungen am Konzept werden nur hier eingetragen.
 
-Prüfstein: der Text-Prototyp „Die Scheibe von Halven“
-(https://claude.ai/artifact/Nz9h3jT82jyqg9X9VsfHY4) und die Beispielkette
-`beispielkette_halven.md`.
+Begleitende Dokumente (kein Konzept, sondern Inhalt und Plan):
+
+- `beispielkette_halven.md`: die erste Geheimnis-Kette als ausgeschriebener Inhalt.
+- `bestandsanalyse.md`: was vom vorhandenen Code passt, was umgebaut wird, in welcher Reihenfolge.
+
+Prüfstein für alle Grundsätze ist der Text-Prototyp „Die Scheibe von Halven“
+(https://claude.ai/artifact/Nz9h3jT82jyqg9X9VsfHY4), den der Owner gespielt hat.
 
 ---
 
-## 1. Die Spielidee
+# Teil A: Das Spiel
+
+## 1. Spielidee
 
 > Eine Expedition folgt Spuren von Ort zu Ort, trifft dort auf Einwohner mit eigenen Regeln und muss
 > herausfinden, wie sie sich verhalten sollte, um zu bekommen, was sie sucht, ohne sich alles zu
 > verbauen.
 
-Das Spiel ist ein Erkundungs- und Entscheidungsspiel. Es geht nicht um Eroberung, Aufbau oder
-Überleben, sondern darum, Orte zu untersuchen, Geheimnisse aufzudecken und die Menschen der Welt zu
-verstehen.
+Das Spiel ist ein **Erkundungs- und Entscheidungsspiel**. Es geht darum, Orte zu untersuchen,
+Geheimnisse aufzudecken und die Menschen der Welt zu verstehen.
 
-## 2. Die Kernschleife
+Es ist ausdrücklich **nicht**: ein 4X-Spiel, ein Aufbauspiel, ein Survival- oder Crafting-Spiel, ein
+Eroberungsspiel oder ein taktisches Kampfspiel. Gewalt kann vorkommen, ist aber eine Folge unter
+vielen, nie das Hauptspiel.
+
+Das Grundgefühl:
+
+> Wir gehen ins Unbekannte, wir verlieren Leute, wir hinterlassen Spuren, wir lernen, und die nächste
+> Expedition kommt weiter.
+
+## 2. Kernschleife
 
 ```text
-In der Basis: Gruppe wählen, Vorräte packen, Funde auswerten
+In der Basis: Gruppe wählen, Kundschafter aussenden, Vorräte packen, Funde auswerten
   -> frei über die Karte reisen
   -> an einem Ort: Situation und Einwohner einschätzen, Vorgehen wählen
   -> Folge: sofort (etwas für die Expedition) und/oder später (die Welt verändert sich)
@@ -47,17 +58,21 @@ gebaut werden.
 ### 3.1 Wissen schaltet Möglichkeiten frei
 
 Kluge Optionen erscheinen nur, wenn die Expedition etwas weiß, das sie anderswo erfahren hat. Das
-Spiel macht das sichtbar („Weil ihr wisst: …“), damit der Spieler merkt, dass ihm sein Wissen hilft.
-Wissen ist der Fortschritt des Spiels, nicht eine Punktzahl.
+Spiel macht das sichtbar („Weil ihr wisst: …“). Wissen ist der Fortschritt des Spiels, nicht eine
+Punktzahl.
 
 Beispiel: Am Strand von Halven erfährt man, dass das Küstenvolk Gaben für seine Ertrunkenen ehrt.
 Dasselbe Wissen öffnet später die Höhle und hilft beim ersten Kontakt mit den Grauen am Tor.
 
 ### 3.2 Regeln statt Würfel
 
-Einwohner reagieren nach festen Regeln. Wer die Regeln kennt, kann ihre Reaktion vorhersagen. Zufall
-gibt es nur dort, wo das Spiel nichts erklären muss (Wetter, Reiseereignisse). Ein Scheitern soll
-sich anfühlen wie „Hätte ich das Zeichen ernst genommen“, nicht wie Pech.
+Einwohner und Orte reagieren nach festen Regeln. Wer die Regeln kennt, kann die Reaktion vorhersagen.
+Ortsaktionen haben feste Ergebnisse; verschiedene Ausgänge entstehen durch verschiedene Vorgehen mit
+verschiedenen Voraussetzungen.
+
+Zufall gibt es nur dort, wo das Spiel nichts erklären muss: bei Reiseereignissen (Wetter, Sturz,
+Verspätung), auch auf den Wegen von Kundschaftern. Ein Scheitern soll sich anfühlen wie „Hätte ich das
+Zeichen ernst genommen“, nicht wie Pech.
 
 ### 3.3 Rollen bestimmen, was die Expedition bemerkt
 
@@ -68,8 +83,8 @@ kündigt sich im Text durch die Person an, die sie bemerkt:
 - Die Gelehrte zeichnet das Zeichen genau ab. Ohne sie bleibt es „verschlungener, als es aussieht“.
 - Die Kundschafterin sieht, dass die geschnitzten Gesichter nach Osten schauen.
 
-Die Gruppenwahl in der Basis wird so zur echten Entscheidung. Wer falsch wählt, dem fehlen Antworten.
-Was man verpasst hat, zeigt das Spiel spätestens in der Rückschau.
+Die Gruppenwahl wird so zur echten Entscheidung. Wer falsch wählt, dem fehlen Antworten. Was man
+verpasst hat, zeigt das Spiel spätestens in der Rückschau.
 
 ### 3.4 Nichts ist garantiert, aber alles ist begründet
 
@@ -80,6 +95,8 @@ Garantiert ist dagegen die **Lesbarkeit**: Jede Regel einer Fraktion zeigt sich 
 Beobachtbares, damit ein Scheitern nachvollziehbar ist. Beispiel: Die Grauen zeigen sich nicht, solange
 Bewaffnete dabei sind. Das Spiel zeigt es, indem eine Gestalt kurz erscheint, auf die Waffe eines
 Soldaten blickt und verschwindet.
+
+Schwere, nicht umkehrbare Folgen haben vorher erkennbare Warnzeichen.
 
 ### 3.5 Drei Wege an wichtigen Orten
 
@@ -95,7 +112,22 @@ Verzögerte Folgen machen nur Spaß, wenn der Spieler sie mit ihrer Ursache verb
 erinnert deshalb: „Am Pfahl hängt ein schwarz gefärbtes Netz. So war es auch nach Brenn.“ Eine Welt,
 die beim Wiederkommen sichtbar anders ist, ist die stärkste Belohnung für mehrere Expeditionen.
 
-Schwere Folgen haben vorher erkennbare Warnzeichen.
+### 3.7 Gestaltungsregeln
+
+1. Erkundung ist der Kern.
+2. Wissen ist Fortschritt.
+3. Die Karte erklärt sich nicht selbst.
+4. Hexfelder sind die Datenstruktur, nicht die Optik.
+5. Kampf ist eine Folge, nicht das Spiel.
+6. Die Basis unterstützt die Erkundung, sie beherrscht sie nicht.
+7. Fraktionen reagieren auf Verhalten, Zusammensetzung der Gruppe und frühere Expeditionen.
+8. Diplomatie ist eine Form der Erkundung.
+9. Scheitern erzeugt Geschichte.
+10. Altes Wissen ist nützlich, aber nicht immer sicher.
+11. Orte stellen Fragen, nicht nur Belohnungen.
+12. Der Spieler deutet Hinweise, statt Questmarkern zu folgen.
+13. Bilder und Texte verraten nie mehr, als die Expedition weiß.
+14. Das Spiel bleibt fokussiert und driftet nicht ins 4X, in Kampf, Survival oder Aufbau ab.
 
 ## 4. Aufbau eines Durchlaufs
 
@@ -115,9 +147,8 @@ dorthin öffnet sich erst mit genug Wissen.
 - Der Spieler sammelt **Schlüssel**: Erkenntnisse oder Beziehungen, die das Ziel verständlich machen.
 - Man braucht nicht alle, zum Beispiel zwei von drei. Die Route bleibt frei.
 - Jeder Schlüssel ist an **mindestens zwei Stellen** zu gewinnen.
-- Bei mehreren Geheimnissen soll jeder Schlüssel aus einem **anderen** Geheimnis stammen, damit man
-  das Ziel nicht mit einem einzigen Geheimnis löst. (Im Prototyp liefert jedes Geheimnis noch zwei
-  Schlüssel.)
+- Bei mehreren Geheimnissen stammt jeder Schlüssel aus einem **anderen** Geheimnis, damit man das Ziel
+  nicht mit einem einzigen Geheimnis löst. (Im Prototyp liefert jedes Geheimnis noch zwei Schlüssel.)
 - Das Hauptziel hat mehrere Enden, je nachdem, was die Expedition mit ihrem Wissen tut.
 
 ### 4.2 Geheimnisse als Netz
@@ -127,6 +158,8 @@ Ein Geheimnis hat keinen festen Anfang. Die Expedition kann an jedem seiner Orte
 - Jeder Ort funktioniert allein und gibt **mindestens zwei Spuren** zu anderen Orten.
 - Jede wichtige Erkenntnis ist an **mindestens zwei, besser drei Stellen** zu finden.
 - Optionen hängen am Wissen, nicht an der Reihenfolge der Besuche.
+- Spuren sind vage: eine Richtung, ein Merkmal, ein Name. Nie eine Koordinate, nie ein Questmarker.
+  Spuren können falsch oder veraltet sein, je nachdem, wer sie gibt.
 
 Beispiel: Wer zuerst an die Brücke kommt, hört von einem Wächter, dass Brenn eine Scheibe aus Halven
 trug. Die Gelehrte bemerkt, dass das Zeichen an den Pfeilern verwittert ist und irgendwo vollständig
@@ -148,8 +181,8 @@ der Felswand …) und ein Fundstück.
   eingestürzten Unterstand sichert eine Ingenieurin; ohne sie kann man graben und Verletzte riskieren.
 - Fundstücke gehören einer Fraktion oder niemandem. Eine Gelehrte erkennt die Herkunft sofort, sonst
   hilft Vorzeigen oder die Auswertung in der Basis.
-- **Zurückgeben bringt Ruf bei der Fraktion, behalten bringt Wissenspunkte** über das Archiv.
-  Händler tauschen Fundstücke auch gegen Vorräte.
+- **Zurückgeben bringt Ruf bei der Fraktion, behalten bringt Wissenspunkte** über das Archiv. Händler
+  tauschen Fundstücke auch gegen Vorräte.
 - Mindestens ein Fundstück pro Fraktion pro Durchlauf, damit Rückgaben als Weg zu jeder Fraktion
   möglich sind.
 
@@ -157,134 +190,326 @@ der Felswand …) und ein Fundstück.
 
 ### 5.1 Einwohner
 
-- Jede Gruppe hat eine **Haltung**, **Regeln und Tabus**, **Bedürfnisse** und manchmal etwas, das sie
-  **schützt**.
-- Der Spieler erschließt das aus Zeichen, Gerüchten, Verhalten und Funden.
+- Jede Gruppe hat eine **Haltung**, **Regeln und Tabus**, **Bedürfnisse**, **Werte** und manchmal
+  etwas, das sie **schützt**.
+- Der Spieler erschließt das aus Zeichen, Gerüchten, Verhalten und Funden. **Gebietsgrenzen sind
+  unsichtbar** und werden aus Zeichen erschlossen (Pfähle, Markierungen, Wächter, Verhalten).
 - Einwohner sind Menschen mit Gründen, keine generischen Gegner. Feindseligkeit hat einen Anlass.
-- Begegnungen laufen über benannte Personen (Ama, Lio, Seren, Daro, Neva), nicht über eine abstrakte
-  Fraktionsanzeige.
+- Begegnungen laufen über **benannte Personen** (Wächter, Bote, Händlerin, Älteste), nicht über eine
+  abstrakte Fraktionsanzeige. Der Zugang zu Anführern ist gestaffelt.
+- Fraktionen **erinnern sich** über Expeditionen hinweg an große Taten.
+- Die **Zusammensetzung der Gruppe** wirkt: Soldaten beeindrucken manche und verschrecken andere.
+- Betritt die Expedition ein Gebiet, reagiert die Fraktion nach ihren Regeln: beobachten, warnen, einen
+  Boten schicken, angreifen.
 
-### 5.2 Ruf
+### 5.2 Die drei Völker der ersten Insel
+
+| Volk | Haltung | Was es schützt | Was es lehrt |
+| --- | --- | --- | --- |
+| **Küstenvolk** (Halven) | offen, vorsichtig nach schlechter Erfahrung | die Höhle der Ertrunkenen, die Erinnerung | Hilfe und Respekt öffnen Türen; Einwohner wissen mehr als die Expedition |
+| **Grenzwächter** | regelstreng, wortkarg, nicht grausam | die Brücke über die Schlucht | verborgene Grenzen, Warnzeichen, Wort halten; Angriff ist nicht die Lösung |
+| **Die Grauen** (die Verborgenen) | still, scheu, gefährlich für Lärmende | die Tür im Osten | dass die Gefährlichen nicht die Bösen sein müssen; wer schützt eigentlich was? |
+
+### 5.3 Ruf
 
 Jede Fraktion hat einen Ruf in fünf Stufen: **feindlich, fremd, geduldet, willkommen, befreundet.**
 
 | Wirkung | Schwelle (Beispiel aus dem Prototyp) |
 | --- | --- |
 | Verpflegung tauschen | erst ab „willkommen“ |
-| Gespräch überhaupt | manche Fraktionen reden mit Fremden gar nicht (Seren an der Brücke), andere zeigen sich erst ab „geduldet“ (die Grauen) |
+| Gespräch überhaupt | manche reden mit Fremden gar nicht (Seren an der Brücke), andere zeigen sich erst ab „geduldet“ (die Grauen) |
 | Zugang zu Geschütztem | hoher Ruf als einer von mehreren Wegen (Amas Höhle) |
 | Feindlich | Dorf verschlossen, Gespräche verweigert; nur Taten können es wenden |
 
-Ruf entsteht durch Taten (helfen, Tabus achten, Versprechen halten), durch zurückgebrachte Fundstücke
-und durch Entscheidungen in den Geheimnissen. Er sinkt durch Gewalt, Diebstahl, gebrochenes Wort und
-verratene Geheimnisse.
+- Ruf entsteht durch Taten (helfen, Tabus achten, Versprechen halten), durch zurückgebrachte
+  Fundstücke und durch Entscheidungen in Geheimnissen. Er sinkt durch Gewalt, Diebstahl, gebrochenes
+  Wort und verratene Geheimnisse.
+- Ist der Ruf zu niedrig für ein Gespräch, bleiben **Taten** als Weg: eine Wunde versorgen, einen Turm
+  reparieren, ein Zeichen zeigen.
+- Ruf ist **kein eigener Wert**. Taten ändern Vertrauen, Zorn und Furcht einer Fraktion; die
+  Ruf-Stufe wird daraus berechnet. Furcht wirkt auf Reaktionen, nicht auf die Stufe. Die genauen
+  Werte bleiben für den Spieler verborgen; er sieht die Stufe und das Verhalten der Leute.
+- **Ausbauen:** Ruf soll mehr öffnen als Handel: Führer, die Wege abkürzen, Warnungen vor Gefahren,
+  Spuren, die nur Freunde bekommen. Dann wird auch „zurückgeben oder behalten“ eine schwerere Wahl.
 
-Ist der Ruf zu niedrig für ein Gespräch, bleiben **Taten** als Weg: eine Wunde versorgen, einen Turm
-reparieren, ein Zeichen zeigen.
+## 6. Die Expedition
 
-**Offen:** Im Playtest wirkte Ruf fast nur über Handel. Ruf soll künftig mehr öffnen: Führer, die
-Wege abkürzen, Warnungen vor Gefahren, Spuren, die nur Freunde bekommen. Dann wird auch „zurückgeben
-oder behalten“ eine schwerere Wahl.
+### 6.1 Mitglieder
 
-## 6. Der Rahmen: Expedition und Basis
+- Eine kleine Gruppe **benannter Mitglieder** mit festen Rollen, kein Heer. Verluste sollen
+  emotional zählen.
+- Jedes Mitglied hat eine **dauerhafte Lebensgeschichte**: Expeditionen, Verletzungen, Funde,
+  Begegnungen. Sie darf beliebig lang werden; die Oberfläche hält sie lesbar.
+- Mitglieder sammeln **Erfahrung** (Sterne 0 bis 3), vor allem durch Rückkehr. Erfahrene Leute sind
+  schwer zu ersetzen.
+- Mitglieder kommentieren unterwegs, was sie bemerken. Das ist Hinweis, Charakter und Hilfesystem
+  zugleich.
+- Es gibt genau **eine Expedition**. Sie lässt sich nicht teilen; nur Kundschafter verlassen sie
+  zeitweise (Abschnitt 6.3).
 
-### 6.1 Basis
+### 6.2 Rollen
 
-Jede Expedition beginnt in der Basis:
+| Rolle | Bemerkt und kann |
+| --- | --- |
+| **Kundschafter** | sieht Spuren, Markierungen, Wasserstände; schleicht, klettert; kann vorausgeschickt werden |
+| **Soldat / Wache** | hält Wache, deckt Rückzüge, schützt bei Gefahr; schreckt manche ab, verschreckt andere |
+| **Träger** | trägt mehr Vorräte (4 statt 1) |
+| **Sanitäter** | erkennt Krankheiten und Wunden, versorgt Verletzte, erkennt fremde Heilkunde |
+| **Gelehrte / Vermittlerin** | liest Zeichen und Schriften, zeichnet genau ab, erkennt Herkunft, deutet Bilder |
+| **Ingenieur** | versteht Stein, Holz und Seil: repariert, sichert, setzt Haken, baut |
+
+### 6.3 Kundschafter aussenden
+
+Kundschafter können **von der Basis oder von der Expedition aus** vorausgeschickt werden.
+
+- Der Spieler gibt eine **Richtung** (acht grobe Himmelsrichtungen), eine **Dauer** (1 bis 5 Tage),
+  einen **Schwerpunkt** (Gelände, Gefahren, Spuren von Völkern, Orte, sichere Wege, Wasser, Vermisste,
+  Grenzen) und ein **Verhalten** (vorsichtig, normal, riskant). Kein Zielfeld.
+- **Das Abwägen:** Wer unterwegs ist, **fehlt in der Gruppe**. Schickt man Mara voraus, kann sie in
+  Halven nicht auf die Speere am Pfahl hinweisen und an der Schlucht nicht klettern. Dafür kommt sie
+  mit Wissen zurück, das die Gruppe sonst nicht hätte.
+- Kundschafter bringen: Orte in der Richtung (als Hinweis oder mit Namen), Spuren, Warnzeichen,
+  Einschätzungen von Wegen und Gebieten. **Berichte enthalten Hinweise, keine Lösungen.** Ihre
+  Verlässlichkeit hängt von Erfahrung, Verhalten, Dauer und bekanntem Gelände ab.
+- Auch Kundschafter treffen auf die **Regeln der Völker**: Grenzwächter stellen sie, die Grauen meiden
+  sie oder führen sie im Kreis. Was sie dort erleben, folgt den Regeln; Zufall gibt es nur für
+  Reisegefahren.
+- Ausgänge: pünktlich zurück, verspätet, verletzt, vermisst, gefangen. Wer nicht zurückkommt, erzeugt
+  Ungewissheit („Mara hätte heute zurück sein sollen.“) und hinterlässt Spuren, die man später finden
+  kann.
+- Kundschafter kehren zu dem zurück, der sie geschickt hat. Wer aus der Basis schickt, kann warten
+  (Zeit vergeht, die Welt verändert sich) oder ohne den Kundschafter aufbrechen.
+- Völker können Kundschafter entdecken. Das wirkt auf den Ruf.
+
+### 6.4 Konflikte
+
+Es gibt **kein Kampfsystem und keinen Kampfbildschirm**. Konflikte werden über Entscheidungen, Rollen
+und Regeln aufgelöst: zurückweichen, verhandeln, Waffen niederlegen, Stärke zeigen, Vorräte abgeben,
+fliehen. Soldaten machen Rückzüge sicherer und senken Verletzungen; sie lösen nicht jedes Problem.
+
+## 7. Basis und Fortschritt
+
+### 7.1 Die Basis
+
+Jede Expedition beginnt in der Basis. Die Basis ist **Vorbereitungs- und Erinnerungsort**, kein
+Aufbauspiel und keine Wirtschaft.
 
 - **Gruppe wählen:** aus mehr Leuten, als Plätze da sind (anfangs 5). Die Karten zeigen nur grob, was
   eine Rolle kann, nicht, wo sie gebraucht wird.
+- **Kundschafter aussenden** (Abschnitt 6.3).
 - **Tragkraft:** 1 Vorrat pro Person, 4 pro Träger. Spezialisten statt Träger heißt weniger Tage
   unterwegs.
-- **Vorräte und Medizin auffüllen.** Mehr Medizin, Spezialisten von außerhalb und Ausbauten kosten
-  Wissenspunkte.
-- **Funde auswerten** kostet Basistage und liefert oft neue Spuren oder Schlüssel.
-- **Verletzte pflegen** kostet Zeit. Bis dahin können sie nicht mit.
-- Zeit in der Basis verändert die Welt (Abschnitt 6.3).
+- **Vorräte und Medizin auffüllen.**
+- **Funde auswerten:** kostet Basistage, nie Wissenspunkte. Die Auswertungsliste beginnt leer und füllt
+  sich nur mit echten Funden. Ergebnisse liefern oft neue Spuren oder Schlüssel.
+- **Verletzte pflegen** kostet Zeit; bis dahin können sie nicht mit.
+- **Wenige Ausbauten**, etwa ein weiterer Platz in der Gruppe.
+- **Spezialisten von außerhalb** holen (für Wissenspunkte oder gegen Wartezeit).
+- Ein **Archiv** sammelt Berichte, Erkenntnisse, Funde und Notizen, durchsuchbar.
 
-Wissenspunkte sind knapp: Nach einer Expedition reicht es für einige, nicht für alle Wünsche.
+### 7.2 Wissenspunkte
 
-### 6.2 Reise
+- Wissenspunkte entstehen, wenn eine Expedition zurückkehrt: für neues Wissen und für Fundstücke, die
+  dem Archiv übergeben werden.
+- Sie sind die **einzige Währung** der Basis: Spezialisten, Ausrüstung, Medizin, Ausbauten.
+- Sie sind **knapp**: Nach einer Expedition reicht es für einige, nicht für alle Wünsche.
+- Ausgeben löscht kein Wissen. Bei null Punkten ist der Spieler nie blockiert; eine einfache Expedition
+  geht immer.
 
-- Die Expedition bewegt sich frei über eine Karte mit Wegen und **echten Entfernungen in Tagen**.
-- **1 Vorrat pro Reisetag.** Gehen die Vorräte aus, hungert die Expedition: Leute werden geschwächt,
-  die Stimmung sinkt.
-- Verpflegung unterwegs gibt es nur bei Leuten, die einen kennen (Ruf), bei Händlern oder in seltenen
-  Verstecken.
-- Daraus entsteht Rückkehrdruck: „Noch ein Ort, oder zurück?“
-- Eine Expedition, nicht teilbar. Kein Kampfsystem; Konflikte laufen über Entscheidungen, Rollen und
-  Regeln.
-
-### 6.3 Mehrere Expeditionen, keine Obergrenze
+### 7.3 Mehrere Expeditionen
 
 - Es gibt **keine feste Zahl an Expeditionen**. Die Reise endet, wenn das Hauptziel gelöst ist, wenn
   eine Folge sie beendet oder wenn der Spieler aufhört.
 - Druck entsteht durch die Welt: Wer zu lange wartet, verliert etwas. Der Fieberkranke stirbt, der
-  Wachturm verfällt, Gelegenheiten verschwinden.
+  Wachturm verfällt, Gelegenheiten verschwinden. Zeit vergeht auch in der Basis.
 - Was eine Expedition herausgefunden hat, bleibt erhalten. Verlorenes kann später wiedergefunden
   werden.
 
-## 7. Die Welt
+## 8. Reise und Rückkehrdruck
 
-- **Mischung aus Handarbeit und Generator.** Geheimnisse, Begegnungen und Hauptziel sind von Hand
-  geschrieben und liegen in einer Bibliothek. Jeder Ort einer Kette nennt seine Platzbedingungen
-  (Küste, Schlucht, Gebiet einer Fraktion …).
-- Der Generator erzeugt Gelände, **wählt für einen Durchlauf eine Auswahl an Geheimnissen**, verteilt
-  ihre Orte passend und erzeugt die Fundorte. So entsteht Wiederspielwert, ohne dass Geschichten vom
-  Zufall zusammengewürfelt werden.
-- Die Welt erinnert sich an frühere Expeditionen.
+- Die Expedition wählt ein **Ziel** auf der Karte. Der Weg führt über bekannte Felder; die Reisedauer
+  in Tagen ergibt sich aus dem Gelände. Die Reise läuft Tag für Tag und **hält bei Ereignissen an**.
+- **1 Vorrat pro Reisetag.** Gehen die Vorräte aus, **hungert** die Expedition: Leute werden
+  geschwächt, die Stimmung sinkt. Sie ist dadurch nicht sofort verloren.
+- Verpflegung unterwegs gibt es nur bei Leuten, die einen kennen (Ruf), bei Händlern oder in seltenen
+  Verstecken.
+- **Rückkehrdruck** entsteht aus nachvollziehbaren Grenzen, nicht aus Timern: Vorräte, Verletzte,
+  Stimmung, fehlende Rollen. Die Frage lautet immer wieder: „Noch ein Ort, oder zurück?“
+- Ressourcen der Expedition: **Vorräte, Medizin, Stimmung** und die **Tragkraft** der Gruppe.
+- Rasten kostet einen Tag; ein Sanitäter kann dabei Verletzte mit Medizin versorgen.
 
-## 8. Darstellung
+## 9. Wissen
 
-- **Das Erlebnis passiert in Szene, Text und Bild.** Szenentexte und Bilder (anfangs Platzhalter)
-  tragen Orte und Begegnungen. Mitglieder der Expedition kommentieren, was sie bemerken.
-- **Die Karte ist Bühne für Reisen und Orientierung.** Sie zeigt nur Bekanntes. Orte neben bereits
-  besuchten erscheinen als unbekannt mit einem groben Hinweis („Steinmännchen im Norden“). Spuren
-  tragen Orte mit Namen ein. Gesperrte Wege sind sichtbar, aber nicht begehbar.
-- Der vorhandene Low-Poly-Stand reicht für die Karte. Weiterer Ausbau hat keine Priorität.
-- Die Darstellung verrät nie mehr, als die Expedition weiß.
-- Eine Rückschau am Ende zeigt, wer dabei war, was man herausgefunden hat, was die Welt sich merkt
-  und **was man verpasst hat**.
+- **Weltwahrheit, Wissen und Spielernotizen bleiben getrennt.** Die Welt kennt die Wahrheit, die
+  Expedition kennt nur, was sie erfahren hat, und der Spieler notiert, was er vermutet.
+- **Wissen** sind benannte Erkenntnisse mit stabiler Kennung („Die Grenzwächter schauen nach Osten“).
+  Sie wirken sofort als Voraussetzung für Optionen.
+- **Offene Fragen** ersetzen ein Questlog. Sie entstehen durch Spuren und Begegnungen und werden durch
+  Wissen beantwortet. Keine „0/3“-Ziele.
+- **Spuren** machen Orte bekannt; sie entstehen durch Gespräche, Funde, Auswertung und Kundschafter.
+- **Kartenwissen:** Felder sind unbekannt, gemeldet, bestätigt oder alt/zweifelhaft. Orte sind
+  bekannt, nur als Hinweis bekannt oder unbekannt.
+- **Gesichert und ungesichert:** Wissen wirkt sofort in der Expedition. Wissenspunkte entstehen erst bei
+  der Rückkehr; Fundstücke zählen nur, wenn sie die Basis erreichen. Was ein vermisster Kundschafter
+  wusste, ist zunächst verloren.
+- **Spielernotizen:** Markierungen und Freitext auf der Karte, schnell anzulegen.
 
-## 9. Was das für den Bestand heißt (Vorschlag)
+## 10. Welt und Generator
 
-| Bereich | Einordnung |
-| --- | --- |
-| Orte mit Zuständen, Aktionen, Spezialisten | **bleibt**, Kern des Spiels; das Schreiben eines Ortes muss deutlich einfacher werden |
-| Ergebnistabellen mit Zufall, Risikostufen | **umbauen**: Einwohner reagieren nach Regeln (3.2); Zufall nur noch für Reiseereignisse |
-| Spezialisten als Voraussetzung für Aktionen | **umbauen**: fehlende Rolle blendet die Möglichkeit aus und bestimmt, was bemerkt wird (3.3) |
-| Fraktionen mit Vertrauen, Zorn, Furcht, Gedächtnis, Vertretern | **bleibt**, ergänzt um den Ruf mit Schwellen (5.2) |
-| verzögerte Folgen mit Warnzeichen | **bleibt** |
-| Szenentexte, Funde, Beweise, Auswertung in der Basis | **bleibt** |
-| Hinweise (Leads) | **ausbauen** zu Geheimnissen als Netz mit mehreren Einstiegen (4.2) |
-| Hauptziel mit Schlüsseln | **neu** (4.1) |
-| Fundorte mit Fundstücken und Rückgabe | **neu**, erzeugt (4.4) |
-| Begegnungen | **neu** als eigene, kurze Inhaltsart (4.3) |
-| Vorräte, Medizin, Moral | **bleibt**, als leichter Rahmen |
-| Bewegungspunkte, Kapazitätsdetails | **ersetzen** durch Reisetage auf einer Wegekarte und Tragkraft |
-| Kundschafter mit Richtung, Dauer, Schwerpunkt, Verhalten | **vereinfachen**: Kundschafter sind eine Rolle in der Gruppe, die bemerkt, schleicht und klettert |
-| Basis mit Wissenspunkten und Ausbauten | **vereinfachen**: Gruppe wählen, packen, auswerten, pflegen, wenige Ausbauten |
-| feste Zahl an Expeditionen | **entfällt** |
-| mehrere Expeditionen, geerbtes Wissen, Bergung | **bleibt** |
-| Kartennotizen | **bleibt**, einfach |
-| sechs Wissenszustände auf der Karte | **vereinfachen** auf bekannt, unbekannt, gesperrt |
-| Expeditionsaufträge mit drei Zieltypen | **entfällt**, ersetzt durch Hauptziel und Geheimnisse |
-| automatisches Reisen | **im Kern enthalten**: Reisen über bekannte Wege rechnet das Spiel selbst |
-| sechs Expeditionsausgänge, Erhaltungsarten von Wissen | **später** |
-| Weltgenerator | **bleibt**, für Gelände, Auswahl und Platzierung der Geheimnisse und Fundorte |
-| Low-Poly-Karte V4 bis V6 | **später** |
-| Content Workbench | **offen**: erst klären, wie man ein Geheimnis mit mehreren Einstiegen am einfachsten schreibt |
-| Speichern in der Basis | **nötig**, technische Grundlage |
+- Die erste Welt ist eine **Insel** mit drei Völkern (Abschnitt 5.2), Küste, Flüssen, Wäldern,
+  Hügeln, Moor und einer großen Schlucht.
+- Die Welt ist **dauerhaft, aber nicht statisch**: Wege, Brücken, geöffnete und geplünderte Orte
+  bleiben; Patrouillen, Gefahren und Haltungen ändern sich.
+- **Mischung aus Handarbeit und Generator:** Geheimnisse, Begegnungen und Hauptziel sind von Hand
+  geschrieben und liegen in einer Bibliothek. Der Generator erzeugt Gelände, Siedlungen und
+  Fraktionsgebiete, **wählt für einen Durchlauf eine Auswahl an Geheimnissen**, verteilt ihre Orte nach
+  deren Platzbedingungen („Höhle nahe dem Fischerdorf an der Küste“, „Lager flussaufwärts“) und erzeugt
+  die Fundorte.
+- Der Generator ist **deterministisch**: gleicher Startwert, gleiche Welt.
+- Orte bestehen aus **Archetyp, Variante, Modifiern, Inhaltsprofil und Zustand**. Neue Inhalte
+  entstehen vorrangig innerhalb der vorhandenen Archetypen; ein neuer Archetyp ist eine eigene
+  Entscheidung.
 
-## 10. Was der Vertical Slice beweisen muss
+## 11. Setting und Ton
+
+- Ernst, rätselhaft, menschlich. Übernatürliches bleibt zurückhaltend und mehrdeutig.
+- Die Expedition ist Gast, nicht Eroberer.
+- Im Prototyp: Drei Völker bewachen gemeinsam etwas, das hinter einem Tor schläft und durch Lärm und
+  Eisen geweckt wird. Das ist ein Vorschlag für das zentrale Geheimnis, nicht entschieden
+  (Abschnitt 22).
+
+---
+
+# Teil B: Darstellung
+
+## 12. Karte
+
+- Die Welt liegt auf einem **verborgenen logischen Hexraster**. Hexlinien sind in der normalen
+  Darstellung nicht zu sehen, höchstens als Hilfe für Entwickler.
+- Darstellung in **Low-Poly-3D** mit fester Neigung und **frei drehbarer orthografischer Kamera**.
+  Relief (Schluchten, Hügel, Berge) ist **nur Optik**; logisch bleiben die Felder eben.
+- Die Kamera bewegt sich **nie von selbst**; die Drehung wird nicht gespeichert.
+- Orte, Figuren und Tiere werden aus einem **offenen Baukasten** zusammengesetzt; ihr Aussehen ergibt
+  sich aus Daten (Archetyp, Variante, Zustand, Modifier, Wissensgrad).
+- Hindernisse (Schlucht, Fluss, Mauer) sind Linien- oder Flächenobjekte mit Zustand. Was die Logik
+  sperrt, sieht man gesperrt. Straßen und Flüsse sind durchgehend verfolgbar.
+- **Fraktionsgebiete werden nicht farbig gezeigt**; Völker erkennt man an ihren Zeichen.
+- Die Karte zeigt **nur Bekanntes**. Orte neben besuchten erscheinen als unbekannt mit einem groben
+  Hinweis („Steinmännchen im Norden“). Spuren tragen Orte mit Namen ein. Gesperrte Wege sind sichtbar,
+  aber nicht begehbar.
+- Tageszeit, Wetter und Licht sind Stimmung ohne Spielwirkung.
+- Die Karte ist **Bühne für Reisen und Orientierung**; das Erlebnis selbst passiert in Szene, Text und
+  Bild. Weiterer Ausbau der Kartendarstellung (Figurengruppen, Tiere) hat keine Priorität.
+
+## 13. Oberfläche
+
+- **Die Karte ist die Hauptbühne.** Statusleiste oben (Tag, Vorräte, Medizin, Stimmung, Meldungen),
+  Kontext links (gewählter Ort, Zeichen, Notizen), Expedition rechts (Gruppe, Kundschafter, Berichte,
+  Wissen, Archiv), Aktionen unten.
+- **Optionen an Orten:** Nur Möglichkeiten, deren Rollen- und Wissensvoraussetzungen erfüllt sind,
+  werden gezeigt. Eine durch Wissen freigeschaltete Option nennt das Wissen. Gesperrt mit Grund werden
+  Optionen nur bei fehlenden Kosten (Vorräte, Medizin) und bei Ruf-Schwellen gezeigt, damit der Spieler
+  die Regel lernt.
+- Eigene Bereiche für **Ruf**, **Hauptziel** (gefundene Schlüssel) und **offene Fragen**.
+- **Berichte von Kundschaftern** sind lesbar: Text plus strukturierte Hinweise, mit Verlässlichkeit.
+- **Notizen und Markierungen** sind schnell anzulegen.
+- **Basis-Bildschirm** mit Gruppe, Aufbruch, Basisaktionen, Auswertung, Völkern und Archiv.
+- **Ehrlichkeit:** Keine verborgene Wahrheit in Tooltips, Farben oder Bildern. Entwickleransichten sind
+  klar als solche erkennbar.
+- **Rückschau** am Ende: wer dabei war, was man herausgefunden hat, was die Welt sich merkt und **was
+  man verpasst hat**.
+- Lesbarkeit: Bedeutung nie nur über Farbe, ausreichend große Schrift.
+
+## 14. Szenentexte
+
+- Orte, Begegnungen, Kontakte und Rückkehrszenen werden **im Stil eines Textadventures** beschrieben:
+  kurz, sinnlich, zustandsabhängig und **ehrlich gegenüber dem Wissensstand**.
+- Rhythmus: ankommen, Szene lesen, Hinweise und Unsicherheit bemerken, Vorgehen wählen, Ergebnis sehen,
+  später zu einer Szene zurückkehren, die sich erinnert.
+- Texte werden aus **Fragmenten mit Bedingungen** zusammengesetzt (Zustand, Wissen, Kontaktstatus,
+  Rolle anwesend, Merker, Ruf).
+- Schreibregeln:
+  - zwei bis drei konkrete Sätze statt langer Erklärungen; ein Fragment trägt eine Beobachtung;
+  - erst Sinneseindruck, dann sichtbarer Zustand, dann Unsicherheit;
+  - keine Zahlen, keine Regelbegriffe, keine Aktionsnamen im Text;
+  - nichts Unbekanntes benennen (Volk, Sprecher, Ursache, Zweck);
+  - Deutungswörter („wirkt“, „offenbar“, „laut Bericht“), wenn etwas nicht direkt beobachtet ist;
+  - nichts als unberührt beschreiben, was verändert wurde.
+
+## 15. Bilder und Platzhalter
+
+- Wichtige Kommunikation und Entdeckungen haben ein **Porträt, Szenenbild oder einen Platzhalter**.
+- Bilder sind Darstellungsdaten. Sie beeinflussen keine Regeln und **verraten nie Unentdecktes**: Ein
+  versiegeltes Tor zeigt das Tor, nicht was dahinter liegt.
+- Jedes Bild hat einen **Rückfall**; fehlt ein Bild, erscheint ein Platzhalter mit Warnung im Log,
+  nichts stürzt ab.
+- Erst Platzhalter und erzeugte Bilder, finale Grafik erst, wenn die Kernschleife trägt.
+
+---
+
+# Teil C: Technik und Inhalte
+
+## 16. Architektur
+
+- **Unity 6.5 und C#**, Zielplattform PC.
+- Drei Schichten:
+  - `Game.Core`: reines C#, Spielzustand und Regeln, ohne Unity;
+  - `Game.App`: Befehle, Anwendungsfälle, Laden der Daten;
+  - Unity: Szenen, Prefabs, Oberfläche, Eingabe, Darstellung.
+- **Keine Spielregeln in Unity** (Szenen, Prefabs, MonoBehaviours, Oberfläche, Shader). Unity liest
+  Zustände, zeigt sie an und schickt Befehle.
+- **Spieleraktionen laufen über Befehle.** Die Oberfläche ändert den Spielzustand nie direkt.
+- Systeme erzeugen **Ereignisse** in einer Warteschlange; die Oberfläche zeigt sie nur an.
+- **Weltwahrheit, Wissen und Spielernotizen** sind getrennte Zustände (Abschnitt 9).
+- Inhalte sind **Daten**, nicht Code (Abschnitt 17).
+
+## 17. Inhalte als Daten
+
+- Alle Inhalte liegen als **JSON** mit Manifest, Schema-Version und **stabilen Kennungen** unter
+  `UnityHexMapView/Assets/StreamingAssets/GameData/`.
+- Texte sind über `textId` von den Regeln getrennt und lokalisiert; Deutsch ist Standard.
+- Inhaltsarten: Orte (Archetyp, Variante, Modifier, Aktionen, Zustände), Völker (Regeln, Reaktionen,
+  Vertreter, Ruf-Schwellen), Wissen und Beweise, Funde, Szenenfragmente, Bilder, und neu:
+  **Geheimnisse** (Orte mit Platzbedingungen, Wissen, Spuren, Schlüssel), **Begegnungen**,
+  **Fundort-Vorlagen und Fundstücke**, **Hauptziel** (Schlüssel, Enden).
+- Ein **Validator** prüft Verweise und die Regeln dieses Konzepts: jede Erkenntnis an mindestens zwei
+  Stellen, jeder Ort eines Geheimnisses mit mindestens zwei Spuren, jeder Schlüssel aus einem anderen
+  Geheimnis, jede bemerkte Gelegenheit mit passender Aktion.
+- Geheimnisse werden zunächst **als JSON mit Validator** geschrieben; ein eigenes Werkzeug (Content
+  Workbench) kommt später.
+
+## 18. Speichern
+
+- Gespeichert wird **in der Basis**; dazu ein unsichtbarer, automatischer Stand nach jeder
+  abgeschlossenen Handlung, damit ein Absturz nichts kostet. Kein Laden mitten in der Expedition, um
+  Entscheidungen zu wiederholen.
+- Weltwahrheit, Wissen und Spielernotizen werden **getrennt gespeichert**. Beim Laden wird Wissen nie
+  aus der aktuellen Weltwahrheit neu berechnet.
+- Änderungen am Speicherformat brauchen eine Owner-Prüfung.
+
+## 19. Tests und Werkzeuge
+
+- Jede Änderung an `Game.Core` bekommt Tests. Kernlogik hängt nicht von manuellen Unity-Tests ab.
+- Zufall ist reproduzierbar (aus Weltstartwert und Zähler), damit Fehler nachgestellt werden können.
+- Der **Simulationsrunner** (Konsole und WPF) zeigt die verborgene Weltentwicklung und dient dem
+  Balancing.
+- Der **Text-Prototyp** bleibt Referenz für das gewünschte Spielgefühl.
+
+---
+
+# Teil D: Umfang
+
+## 20. Vertical Slice
 
 Der Text-Prototyp hat gezeigt, dass Wissen, Rollen, Ruf und Folgen ineinandergreifen. Der Vertical
 Slice im Spiel muss das auf der echten Karte beweisen:
 
-- zwei Geheimnisse mit mehreren Einstiegen, einige Begegnungen und erzeugte Fundorte;
+- zwei Geheimnisse mit mehreren Einstiegen (die Halven-Kette und das Mädchen im Moor), einige
+  Begegnungen und erzeugte Fundorte;
 - ein Hauptziel mit drei Schlüsseln, von denen zwei reichen;
-- Gruppenwahl, Tragkraft und Entfernungen so knapp, dass die Wahl wehtut;
-- Ruf, der Handel und Gespräche öffnet.
+- Gruppenwahl, Kundschafter, Tragkraft und Entfernungen so knapp, dass die Wahl wehtut;
+- Ruf, der Handel und Gespräche öffnet;
+- Speichern in der Basis.
 
 Gelungen ist er, wenn Tester sagen:
 
@@ -294,14 +519,30 @@ Gelungen ist er, wenn Tester sagen:
 - „Meine Entscheidung hatte später eine Folge, die Sinn ergibt.“
 - „Die nächste Expedition kam weiter, weil ich etwas herausgefunden hatte.“
 
-## 11. Noch offen
+## 21. Nicht-Ziele
 
-- **Setting und zentrales Geheimnis.** Im Prototyp: Drei Völker bewachen gemeinsam etwas, das hinter
-  einem Tor schläft und durch Lärm und Eisen geweckt wird. Das ist ein Vorschlag, nicht entschieden.
+Nicht im Vertical Slice und ohne eigene Entscheidung auch später nicht:
+
+- 4X-Mechaniken, Eroberung, Armeen;
+- Aufbau- oder Produktionswirtschaft in der Basis, große Technologiebäume;
+- Kampfsystem oder Kampfbildschirm;
+- Survival- und Crafting-Systeme;
+- Mehrspieler, Mobilgeräte, Controller, WebGL;
+- große Inhaltsbibliothek, finale Grafik und Ton vor tragfähiger Kernschleife;
+- Jahreszeiten, tiefe Diplomatie, Fraktionskriege, nicht-menschliche Völker als eigenes System.
+
+Später zu prüfen: automatische Neubewertung von Wegen nach Fehlschlägen, Teil-Rückkehr einer
+Expedition mit verlorenen Aufzeichnungen, gekaufte Hinweise, Persönlichkeiten und Beziehungen von
+Mitgliedern, Außenposten.
+
+## 22. Noch offen
+
+- **Setting und zentrales Geheimnis.** Der Vorschlag aus dem Prototyp (Abschnitt 11) ist nicht
+  entschieden.
 - Wer gründet die Basis, und wer ist der Spieler in der Welt?
-- Welche weiteren Wirkungen Ruf haben soll (5.2).
+- Welche weiteren Wirkungen Ruf haben soll (Abschnitt 5.3).
 - Ob es Folgen hat, Fundstücke einer Fraktion an Händler zu verkaufen.
-- Balancing: Plätze, Tragkraft, Entfernungen, Wissenspunkte, Preise.
-- Wie ein Geheimnis mit mehreren Einstiegen geschrieben und geprüft wird (Format, Werkzeug, Regel
-  „jede Erkenntnis an zwei Stellen“ automatisch prüfen).
+- Ob Träger und Soldaten benannte Mitglieder oder unbenannte Einheiten sind.
+- Balancing: Plätze, Tragkraft, Entfernungen, Wissenspunkte, Preise, Dauer von Kundschafter-Missionen.
+- Das genaue JSON-Format für Geheimnisse und die Validator-Regeln.
 - Wie lang ein Durchlauf ungefähr sein soll.

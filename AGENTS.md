@@ -8,14 +8,18 @@ These instructions apply to Codex, Claude Code and other coding agents unless a 
 
 ## Required Reading
 
-Before changing gameplay systems, read:
+Before changing gameplay systems, presentation, data formats or architecture, read:
 
-- `docs/gameconcept/exploration_game_concept.md`
-- the relevant specialist document in `docs/gameconcept/` for the system being changed
-- `docs/technical_concept.md`
-- `docs/map_presentation_simplified_concept.md` before changing map presentation
-- `docs/ui_ux_concept.md` before changing UI, map panels, popups or interaction flow
-- `docs/visual_asset_tech_addendum.md` before changing portraits, event images, archive thumbnails or visual asset references
+- `docs/kernkonzept.md` — the **single source of truth** for the game concept, presentation, architecture and scope
+- `docs/bestandsanalyse.md` — which existing systems are kept, which are rebuilt, and the agreed order of the rebuild
+
+Supporting content:
+
+- `docs/beispielkette_halven.md` — the first mystery chain written out as content
+
+Documents under `docs/archiv/` are superseded. Use them only to look up details of existing code or
+data formats. Wherever they disagree with `docs/kernkonzept.md`, the core concept wins. Concept
+changes are made only in `docs/kernkonzept.md`.
 
 ---
 
@@ -23,21 +27,28 @@ Before changing gameplay systems, read:
 
 - The project uses **Unity 6.5 + C#**.
 - Keep simulation logic separate from Unity presentation.
-- Do not hide game rules inside Unity scenes, prefabs, GameObjects, MonoBehaviours or UI scripts.
+- Do not hide game rules inside Unity scenes, prefabs, GameObjects, MonoBehaviours, UI scripts or shaders.
 - Do not mutate `GameState` directly from UI objects.
 - Use commands for player actions.
 - Preserve the separation between `WorldState`, `KnowledgeState` and `PlayerNotes`.
 - Prefer data-driven content over hardcoded content.
-- Keep MVP scope focused on the Vertical Slice.
-- Do not add 4X, city-builder, survival-crafting or conquest mechanics.
-- Do not expose objective world truth to the player UI unless the design says it is confirmed knowledge.
-- Follow `docs/ui_ux_concept.md` for UI layout, information hierarchy and interaction flow.
+- Keep scope focused on the Vertical Slice defined in `docs/kernkonzept.md`.
+- Do not add 4X, city-builder, survival-crafting, conquest or tactical combat mechanics.
+- Do not expose objective world truth to the player UI unless it is earned knowledge.
 - Important communication and discoveries should have a portrait, scene image or placeholder visual.
-- Do not build a 4X-style map for the MVP.
-- Normal gameplay should use a flat isometric 2D map without permanent visible hex outlines.
-- Hexes are the logical data structure, not the default visual style.
-- Roads and rivers should be visually traceable and not represented as dots.
 - Do not add final art, audio polish or large content libraries before the core loop works.
+
+## Game Rules That Shape Code
+
+These principles from `docs/kernkonzept.md` affect how systems are built:
+
+- **Knowledge unlocks options.** Clever options appear only when the expedition knows something; the UI names the knowledge that unlocked an option.
+- **Rules, not dice.** Location actions have fixed outcomes. Different results come from different approaches with different requirements. Randomness is allowed only for travel events (including scout journeys).
+- **Roles decide what the expedition notices.** A missing role hides an option entirely; it is not shown as locked. Roles announce opportunities through scene text. Options are shown locked with a reason only for missing costs (supplies, medicine) and reputation thresholds.
+- **Readable failure.** Nothing is guaranteed, but every faction rule shows itself through something observable, and severe consequences have visible warning signs.
+- **Reputation** is derived from faction trust and anger; it is not a separate stored value.
+- **Travel** is to a chosen destination over several days, running the normal day pipeline and stopping on events. Running out of supplies causes hunger, not instant loss.
+- **No fixed number of expeditions.** Pressure comes from a world that changes over time.
 
 ---
 
@@ -71,21 +82,9 @@ Do not collapse these into one map state.
 
 ### Command-Based Actions
 
-Player actions should flow through commands such as:
-
-```text
-MoveExpeditionCommand
-SendScoutCommand
-EndDayCommand
-AddMapMarkerCommand
-AddFreeTextNoteCommand
-InspectLocationCommand
-StartCampCommand
-StartProjectCommand
-ReturnToBaseCommand
-StartBaseActionCommand
-StartNewExpeditionCommand
-```
+Player actions flow through commands, for example moving or travelling, sending scouts, ending the
+day, inspecting and acting at locations, faction interactions, base actions and starting a new
+expedition.
 
 UI objects must send commands. They must not directly implement simulation rules.
 
@@ -99,21 +98,15 @@ The UI does not own event logic.
 
 ---
 
-## Simplified Map Presentation Rules
+## Map Presentation Rules
 
-The MVP must not become a full 4X-style map.
-
-Follow these rules:
-
-- Hexes are the logical data structure, not the default visual style.
-- Normal gameplay should use a flat isometric 2D map.
-- Do not show permanent visible hex outlines in normal play.
-- Keep hex grid display as a debug or temporary planning overlay only.
-- Do not implement terrain height or sculpted 3D terrain for MVP.
-- Forests, mountains, hills, roads, rivers and locations should be represented as simple placed objects, sprites or line segments.
-- Roads and rivers should be visually traceable and not represented as dots.
-- Build map implementation in blocks: logical map first, map presentation second, UI overlay third.
-- Do not polish terrain art before the movement and knowledge loop works.
+- Hexes are the logical data structure, not the visual style. Do not show permanent hex outlines in normal play; a hex overlay is a debug aid only.
+- The map is rendered in low-poly 3D with a fixed tilt and a freely rotatable orthographic camera. Relief is visual only; logical cells stay flat. Do not add terrain height to `Game.Core`.
+- The camera never moves on its own; camera rotation is not saved.
+- Locations, figures and animals are composed from data (archetype, variant, state, modifiers, knowledge level), not hand-placed scenes.
+- Obstacles are line or area objects with state; what the rules block must look blocked. Roads and rivers are traceable lines.
+- Faction territories are not shown as coloured areas; factions are recognised by their signs.
+- The map shows only what the expedition knows.
 
 ---
 
@@ -122,10 +115,9 @@ Follow these rules:
 When changing UI:
 
 - keep the map as the main stage
-- use top status bar, left context panel, right report/expedition panel and bottom action bar as the target layout
 - do not put simulation rules in Unity UI scripts
-- clearly distinguish Unknown, Reported, Confirmed, Old, Doubtful and Lost information
-- make scout reports readable
+- hide options whose role or knowledge requirements are not met; name the knowledge that unlocked an option
+- make scout reports, reputation, the main goal and open questions readable
 - make marker/note creation fast
 - use portraits/images/placeholders for important communication and discoveries
 - do not reveal hidden `WorldState` data through debug-like UI unless explicitly in developer mode
@@ -170,7 +162,7 @@ Prefer tool aliases where available.
 
 | Task | Recommended model class |
 |---|---|
-| Architecture decisions, core data model changes, save/load design, procedural generation design, risk system design | Highest-reasoning model available |
+| Architecture decisions, core data model changes, save/load design, procedural generation design, rule resolution design | Highest-reasoning model available |
 | Long-running autonomous implementation across several files | Strong agentic coding model |
 | Normal feature implementation with tests | Default strong coding model |
 | Small mechanical edits, formatting, renames, simple JSON content additions | Fast/low-cost model if available |
@@ -188,8 +180,8 @@ Use cross-model review especially for:
 - core state mutation
 - procedural generation
 - event effects
-- risk resolution
-- faction memory
+- rule resolution
+- faction memory and reputation
 - legacy persistence
 - Unity scene/prefab architecture that touches core flow
 
@@ -211,7 +203,7 @@ Escalate to a stronger model if:
 Human review is required before merging changes that affect:
 
 - design scope
-- MVP priorities
+- Vertical Slice priorities
 - game feel
 - player-facing interpretation mechanics
 - save compatibility
@@ -229,14 +221,14 @@ When changing `Game.Core`, add or update tests.
 
 Prioritize tests for:
 
-- hex coordinates and movement
-- expedition day flow
-- supply consumption
-- scout missions
-- overdue scout state
-- knowledge state updates
+- hex coordinates, routes and travel days
+- expedition day flow and hunger
+- supply consumption and carrying capacity
+- scout missions and overdue scouts
+- knowledge state updates and knowledge-gated options
+- role-gated options and role-triggered scene text
+- reputation levels and thresholds
 - map notes and markers
-- faction state changes
 - special location state changes
 - event resolution
 - base phase time advancement
@@ -248,49 +240,14 @@ Unity Play Mode tests may be used for presentation integration later, but Core c
 
 ---
 
-## MVP Priorities
+## Rebuild Order and Priorities
 
-Build toward the Vertical Slice:
+Follow the order in `docs/bestandsanalyse.md` (section 5). Each step must keep the game runnable and
+be testable on its own. The Vertical Slice to reach is defined in `docs/kernkonzept.md` (section 20).
 
-1. Logical hex map
-2. Simple flat isometric map presentation
-3. UI overlay
-4. Expedition movement
-5. Turn/day system
-6. Supplies and return pressure
-7. Scout missions and reports
-8. Map markers and notes
-9. Special locations
-10. Factions
-11. Base phase
-12. Second expedition with inherited knowledge
-
-The Vertical Slice exists to test whether the core loop is fun.
-
-The first expedition should return with incomplete but useful knowledge, and the second expedition should feel meaningfully better prepared.
-
----
-
-## Do Not Do Yet
-
-- final art
-- complex combat
-- full procedural world generator
-- procedural special location generator
-- deep diplomacy
-- large tech tree
-- base building economy
-- multiplayer
-- WebGL export
-- mobile support
-- controller support
-- seasons
-- large content library
-- non-human faction implementation
-- full supernatural system
-- 4X-style terrain map
-- visible permanent hex-grid visual style
-- terrain height system
+The non-goals in `docs/kernkonzept.md` (section 21) apply: no 4X mechanics, no base economy, no
+combat system, no survival or crafting, no multiplayer, mobile, controller or WebGL, no large content
+library or final art before the core loop works.
 
 ---
 

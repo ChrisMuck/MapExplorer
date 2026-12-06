@@ -3,7 +3,7 @@ using WorldGen;
 
 /// <summary>
 /// Pins the special locations the generator places for a set of seeds. The placement rules moved from fixed code
-/// into a table (see docs/world_generator_location_data_concept.md); this test proves that the table reproduces the
+/// into a table (see docs/archiv/world_generator_location_data_concept.md); this test proves that the table reproduces the
 /// worlds the code produced before. Set GOLDEN_PRINT=1 to print new digests after an intended change.
 /// </summary>
 public sealed class WorldGeneratorPlacementTests

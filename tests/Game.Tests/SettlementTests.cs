@@ -3,7 +3,7 @@ using Game.Core;
 using Newtonsoft.Json.Linq;
 using WorldGen;
 
-/// <summary>Capitals, towns and villages of the generator become places of the game (docs/world_generator_settlements_concept.md, S1).</summary>
+/// <summary>Capitals, towns and villages of the generator become places of the game (docs/archiv/world_generator_settlements_concept.md, S1).</summary>
 public sealed class SettlementTests
 {
     private static readonly string[] SettlementVariants = { "faction-capital", "faction-town", "faction-village", "fishing-village" };

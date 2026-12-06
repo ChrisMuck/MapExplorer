@@ -5,13 +5,12 @@ This project uses `AGENTS.md` as the main repository instruction file.
 Before making changes, read:
 
 - `AGENTS.md`
-- `docs/exploration_game_concept.md`
-- `docs/technical_concept.md`
-- `docs/map_presentation_simplified_concept.md`
-- `docs/ui_ux_concept.md` before UI work
-- `docs/visual_asset_tech_addendum.md` before visual asset work
+- `docs/kernkonzept.md` — the single source of truth for the game concept, presentation, architecture and scope
+- `docs/bestandsanalyse.md` before changing existing systems — what is kept, what is rebuilt, and in which order
 
-Follow the architecture and MVP scope defined there.
+`docs/beispielkette_halven.md` is the first mystery written out as content. Documents under
+`docs/archiv/` are superseded; use them only to look up details of existing code or data formats, and
+follow `docs/kernkonzept.md` wherever they disagree.
 
 ---
 
@@ -48,6 +47,9 @@ Do not use a fast/simple model for:
 - Keep the project focused on the Vertical Slice.
 - Use commands for player actions.
 - Add or update tests when changing `Game.Core`.
-- Follow the simplified map direction: hidden logical hex grid, flat isometric 2D presentation, no permanent visible hex lines.
+- Map: hidden logical hex grid, low-poly 3D presentation with a freely rotatable orthographic camera, relief only visual, no permanent visible hex lines.
+- Location outcomes follow rules, not dice; randomness only for travel events.
+- A missing role hides an option entirely; roles reveal opportunities through scene text.
 - Use portraits/images/placeholders for important communication and discoveries.
+- Change the concept only in `docs/kernkonzept.md`.
 - Ask for human review before major scope, architecture, save-format, scene/prefab or UI workflow changes.
