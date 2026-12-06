@@ -120,6 +120,14 @@ Bedingungen:
 Wichtig ist die Verbindung: Ein Fragment, das eine Gelegenheit bemerkt, und die Aktion, die sie nutzt,
 brauchen dieselbe Voraussetzung. Das sollte der Validator prüfen.
 
+**Stand Schritt 2 (Branch `rebuild/rollen-bemerken`):** Ortsszenen kennen die Bedingungen „Rolle
+anwesend“ (`rolePresentAny`), „Rolle fehlt“ (`roleAbsentAll`) und „Wissen bekannt“
+(`knowledgeKnownAny`), dazu den Platzhalter `{noticer}` für das Mitglied, das etwas bemerkt, und die
+Textgruppe `notice` als letzten Absatz. Ein Fragment kann mit `announcesActionId` die Aktion nennen,
+die es ankündigt; der Validator prüft, dass sie existiert und dieselbe Rolle oder dasselbe Wissen
+verlangt. Erster Inhalt: die kaputte Brücke im Tutorial mit einem Text für die Ingenieurin und einem
+für ihr Fehlen. Kontakt-, Kundschafter- und Basisszenen nutzen die neuen Bedingungen noch nicht.
+
 ### 3.4 Wissen: passt, offene Fragen neu
 
 - `KnowledgeState` trennt Wissen von Weltwahrheit und Spielernotizen, wie gefordert.

@@ -75,6 +75,8 @@
     { "id": "contact.profile.fallback.dialogue", "text": "Wir hören euch an. Was danach geschieht, ist noch offen." },
 
     { "id": "scene.fragment.open.broken-bridge", "text": "Geborstene Balken hängen schräg über der Schlucht, während unten das Wasser an den gestürzten Trägern reißt. Der Wind drängt in Böen über den offenen Spalt." },
+    { "id": "scene.fragment.notice.broken-bridge.engineer", "text": "{noticer} klopft die Pfeiler ab und nickt. Mit Holz und einigen Tagen Arbeit ließe sich die Brücke wieder aufbauen." },
+    { "id": "scene.fragment.notice.broken-bridge.no-engineer", "text": "Die Pfeiler stehen noch. Wer sich auf Stein und Holz versteht, könnte hier wohl wieder einen Übergang schaffen." },
     { "id": "scene.fragment.open.marked-grave", "text": "Aufgeschichtete Steine und geschnitzte Zeichen fassen die Grabstelle sauber ein. Es riecht nach feuchter Erde, und jemand hat hier lange Sorgfalt aufgewendet." },
     { "id": "scene.fragment.open.abandoned-camp", "text": "Eine kalte Feuerstelle, verstreute Ausrüstung und in den Boden getretene Spuren erzählen von einem hastigen Aufbruch. Über dem Platz liegt es still." },
     { "id": "scene.fragment.open.border-warning", "text": "Geschnitzte Pfähle stehen in gleichmäßigen Abständen am Wegrand, ihre Zeichen frisch nachgezogen. Wer sie gesetzt hat, wollte gesehen werden." },

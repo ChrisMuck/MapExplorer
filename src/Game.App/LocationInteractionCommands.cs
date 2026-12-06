@@ -65,10 +65,10 @@ public sealed class GetLocationInteractionCommand
                 LocationInteractionSupport.LinkedFactions(game, location),
                 scenarioActionResolver?.ResolveBaseActionIds(location, game.Knowledge),
                 LocationInteractionSupport.RequirementContext(game, expedition));
-        return LocationInteractionQueryResult.Found(interaction, BuildPresentation(game, interaction));
+        return LocationInteractionQueryResult.Found(interaction, BuildPresentation(game, expedition, interaction));
     }
 
-    private LocationInteractionPresentation BuildPresentation(GameState game, LocationInteractionModel interaction)
+    private LocationInteractionPresentation BuildPresentation(GameState game, ExpeditionState expedition, LocationInteractionModel interaction)
     {
         var location = interaction.Location;
         var profile = interaction.ContentProfile;
@@ -98,7 +98,7 @@ public sealed class GetLocationInteractionCommand
                 known.PresenceStateId, game.World.WorldDay, known, game.Knowledge.GetTileKnowledge(location.Coord), tags,
                 null, relationKinds, identified ? "identified" : "anonymous",
                 faction?.ContactStatus.ToString() ?? FactionContactStatus.Unknown.ToString(), identified ? faction!.Name : null,
-                knowledgeLabel);
+                knowledgeLabel, group: SceneGroupView.From(expedition, LocationRequirementContexts.FromGame(game, expedition)));
             scene = sceneResolver.ResolveLocation(view);
             description = scene.Message;
         }

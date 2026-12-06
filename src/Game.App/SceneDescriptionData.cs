@@ -15,7 +15,7 @@ public static class SceneDescriptionValues
     {
         "opening", "interaction-state", "operational-state", "presence-state", "modifier",
         "relation-anonymous", "relation-identified", "history", "member-condition",
-        "scout-return", "report-transition", "base-return"
+        "scout-return", "report-transition", "base-return", "notice"
     }, StringComparer.Ordinal);
 
     public static readonly IReadOnlyCollection<string> SubjectKinds = new HashSet<string>(new[]
@@ -90,7 +90,7 @@ public sealed class SceneFragmentConditionDefinition
         "reportReliabilityAtLeast", "reportReliabilityBelow", "hasFindings", "hasLeads",
         "wasOverdue", "hasLostEquipment", "hasCompanion", "isSecondHandAccount", "isUrgent",
         "hasOwnArchiveEntryForLocation", "currentObservationDiffersFromStored",
-        "hasLostExpeditionRecordForLocation"
+        "hasLostExpeditionRecordForLocation", "rolePresentAny", "roleAbsentAll", "knowledgeKnownAny"
     }, StringComparer.Ordinal);
 
     public SceneFragmentConditionDefinition(JObject source)
@@ -126,6 +126,15 @@ public sealed class SceneFragmentConditionDefinition
         HasOwnArchiveEntryForLocation = OptionalBool(source, "hasOwnArchiveEntryForLocation");
         CurrentObservationDiffersFromStored = OptionalBool(source, "currentObservationDiffersFromStored");
         HasLostExpeditionRecordForLocation = OptionalBool(source, "hasLostExpeditionRecordForLocation");
+        RolePresentAny = Strings(source, "rolePresentAny");
+        RoleAbsentAll = Strings(source, "roleAbsentAll");
+        KnowledgeKnownAny = Strings(source, "knowledgeKnownAny");
+
+        var roles = Enum.GetNames(typeof(ExpeditionMemberRole));
+        ValidateAll(RolePresentAny, "rolePresentAny", roles);
+        ValidateAll(RoleAbsentAll, "roleAbsentAll", roles);
+        if (RolePresentAny.Intersect(RoleAbsentAll, StringComparer.Ordinal).Any())
+            throw new LocationDataException("A scene condition cannot require a role to be present and absent at once.");
 
         if (MaxKnownStateAgeDays < 0) throw new LocationDataException("maxKnownStateAgeDays must not be negative.");
         ValidatePercentage(ReportReliabilityAtLeast, "reportReliabilityAtLeast");
@@ -167,6 +176,18 @@ public sealed class SceneFragmentConditionDefinition
     public bool? CurrentObservationDiffersFromStored { get; }
     public bool? HasLostExpeditionRecordForLocation { get; }
 
+    /// <summary>A member who can contribute one of these roles is with the group (core concept 3.3).</summary>
+    public IReadOnlyList<string> RolePresentAny { get; }
+
+    /// <summary>No member who can contribute any of these roles is with the group.</summary>
+    public IReadOnlyList<string> RoleAbsentAll { get; }
+
+    /// <summary>The expedition knows at least one of these evidence definitions.</summary>
+    public IReadOnlyList<string> KnowledgeKnownAny { get; }
+
+    /// <summary>Whether the condition depends on the current group or its knowledge (location scenes only).</summary>
+    public bool UsesGroupConditions => RolePresentAny.Count > 0 || RoleAbsentAll.Count > 0 || KnowledgeKnownAny.Count > 0;
+
     private static IReadOnlyList<string> Strings(JObject item, string field) =>
         SceneFragmentScopeDefinition.Normalize((item[field] as JArray)?.Values<string>());
     private static string? OptionalText(JObject item, string field) =>
@@ -192,8 +213,10 @@ public sealed class SceneFragmentDefinition
 {
     public SceneFragmentDefinition(string id, string group, string subjectKind, SceneFragmentScopeDefinition appliesTo,
         SceneFragmentConditionDefinition when, SceneFragmentSourceDefinition source, int priority, string repetition,
-        IEnumerable<string>? supersedesFragmentIds, string? exclusiveTag, string? visualId, string textId)
+        IEnumerable<string>? supersedesFragmentIds, string? exclusiveTag, string? visualId, string textId,
+        string? announcesActionId = null)
     {
+        AnnouncesActionId = string.IsNullOrWhiteSpace(announcesActionId) ? null : announcesActionId.Trim();
         Id = SceneFragmentSourceDefinition.RequireText(id, nameof(id));
         Group = SceneFragmentSourceDefinition.RequireText(group, nameof(group));
         SubjectKind = SceneFragmentSourceDefinition.RequireText(subjectKind, nameof(subjectKind));
@@ -227,6 +250,12 @@ public sealed class SceneFragmentDefinition
     public string? ExclusiveTag { get; }
     public string? VisualId { get; }
     public string TextId { get; }
+
+    /// <summary>
+    /// The location action whose opportunity this fragment announces (core concept 3.3). The validator
+    /// checks that the action exists and needs the same role or knowledge the fragment requires.
+    /// </summary>
+    public string? AnnouncesActionId { get; }
 }
 
 public sealed class ScenePolicyDefinition
@@ -436,7 +465,8 @@ public static class SceneDescriptionDataLoader
                 new SceneFragmentConditionDefinition(item["when"] as JObject ?? new JObject()),
                 new SceneFragmentSourceDefinition(Text(source, "kind"), (int?)source["maxKnownStateAgeDays"], (bool?)source["toleratesDoubt"] ?? false),
                 Int(item, "priority"), Text(item, "repetition"), Strings(item, "supersedesFragmentIds"),
-                (string?)item["exclusiveTag"], (string?)item["visualId"], Text(item, "textId")));
+                (string?)item["exclusiveTag"], (string?)item["visualId"], Text(item, "textId"),
+                (string?)item["announcesActionId"]));
         }
     }
 
@@ -507,6 +537,7 @@ public static class SceneDescriptionContentValidator
                 throw new LocationDataException($"Scene fragment '{fragment.Id}' references missing default-locale text '{fragment.TextId}'.");
             ValidateSourcePairing(fragment);
             ValidateLocalizedText(catalog, fragment.TextId, fragment.SubjectKind);
+            ValidateGroupConditions(catalog, fragment);
             foreach (var supersededId in fragment.SupersedesFragmentIds)
                 if (!catalog.Fragments.ContainsKey(supersededId)) throw new LocationDataException($"Scene fragment '{fragment.Id}' supersedes unknown fragment '{supersededId}'.");
         }
@@ -537,11 +568,39 @@ public static class SceneDescriptionContentValidator
             foreach (var modifierId in fragment.When.ObservableModifierIdsAny)
                 if (!locations.Definitions.Modifiers.ContainsKey(modifierId)) throw new LocationDataException($"Scene fragment '{fragment.Id}' references unknown modifier '{modifierId}'.");
             ValidateStateValues(fragment, authoring);
+            ValidateAnnouncedAction(fragment, locations);
         }
         foreach (var policy in catalog.Policies.Values)
             if (policy.ArchetypeId != null && !locations.Definitions.Archetypes.ContainsKey(policy.ArchetypeId))
                 throw new LocationDataException($"Scene policy '{policy.Id}' references unknown archetype '{policy.ArchetypeId}'.");
         ValidateLocationStateCoverage(catalog, authoring);
+    }
+
+    /// <summary>
+    /// An announced opportunity must match a real action (core concept 3.3): the fragment and the action
+    /// need the same role or knowledge, so the text never promises an option the group cannot see.
+    /// </summary>
+    private static void ValidateAnnouncedAction(SceneFragmentDefinition fragment, LocationDataBundle locations)
+    {
+        if (fragment.AnnouncesActionId == null) return;
+        if (!locations.Definitions.Actions.TryGetValue(fragment.AnnouncesActionId, out var action))
+            throw new LocationDataException($"Scene fragment '{fragment.Id}' announces unknown action '{fragment.AnnouncesActionId}'.");
+        if (fragment.When.RolePresentAny.Count == 0 && fragment.When.KnowledgeKnownAny.Count == 0)
+            throw new LocationDataException($"Scene fragment '{fragment.Id}' announces action '{action.Id}' but requires neither a role nor knowledge.");
+
+        var actionRoles = action.HardRequirements
+            .Where(requirement => requirement.Kind == LocationRequirementKind.RolePresent && requirement.RequiredRole.HasValue)
+            .Select(requirement => requirement.RequiredRole!.Value.ToString())
+            .ToHashSet(StringComparer.Ordinal);
+        if (fragment.When.RolePresentAny.Count > 0 && !fragment.When.RolePresentAny.All(actionRoles.Contains))
+            throw new LocationDataException($"Scene fragment '{fragment.Id}' announces action '{action.Id}' for a role the action does not require.");
+
+        var actionKnowledge = action.HardRequirements
+            .Where(requirement => requirement.Kind == LocationRequirementKind.KnowledgeKnownAny)
+            .SelectMany(requirement => requirement.Values)
+            .ToHashSet(StringComparer.Ordinal);
+        if (fragment.When.KnowledgeKnownAny.Count > 0 && !fragment.When.KnowledgeKnownAny.All(actionKnowledge.Contains))
+            throw new LocationDataException($"Scene fragment '{fragment.Id}' announces action '{action.Id}' for knowledge the action does not require.");
     }
 
     private static void ValidateLocationStateCoverage(SceneDescriptionCatalog catalog, CrossSystemAuthoringBundle authoring)
@@ -604,11 +663,25 @@ public static class SceneDescriptionContentValidator
         }
     }
 
+    /// <summary>
+    /// Group conditions (roles, knowledge) are only evaluated for location scenes. A text naming the
+    /// member who notices something needs a role to name, and an announced action needs a location.
+    /// </summary>
+    private static void ValidateGroupConditions(SceneDescriptionCatalog catalog, SceneFragmentDefinition fragment)
+    {
+        if (fragment.When.UsesGroupConditions && fragment.SubjectKind != "location")
+            throw new LocationDataException($"Scene fragment '{fragment.Id}' uses role or knowledge conditions outside a location scene.");
+        if (fragment.AnnouncesActionId != null && fragment.SubjectKind != "location")
+            throw new LocationDataException($"Scene fragment '{fragment.Id}' announces an action outside a location scene.");
+        if (catalog.Texts.Resolve(fragment.TextId).Contains("{noticer}", StringComparison.Ordinal) && fragment.When.RolePresentAny.Count == 0)
+            throw new LocationDataException($"Scene fragment '{fragment.Id}' names the noticing member but requires no present role.");
+    }
+
     private static void ValidateLocalizedText(SceneDescriptionCatalog catalog, string textId, string subjectKind)
     {
         var allowed = subjectKind switch
         {
-            "location" => new HashSet<string>(new[] { "{subjectLabel}" }, StringComparer.Ordinal),
+            "location" => new HashSet<string>(new[] { "{subjectLabel}", "{noticer}" }, StringComparer.Ordinal),
             "contact" => new HashSet<string>(new[] { "{subjectLabel}" }, StringComparer.Ordinal),
             "scout-return" => new HashSet<string>(new[] { "{memberName}", "{companionName}", "{daysOverdue}" }, StringComparer.Ordinal),
             "report-event" => new HashSet<string>(new[] { "{memberName}", "{companionName}" }, StringComparer.Ordinal),

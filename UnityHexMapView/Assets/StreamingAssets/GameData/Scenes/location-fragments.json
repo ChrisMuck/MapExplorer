@@ -7,10 +7,13 @@
     "operational-state": { "subjectKind": "location", "source": { "kind": "stored-observation" }, "priority": 50 },
     "presence-state": { "subjectKind": "location", "source": { "kind": "stored-observation" }, "priority": 55 },
     "interaction-state": { "subjectKind": "location", "source": { "kind": "stored-observation" }, "priority": 40 },
-    "history": { "subjectKind": "location", "priority": 45 }
+    "history": { "subjectKind": "location", "priority": 45 },
+    "notice": { "subjectKind": "location", "source": { "kind": "stored-observation" }, "priority": 85 }
   },
   "items": [
     { "id": "frag-open-broken-bridge", "group": "opening", "appliesTo": { "variantIds": ["broken-bridge"] }, "textId": "scene.fragment.open.broken-bridge" },
+    { "id": "frag-notice-broken-bridge-engineer", "group": "notice", "appliesTo": { "variantIds": ["broken-bridge"] }, "when": { "knownOperationalStatesAny": ["blocked", "risky-passage"], "rolePresentAny": ["Engineer"] }, "announcesActionId": "action-rebuild-bridge", "textId": "scene.fragment.notice.broken-bridge.engineer" },
+    { "id": "frag-notice-broken-bridge-no-engineer", "group": "notice", "appliesTo": { "variantIds": ["broken-bridge"] }, "when": { "knownOperationalStatesAny": ["blocked", "risky-passage"], "roleAbsentAll": ["Engineer"] }, "textId": "scene.fragment.notice.broken-bridge.no-engineer" },
     { "id": "frag-open-marked-grave", "group": "opening", "appliesTo": { "variantIds": ["marked-grave"] }, "textId": "scene.fragment.open.marked-grave" },
     { "id": "frag-open-abandoned-camp", "group": "opening", "appliesTo": { "variantIds": ["abandoned-camp"] }, "textId": "scene.fragment.open.abandoned-camp" },
     { "id": "frag-open-border-warning", "group": "opening", "appliesTo": { "variantIds": ["border-warning-sign"] }, "textId": "scene.fragment.open.border-warning" },

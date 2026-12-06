@@ -117,6 +117,10 @@ Schwere, nicht umkehrbare Folgen haben vorher erkennbare Warnzeichen.
 
 Es gibt keine eindeutig richtige Antwort, aber oft eine kluge dritte, wenn man genug weiß.
 
+Daraus entsteht die Schwierigkeit: Fehlt das Wissen oder die passende Rolle, bleiben an manchen Orten
+nur die plumpen, aggressiveren Wege übrig, und die kosten etwas. Wer gut vorbereitet kommt, hat die
+Wahl.
+
 ### 3.6 Folgen kehren zurück und werden benannt
 
 Verzögerte Folgen machen nur Spaß, wenn der Spieler sie mit ihrer Ursache verbindet. Das Spiel
