@@ -64,15 +64,26 @@ Punktzahl.
 Beispiel: Am Strand von Halven erfährt man, dass das Küstenvolk Gaben für seine Ertrunkenen ehrt.
 Dasselbe Wissen öffnet später die Höhle und hilft beim ersten Kontakt mit den Grauen am Tor.
 
-### 3.2 Regeln statt Würfel
+### 3.2 Kein Scheitern durch Pech
 
-Einwohner und Orte reagieren nach festen Regeln. Wer die Regeln kennt, kann die Reaktion vorhersagen.
-Ortsaktionen haben feste Ergebnisse; verschiedene Ausgänge entstehen durch verschiedene Vorgehen mit
-verschiedenen Voraussetzungen.
+> Eine Expedition scheitert nie durch Pech, nur durch Entscheidungen.
 
-Zufall gibt es nur dort, wo das Spiel nichts erklären muss: bei Reiseereignissen (Wetter, Sturz,
-Verspätung), auch auf den Wegen von Kundschaftern. Ein Scheitern soll sich anfühlen wie „Hätte ich das
-Zeichen ernst genommen“, nicht wie Pech.
+- Einwohner und Orte reagieren nach **festen Regeln**. Wer die Regeln kennt, kann die Reaktion
+  vorhersagen. Ortsaktionen haben feste Ergebnisse; verschiedene Ausgänge entstehen durch verschiedene
+  Vorgehen mit verschiedenen Voraussetzungen.
+- **Es gibt keinen Zufall, der während des Spiels über Erfolg oder Scheitern entscheidet**, auch nicht
+  auf Reisen und nicht bei Kundschaftern.
+- **Gefahren sind Teil der Welt** und vorher erkennbar: Wetter zieht auf, ein Weg ist gefährlich, ein
+  Gebiet wird bewacht. Kundschafter, Einwohner, Zeichen und das Gelände selbst warnen davor.
+- Wer trotz Warnung geht, trägt **sichere Folgen**: Wer in das angekündigte Unwetter zieht, sitzt fünf
+  Tage fest. Wer den als gefährlich bekannten Weg nimmt, verliert Vorräte. Rollen können Folgen
+  mildern (Träger sichern Lasten, ein Ingenieur sichert einen Steig).
+- Wer ins **Unbekannte** geht, weiß, dass es unbekannt ist. Auch dort haben schwere Folgen Vorzeichen,
+  die man rechtzeitig sehen kann, etwa eine Wolkenwand am Vortag.
+- Zufall gibt es nur bei der **Erzeugung der Welt** (Gelände, Auswahl der Geheimnisse, Fundorte,
+  Wetterlagen). Alles, was dabei entsteht, ist im Spiel erkennbar.
+
+Ein Scheitern soll sich anfühlen wie „Hätte ich auf Mara gehört“, nie wie Pech.
 
 ### 3.3 Rollen bestimmen, was die Expedition bemerkt
 
@@ -272,8 +283,9 @@ Kundschafter können **von der Basis oder von der Expedition aus** vorausgeschic
   Einschätzungen von Wegen und Gebieten. **Berichte enthalten Hinweise, keine Lösungen.** Ihre
   Verlässlichkeit hängt von Erfahrung, Verhalten, Dauer und bekanntem Gelände ab.
 - Auch Kundschafter treffen auf die **Regeln der Völker**: Grenzwächter stellen sie, die Grauen meiden
-  sie oder führen sie im Kreis. Was sie dort erleben, folgt den Regeln; Zufall gibt es nur für
-  Reisegefahren.
+  sie oder führen sie im Kreis. Was sie erleben, folgt den Regeln der Welt, ihrem Verhalten und dem,
+  was in ihrer Richtung liegt. Wer einen Kundschafter riskant in ein angekündigtes Unwetter oder ein
+  bewachtes Gebiet schickt, entscheidet sich für die Folgen; Pech gibt es auch für Kundschafter nicht.
 - Ausgänge: pünktlich zurück, verspätet, verletzt, vermisst, gefangen. Wer nicht zurückkommt, erzeugt
   Ungewissheit („Mara hätte heute zurück sein sollen.“) und hinterlässt Spuren, die man später finden
   kann.
@@ -329,6 +341,9 @@ Aufbauspiel und keine Wirtschaft.
 
 - Die Expedition wählt ein **Ziel** auf der Karte. Der Weg führt über bekannte Felder; die Reisedauer
   in Tagen ergibt sich aus dem Gelände. Die Reise läuft Tag für Tag und **hält bei Ereignissen an**.
+- **Wetter und gefährliche Wege** sind Teil der Welt. Bekannte Gefahren zeigt die Reisevorschau an,
+  zusammen mit ihren Folgen („Unwetter im Norden angekündigt: bis zu fünf Tage festsitzen“). Wer den Weg
+  trotzdem wählt, trägt die Folgen sicher; Rollen können sie mildern (Abschnitt 3.2).
 - **1 Vorrat pro Reisetag.** Gehen die Vorräte aus, **hungert** die Expedition: Leute werden
   geschwächt, die Stimmung sinkt. Sie ist dadurch nicht sofort verloren.
 - Verpflegung unterwegs gibt es nur bei Leuten, die einen kennen (Ruf), bei Händlern oder in seltenen
@@ -397,7 +412,8 @@ Aufbauspiel und keine Wirtschaft.
 - Die Karte zeigt **nur Bekanntes**. Orte neben besuchten erscheinen als unbekannt mit einem groben
   Hinweis („Steinmännchen im Norden“). Spuren tragen Orte mit Namen ein. Gesperrte Wege sind sichtbar,
   aber nicht begehbar.
-- Tageszeit, Wetter und Licht sind Stimmung ohne Spielwirkung.
+- Tageszeit und Licht sind Stimmung ohne Spielwirkung. Wetter ist nur dann mehr als Stimmung, wenn es
+  als Gefahr Teil der Welt ist (Abschnitt 3.2); dann ist es auch auf der Karte erkennbar.
 - Die Karte ist **Bühne für Reisen und Orientierung**; das Erlebnis selbst passiert in Szene, Text und
   Bild. Weiterer Ausbau der Kartendarstellung (Figurengruppen, Tiere) hat keine Priorität.
 
@@ -490,7 +506,8 @@ Aufbauspiel und keine Wirtschaft.
 ## 19. Tests und Werkzeuge
 
 - Jede Änderung an `Game.Core` bekommt Tests. Kernlogik hängt nicht von manuellen Unity-Tests ab.
-- Zufall ist reproduzierbar (aus Weltstartwert und Zähler), damit Fehler nachgestellt werden können.
+- Während des Spiels gibt es keinen Zufall, der über Ergebnisse entscheidet (Abschnitt 3.2). Der
+  Zufall der Welterzeugung kommt aus dem Startwert der Welt und ist reproduzierbar.
 - Der **Simulationsrunner** (Konsole und WPF) zeigt die verborgene Weltentwicklung und dient dem
   Balancing.
 - Der **Text-Prototyp** bleibt Referenz für das gewünschte Spielgefühl.

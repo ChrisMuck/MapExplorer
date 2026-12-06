@@ -43,7 +43,7 @@ changes are made only in `docs/kernkonzept.md`.
 These principles from `docs/kernkonzept.md` affect how systems are built:
 
 - **Knowledge unlocks options.** Clever options appear only when the expedition knows something; the UI names the knowledge that unlocked an option.
-- **Rules, not dice.** Location actions have fixed outcomes. Different results come from different approaches with different requirements. Randomness is allowed only for travel events (including scout journeys).
+- **No failure through bad luck.** An expedition fails only through decisions. No randomness decides outcomes during play: not at locations, not on travel, not for scouts. Location actions have fixed outcomes; different results come from different approaches with different requirements. Hazards such as weather or dangerous paths are part of the world state, are foreseeable through scouts, inhabitants, signs or terrain, and have certain consequences when the player goes anyway (roles may soften them). Randomness is used only when generating the world, from the world seed.
 - **Roles decide what the expedition notices.** A missing role hides an option entirely; it is not shown as locked. Roles announce opportunities through scene text. Options are shown locked with a reason only for missing costs (supplies, medicine) and reputation thresholds.
 - **Readable failure.** Nothing is guaranteed, but every faction rule shows itself through something observable, and severe consequences have visible warning signs.
 - **Reputation** is derived from faction trust and anger; it is not a separate stored value.

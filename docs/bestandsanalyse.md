@@ -20,8 +20,9 @@ habe ich keine Spielregeln gefunden.
 
 Vier Umbauten sind nötig:
 
-1. **Regeln statt Würfel.** Ortsaktionen würfeln heute ein Ergebnis aus einer Tabelle. Künftig
-   entscheiden Wissen, Rollen und Ruf über das Ergebnis.
+1. **Kein Scheitern durch Pech.** Ortsaktionen, Kundschafter und Folgen würfeln heute Ergebnisse.
+   Künftig entscheiden Wissen, Rollen, Ruf und die Entscheidungen des Spielers; Gefahren wie Wetter
+   sind erkennbarer Teil der Welt.
 2. **Ausblenden statt Sperren.** Fehlt eine Rolle oder ein Wissen, wird eine Option heute gesperrt
    angezeigt. Künftig erscheint sie nicht, und Rollen lösen Hinweise im Szenentext aus.
 3. **Reisen zu einem Ziel.** Heute geht die Expedition Feld für Feld mit Bewegungspunkten. Künftig
@@ -85,7 +86,25 @@ Welt-Auslöser und verzögerte Folgen.
 | Das Ergebnis wird aus einer Tabelle nach Risikostufe gewürfelt (`ResolveOutcome`, `RollTier`). Auch die Rettung bei Verletzungen ist ein Wurf (`RollRecovery`). | Eine Aktion hat ein **festes Ergebnis**. Unterschiedliche Ausgänge entstehen durch unterschiedliche Aktionen mit unterschiedlichen Voraussetzungen (plump, respektvoll, klug), wie im Prototyp. Ob jemand verletzt wird, hängt von Rollen ab (Soldaten decken, Sanitäter versorgt). |
 | Risikostufe und Einschätzungssicherheit werden in der Oberfläche als Pille gezeigt. | Entfällt an Orten. Gefahr zeigt sich über Szenentext und Bemerkungen der Mitglieder. |
 
-Die Ergebnistabellen können für **Reiseereignisse** bleiben, wo Zufall erlaubt ist.
+Zufall entscheidet auch auf Reisen nicht (Kernkonzept 3.2, Owner-Entscheidung vom 6. Dezember 2026:
+„Eine Expedition scheitert nie durch Pech, nur durch Entscheidungen“). Reisegefahren werden zu
+erkennbaren Zuständen der Welt mit festen Folgen (Abschnitt 3.6).
+
+**Stand Schritt 1 (Branch `rebuild/regeln-statt-wuerfel`):** Ortsaktionen und Rettung sind fest;
+Voraussetzungen „Wissen bekannt“ und „Gegenstand dabei“ gibt es; fehlende Rollen, fehlendes Wissen,
+fehlende Gegenstände, unpassende Zustände und erledigte Aktionen blenden Optionen aus. „Ruf mindestens“
+folgt mit den Ruf-Stufen (Schritt 5), „Merker gesetzt“ mit dem Geheimnis-Format (Schritt 7).
+
+Weitere Zufallsstellen außerhalb der Ortsaktionen, die nach Kernkonzept 3.2 alle wegfallen müssen:
+
+- Kundschafter-Missionen würfeln ihren Ausgang (`ScoutMissionResolutionService`); das wird in
+  Schritt 4 auf Regeln umgestellt.
+- Verzweigungen verzögerter Folgen werden gewichtet ausgewählt (`ConsequenceDefinition.SelectBranch`).
+  Sie müssen von Bedingungen abhängen, etwa davon, was die Expedition getan hat.
+- Fundtabellen ziehen Funde (`LocationFindingAcquisitionService`); das wird mit den Fundorten neu
+  geregelt (Schritt 6): Was wo liegt, legt die Welterzeugung fest.
+- Dauer und Ertrag der Auswertung liegen in einer Spanne (`FindingAnalysisHandoffService`). Das wird
+  ein fester Wert pro Fund.
 
 ### 3.3 Szenentexte: passt, Bedingungen ergänzen
 
@@ -140,6 +159,7 @@ Grauen-Logik der Beispielkette lässt sich darauf abbilden.
 | Sperren an Kanten (`IsBlockedByEdgeLocation`, Schluchten, Brücken). | **bleibt**: Das sind die gesperrten Wege aus dem Konzept. |
 | `EndDayCommand` verbraucht 2 Vorräte pro Tag, unabhängig von der Gruppengröße. Sind die Vorräte aufgebraucht, ist die Expedition verloren. | 1 Vorrat pro Tag (in Daten einstellbar). Ohne Vorräte **hungert** die Expedition: Mitglieder werden geschwächt, die Moral sinkt. Kein sofortiger Verlust. |
 | Bewegungspunkte sichtbar und als Kosten für Aktionen. | Bewegungspunkte nur noch intern für die Tagesleistung. Aktionen kosten Tage oder nichts. |
+| Keine Reisegefahren als Teil der Welt. | **Neu:** Wetterlagen und gefährliche Wege als Weltzustand, bei der Welterzeugung festgelegt und mit der Zeit fortgeschrieben, erkennbar durch Kundschafter, Einwohner und Zeichen. Die Reisevorschau nennt bekannte Gefahren und ihre festen Folgen. |
 
 Der Hexkarten-Unterbau bleibt; nur die Bedienung wechselt von Feldschritten zu Zielreisen.
 
@@ -178,9 +198,10 @@ Anzupassen:
   warten (Basistage vergehen) oder ohne den Kundschafter aufbrechen.
 - **Abwesenheit wirkt:** Ein ausgesandter Kundschafter fehlt in der Gruppe. Seine Rolle zählt nicht
   für Voraussetzungen und Szenentexte, bis er zurück ist.
-- **Ergebnisse nach Regeln:** Was Kundschafter in Gebieten von Völkern erleben, folgt deren Regeln
-  (Grenzwächter stellen sie, die Grauen meiden sie). Zufall bleibt nur für Reisegefahren
-  (Verspätung, Sturz, Wetter). Heute würfelt `ScoutMissionResolutionService` den Ausgang.
+- **Ergebnisse nach Regeln, ganz ohne Zufall:** Was Kundschafter erleben, folgt den Regeln der Völker
+  (Grenzwächter stellen sie, die Grauen meiden sie), den Gefahren in ihrer Richtung (angekündigtes
+  Wetter, gefährliche Wege) und dem gewählten Verhalten. Heute würfelt
+  `ScoutMissionResolutionService` den Ausgang.
 - **Berichte machen Orte bekannt:** Kundschafter tragen Orte als Hinweis oder mit Namen ein und
   liefern Wissen, nicht nur Kartenfelder.
 
@@ -285,7 +306,7 @@ blockiert die ersten Schritte nicht.
 | Frage | Entscheidung |
 | --- | --- |
 | Ruf als eigener Wert oder aus Vertrauen und Zorn berechnet? | **berechnet**: Effekte ändern weiter Vertrauen, Zorn, Furcht; die Ruf-Stufe ergibt sich daraus. So bleiben Daten und Reaktionsregeln gültig. |
-| Zufall bei Ortsaktionen? | **nur noch bei Reiseereignissen**; Ortsaktionen haben feste Ergebnisse |
+| Zufall im Spiel? | **keiner** (verschärft am 6. Dezember 2026): Eine Expedition scheitert nie durch Pech, nur durch Entscheidungen. Auch Reisen und Kundschafter folgen Regeln; Gefahren sind erkennbarer Teil der Welt. Zufall nur bei der Welterzeugung. |
 | Kundschafter-Missionen im Vertical Slice? | **behalten** (geändert am 6. Dezember 2026): Wer ausgesandt ist, fehlt in der Gruppe; dafür bringt er Wissen über die Welt mit (Abschnitt 3.8) |
 | Träger und Soldaten benannt oder als Einheiten? | **offen**: benannt passt zu „Rollen bemerken“, Einheiten sind einfacher zu verwalten |
 | Reisen per Ziel oder per Feld? | **per Ziel**, als Mehrtagesreise mit Anhalten bei Ereignissen |
@@ -300,7 +321,8 @@ Jeder Schritt ist für sich testbar und lässt das Spiel lauffähig.
    `LocationInteractionService` und die Ortsdaten.
 2. **Rollen bemerken:** neue Bedingungen für Szenenfragmente, Validator-Regel für die Verbindung zur
    Aktion.
-3. **Reise zum Ziel:** neuer Reisebefehl über den bestehenden Tagesablauf, Hunger statt Verlust.
+3. **Reise zum Ziel:** neuer Reisebefehl über den bestehenden Tagesablauf, Hunger statt Verlust,
+   Gefahren auf Wegen (Wetter, gefährliche Wege) als erkennbarer Weltzustand mit festen Folgen.
 4. **Kundschafter anpassen:** Aussenden aus der Basis, Abwesenheit in der Gruppe, Ergebnisse nach
    Regeln, Orte als Spuren.
 5. **Ruf-Stufen:** Berechnung, Schwellen in den Fraktionsdaten, Angebote umstellen.
