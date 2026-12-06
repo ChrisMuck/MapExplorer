@@ -55,6 +55,8 @@ var inspectLocationTests = new InspectLocationCommandTests();
 inspectLocationTests.RunAll();
 var locationInteractionTests = new LocationInteractionFrameworkTests();
 locationInteractionTests.RunAll();
+var ruleBasedInteractionTests = new RuleBasedInteractionTests();
+ruleBasedInteractionTests.RunAll();
 var scenarioProfileInteractionTests = new ScenarioProfileInteractionTests();
 scenarioProfileInteractionTests.RunAll();
 var findingLifecycleTests = new FindingLifecycleTests();
@@ -1816,7 +1818,8 @@ internal sealed class LocationInteractionFrameworkTests
 
         AssertTrue(interaction.Options.Any(option => option.Action.Id == "action-assess-crossing"), "Scenario profile provides the basic route assessment action");
         AssertTrue(interaction.Options.Any(option => option.Action.Id == LocationInteractionContent.ActionFindBypass), "Scenario profile provides its initial additional action");
-        AssertTrue(interaction.Options.Any(option => option.Action.Id == LocationInteractionContent.ActionRebuildBridge), "Repairable modifier adds rebuild action");
+        AssertEqual(LocationOptionHiddenReason.MissingRole, interaction.FindHiddenOption(LocationInteractionContent.ActionRebuildBridge)?.Reason,
+            "Repairable modifier adds rebuild action, hidden while no engineer is present");
         AssertTrue(interaction.Options.Any(option => option.Action.Id == LocationInteractionContent.ActionAttemptCrossing), "Scenario profile exposes the obvious but risky crossing attempt");
         AssertTrue(interaction.Options.All(option => option.Action.Id != LocationInteractionContent.ActionDisturb), "Investigation-site action is absent");
     }
@@ -1908,9 +1911,10 @@ internal sealed class LocationInteractionFrameworkTests
         game.Expedition.SetPosition(bridge.Anchor.Coords[0]);
         new KnowledgeService().RevealFromExpedition(game.World.Map, game.Knowledge, bridge.Coord);
 
-        var withoutEngineer = app.GetLocationInteraction(game, bridge.Id).Interaction?.FindOption(LocationInteractionContent.ActionRebuildBridge);
-        AssertTrue(withoutEngineer != null, "Rebuild action is visible without engineer");
-        AssertFalse(withoutEngineer!.IsAvailable, "Rebuild action is locked without engineer");
+        var withoutEngineerModel = app.GetLocationInteraction(game, bridge.Id).Interaction!;
+        AssertTrue(withoutEngineerModel.FindOption(LocationInteractionContent.ActionRebuildBridge) == null, "Rebuild action is not offered without engineer");
+        AssertEqual(LocationOptionHiddenReason.MissingRole, withoutEngineerModel.FindHiddenOption(LocationInteractionContent.ActionRebuildBridge)?.Reason,
+            "Rebuild action is hidden because the engineer role is missing");
 
         var members = game.Expedition.Members
             .Concat(new[] { new ExpeditionMemberState("engineer-test", "Ansel", ExpeditionMemberRole.Engineer) })
@@ -2075,28 +2079,24 @@ internal sealed class LocationDataJsonTests
     private static void WeightedOutcomeStaysWithinAuthoredBandRow()
     {
         var bundle = LoadBundle();
-        var service = new LocationInteractionService(bundle.Definitions, new System.Random(20260710));
+        var service = new LocationInteractionService(bundle.Definitions);
         var action = bundle.Definitions.Actions["action-attempt-crossing"];
+        var table = bundle.Definitions.FindOutcomeTable(action.OutcomeTableId)!;
+        var row = table.WeightsForBand(LocationRiskBand.High);
+        var expected = row.First(weight => weight.Weight == row.Max(item => item.Weight)).Tier;
 
-        var allowed = new HashSet<LocationOutcomeTier>
-        {
-            LocationOutcomeTier.Success,
-            LocationOutcomeTier.SuccessWithCost,
-            LocationOutcomeTier.Failure,
-            LocationOutcomeTier.SevereFailure
-        };
-
-        var seen = new HashSet<LocationOutcomeTier>();
-        for (var i = 0; i < 300; i++)
+        // Rules, not dice (core concept 3.2): the same action in the same band always resolves the same way.
+        var tiers = new HashSet<LocationOutcomeTier>();
+        for (var i = 0; i < 50; i++)
         {
             var resolution = service.ResolveOutcome(action, LocationRiskBand.High);
-            AssertTrue(resolution != null, "High-band roll produces a resolution");
-            AssertTrue(allowed.Contains(resolution!.Tier), "Rolled tier is within the authored High band row");
-            AssertTrue(resolution.Effects.Count > 0, "Rolled tier has an effect bundle");
-            seen.Add(resolution.Tier);
+            AssertTrue(resolution != null, "High-band resolution exists");
+            AssertTrue(resolution!.Effects.Count > 0, "Determined tier has an effect bundle");
+            tiers.Add(resolution.Tier);
         }
 
-        AssertTrue(seen.Count >= 2, "Weighted roll actually varies across tiers");
+        AssertEqual(1, tiers.Count, "Outcome does not vary between identical resolutions");
+        AssertEqual(expected, tiers.Single(), "Outcome is the highest-weighted tier of the authored band row");
     }
 
     private static void ForcedTierAppliesAuthoredEffectBundle()
@@ -2135,13 +2135,14 @@ internal sealed class LocationDataJsonTests
 
         var once = app.ResolveLocationAction(game, bridge.Id, "action-assess-crossing", LocationOutcomeTier.Success);
         AssertTrue(once.Success, "OncePerLocation action resolves once");
-        var locked = app.GetLocationInteraction(game, bridge.Id).Interaction!.FindOption("action-assess-crossing")!;
-        AssertFalse(locked.IsAvailable, "OncePerLocation action locks after use");
+        var afterOnce = app.GetLocationInteraction(game, bridge.Id).Interaction!;
+        AssertTrue(afterOnce.FindOption("action-assess-crossing") == null, "OncePerLocation action is no longer offered after use");
+        AssertEqual(LocationOptionHiddenReason.AlreadyResolved, afterOnce.FindHiddenOption("action-assess-crossing")?.Reason, "OncePerLocation action is hidden as already resolved");
 
         var bypass = app.ResolveLocationAction(game, bridge.Id, "action-find-bypass", LocationOutcomeTier.Success);
         AssertTrue(bypass.Success, "OncePerState action resolves in the current state");
-        var lockedBypass = app.GetLocationInteraction(game, bridge.Id).Interaction!.FindOption("action-find-bypass")!;
-        AssertFalse(lockedBypass.IsAvailable, "OncePerState action locks in the same state");
+        var afterBypass = app.GetLocationInteraction(game, bridge.Id).Interaction!;
+        AssertEqual(LocationOptionHiddenReason.AlreadyResolved, afterBypass.FindHiddenOption("action-find-bypass")?.Reason, "OncePerState action is hidden in the same state");
 
         game.Knowledge.LearnLocationContextTag(bridge.Id, "structural-failure");
         app.ResolveLocationAction(game, bridge.Id, "action-construct-temporary-passage", LocationOutcomeTier.SuccessWithCost);

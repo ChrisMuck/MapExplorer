@@ -136,7 +136,27 @@ public enum LocationRequirementKind
     ModifierActive,
     RolePresent,
     PositionOnOrAdjacent,
-    AnchorKind
+    AnchorKind,
+    /// <summary>The expedition knows at least one of the listed evidence definitions (core concept 3.1).</summary>
+    KnowledgeKnownAny,
+    /// <summary>The expedition carries at least one of the listed finding or leverage definitions.</summary>
+    ItemCarriedAny
+}
+
+/// <summary>
+/// Why an action is not offered at all (core concept 3.3). Hidden options are not shown to the player;
+/// they stay available to tests, development tools and the end-of-run review.
+/// </summary>
+public enum LocationOptionHiddenReason
+{
+    MissingRole,
+    MissingKnowledge,
+    MissingItem,
+    StateMismatch,
+    ModifierInactive,
+    AnchorMismatch,
+    AlreadyResolved,
+    NotYetDisclosed
 }
 
 public enum LocationRiskBand
