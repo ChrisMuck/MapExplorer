@@ -47,7 +47,7 @@ These principles from `docs/kernkonzept.md` affect how systems are built:
 - **Roles decide what the expedition notices.** A missing role hides an option entirely; it is not shown as locked. Roles announce opportunities through scene text. Options are shown locked with a reason only for missing costs (supplies, medicine) and reputation thresholds.
 - **Readable failure.** Nothing is guaranteed, but every faction rule shows itself through something observable, and severe consequences have visible warning signs.
 - **Reputation** is derived from faction trust and anger; it is not a separate stored value.
-- **Travel** is to a chosen destination over several days, running the normal day pipeline and stopping on events. Running out of supplies causes hunger, not instant loss.
+- **Travel** stays tile by tile: each step costs movement points by terrain, and the day ends when they are used up. There is no automatic pathfinding; the player chooses the way. Running out of supplies causes hunger, not instant loss.
 - **No fixed number of expeditions.** Pressure comes from a world that changes over time.
 
 ---

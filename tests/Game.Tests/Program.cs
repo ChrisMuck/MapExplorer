@@ -31,8 +31,6 @@ var gameStateTests = new GameStateTests();
 gameStateTests.RunAll();
 var moveCommandTests = new MoveExpeditionCommandTests();
 moveCommandTests.RunAll();
-var travelTests = new TravelTests();
-travelTests.RunAll();
 var annotationTests = new MapAnnotationCommandTests();
 annotationTests.RunAll();
 var scoutMissionTests = new SendScoutMissionCommandTests();

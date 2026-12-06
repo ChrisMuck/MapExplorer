@@ -37,8 +37,6 @@ public sealed class EndDayCommand
         this.worldPhaseService = worldPhaseService ?? new WorldPhaseService();
     }
 
-    public int SuppliesPerDay => suppliesPerDay;
-
     public EndDayResult Execute(GameState game)
     {
         if (game == null)
