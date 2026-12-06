@@ -343,11 +343,13 @@ Aufbauspiel und keine Wirtschaft.
 
 ## 8. Reise und Rückkehrdruck
 
-- Die Expedition wählt ein **Ziel** auf der Karte. Der Weg führt über bekannte Felder; die Reisedauer
-  in Tagen ergibt sich aus dem Gelände. Die Reise läuft Tag für Tag und **hält bei Ereignissen an**.
-- **Wetter und gefährliche Wege** sind Teil der Welt. Bekannte Gefahren zeigt die Reisevorschau an,
-  zusammen mit ihren Folgen („Unwetter im Norden angekündigt: bis zu fünf Tage festsitzen“). Wer den Weg
-  trotzdem wählt, trägt die Folgen sicher; Rollen können sie mildern (Abschnitt 3.2).
+- Die Expedition zieht **Feld für Feld**. Jeder Schritt kostet Bewegungspunkte nach Gelände; sind sie
+  aufgebraucht, endet der Tag. Den Weg wählt der Spieler selbst, es gibt keine automatische Wegsuche.
+  (Entscheidung vom 6. Dezember 2026.)
+- **Wetter und gefährliche Wege** sind Teil der Welt. Bekannte Gefahren sind auf der Karte erkennbar,
+  und wer ein Feld mit bekannter Gefahr betreten will, sieht vorher die Folgen („Unwetter im Norden
+  angekündigt: bis zu fünf Tage festsitzen“). Wer trotzdem geht, trägt die Folgen sicher; Rollen können
+  sie mildern (Abschnitt 3.2).
 - **1 Vorrat pro Reisetag.** Gehen die Vorräte aus, **hungert** die Expedition: Leute werden
   geschwächt, die Stimmung sinkt. Sie ist dadurch nicht sofort verloren.
 - Verpflegung unterwegs gibt es nur bei Leuten, die einen kennen (Ruf), bei Händlern oder in seltenen

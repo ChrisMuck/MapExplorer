@@ -25,8 +25,9 @@ Vier Umbauten sind nötig:
    sind erkennbarer Teil der Welt.
 2. **Ausblenden statt Sperren.** Fehlt eine Rolle oder ein Wissen, wird eine Option heute gesperrt
    angezeigt. Künftig erscheint sie nicht, und Rollen lösen Hinweise im Szenentext aus.
-3. **Reisen zu einem Ziel.** Heute geht die Expedition Feld für Feld mit Bewegungspunkten. Künftig
-   wählt man ein Ziel, und die Reise läuft über mehrere Tage, mit denselben Tagesabläufen wie bisher.
+3. **Hunger statt Verlust, erkennbare Gefahren.** Die Expedition zieht weiter Feld für Feld (Owner,
+   6. Dezember 2026). Ohne Vorräte hungert sie statt verloren zu sein; Wetter und gefährliche Wege
+   werden erkennbarer Teil der Welt.
 4. **Neue Inhaltsarten.** Geheimnisse als Netz, Begegnungen, Fundorte mit Fundstücken, ein Hauptziel
    mit Schlüsseln und Ruf-Schwellen gibt es noch nicht.
 
@@ -162,14 +163,18 @@ Grauen-Logik der Beispielkette lässt sich darauf abbilden.
 
 | Heute | Künftig |
 | --- | --- |
-| `MoveExpeditionCommand` erlaubt nur Schritte auf ein Nachbarfeld, mit Bewegungspunkten pro Tag. | Ein neuer Reisebefehl: Ziel wählen, Weg über bekannte Felder berechnen, Reisedauer in Tagen anzeigen. Die Reise läuft Tag für Tag mit dem bestehenden Tagesablauf (Gebietseintritt, Weltphase, Folgen) und hält bei Ereignissen an. |
-| `MovementCostService` liefert Geländekosten pro Feld. | **bleibt**: Aus den Feldkosten und der Tagesleistung ergeben sich die Reisetage. |
+| `MoveExpeditionCommand` erlaubt nur Schritte auf ein Nachbarfeld, mit Bewegungspunkten pro Tag. | **bleibt**: Die Expedition zieht Feld für Feld, der Spieler wählt den Weg selbst. Keine automatische Wegsuche (Owner-Entscheidung vom 6. Dezember 2026). |
+| `MovementCostService` liefert Geländekosten pro Feld. | **bleibt** |
 | Sperren an Kanten (`IsBlockedByEdgeLocation`, Schluchten, Brücken). | **bleibt**: Das sind die gesperrten Wege aus dem Konzept. |
 | `EndDayCommand` verbraucht 2 Vorräte pro Tag, unabhängig von der Gruppengröße. Sind die Vorräte aufgebraucht, ist die Expedition verloren. | 1 Vorrat pro Tag (in Daten einstellbar). Ohne Vorräte **hungert** die Expedition: Mitglieder werden geschwächt, die Moral sinkt. Kein sofortiger Verlust. |
-| Bewegungspunkte sichtbar und als Kosten für Aktionen. | Bewegungspunkte nur noch intern für die Tagesleistung. Aktionen kosten Tage oder nichts. |
-| Keine Reisegefahren als Teil der Welt. | **Neu:** Wetterlagen und gefährliche Wege als Weltzustand, bei der Welterzeugung festgelegt und mit der Zeit fortgeschrieben, erkennbar durch Kundschafter, Einwohner und Zeichen. Die Reisevorschau nennt bekannte Gefahren und ihre festen Folgen. |
+| Bewegungspunkte sichtbar und als Kosten für Aktionen. | **bleibt** |
+| Keine Reisegefahren als Teil der Welt. | **Neu:** Wetterlagen und gefährliche Wege als Weltzustand, bei der Welterzeugung festgelegt und mit der Zeit fortgeschrieben, erkennbar durch Kundschafter, Einwohner und Zeichen. Wer ein Feld mit bekannter Gefahr betreten will, sieht vorher die festen Folgen. |
 
-Der Hexkarten-Unterbau bleibt; nur die Bedienung wechselt von Feldschritten zu Zielreisen.
+**Stand Schritt 3a (Branch `rebuild/reise-zum-ziel`):** Das Tagesende verbraucht 1 Vorrat pro Tag;
+reichen die Vorräte nicht, sinkt die Stimmung, ein Mitglied wird geschwächt (Träger zuerst) und ein
+Ereignis „Hunger“ entsteht. Die Expedition bleibt aktiv. Eine zunächst gebaute Wegsuche mit
+Mehrtagesreise hat der Owner verworfen; die Reise bleibt Feld für Feld. Offen für Schritt 3b: Wetter
+und gefährliche Wege als erkennbare Gefahren.
 
 ### 3.7 Gruppe, Rollen, Basis: passt, Details anpassen
 
@@ -275,8 +280,8 @@ abgeschlossenen Handlung. Das ist eine eigene, sorgfältig zu prüfende Arbeit (
 Ortsgalerie bleiben. Anzupassen:
 
 - Orte erscheinen nur, wenn sie bekannt sind; Nachbarorte besuchter Orte als unbekannt mit Hinweis.
-- Reisen per Klick auf ein Ziel, mit Vorschau von Weg und Tagen, statt Feldschritten.
 - Gesperrte Wege sichtbar machen.
+- Bekannte Gefahren auf Feldern erkennbar machen und vor dem Betreten die Folgen zeigen.
 
 **Expeditionsbildschirm (`ExpeditionScreenController`):** Der Aufbau mit Karte und Panels bleibt.
 Anzupassen:
@@ -317,7 +322,7 @@ blockiert die ersten Schritte nicht.
 | Zufall im Spiel? | **keiner** (verschärft am 6. Dezember 2026): Eine Expedition scheitert nie durch Pech, nur durch Entscheidungen. Auch Reisen und Kundschafter folgen Regeln; Gefahren sind erkennbarer Teil der Welt. Zufall nur bei der Welterzeugung. |
 | Kundschafter-Missionen im Vertical Slice? | **behalten** (geändert am 6. Dezember 2026): Wer ausgesandt ist, fehlt in der Gruppe; dafür bringt er Wissen über die Welt mit (Abschnitt 3.8) |
 | Träger und Soldaten benannt oder als Einheiten? | **offen**: benannt passt zu „Rollen bemerken“, Einheiten sind einfacher zu verwalten |
-| Reisen per Ziel oder per Feld? | **per Ziel**, als Mehrtagesreise mit Anhalten bei Ereignissen |
+| Reisen per Ziel oder per Feld? | **per Feld** (geändert am 6. Dezember 2026): Die Expedition zieht wie bisher von Feld zu Feld; keine automatische Wegsuche |
 | Wie Geheimnisse geschrieben werden | **JSON mit Validator**; ein Werkzeug später |
 
 ## 5. Vorgeschlagene Reihenfolge
@@ -329,8 +334,8 @@ Jeder Schritt ist für sich testbar und lässt das Spiel lauffähig.
    `LocationInteractionService` und die Ortsdaten.
 2. **Rollen bemerken:** neue Bedingungen für Szenenfragmente, Validator-Regel für die Verbindung zur
    Aktion.
-3. **Reise zum Ziel:** neuer Reisebefehl über den bestehenden Tagesablauf, Hunger statt Verlust,
-   Gefahren auf Wegen (Wetter, gefährliche Wege) als erkennbarer Weltzustand mit festen Folgen.
+3. **Hunger und Gefahren:** Hunger statt Verlust (3a), Gefahren auf Feldern (Wetter, gefährliche
+   Wege) als erkennbarer Weltzustand mit festen Folgen (3b). Die Reise bleibt Feld für Feld.
 4. **Kundschafter anpassen:** Aussenden aus der Basis, Abwesenheit in der Gruppe, Ergebnisse nach
    Regeln, Orte als Spuren.
 5. **Ruf-Stufen:** Berechnung, Schwellen in den Fraktionsdaten, Angebote umstellen.

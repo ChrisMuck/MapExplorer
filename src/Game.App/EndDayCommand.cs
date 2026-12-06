@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Linq;
 using Game.Core;
 
 namespace Game.App
@@ -7,13 +8,22 @@ namespace Game.App
 
 public sealed class EndDayCommand
 {
+    /// <summary>Morale lost for each day the supplies do not cover.</summary>
+    public const int HungerMoraleLoss = 10;
+
+    private static readonly ExpeditionMemberRole[] HungerOrder =
+    {
+        ExpeditionMemberRole.Carrier, ExpeditionMemberRole.Guard, ExpeditionMemberRole.Scout,
+        ExpeditionMemberRole.Engineer, ExpeditionMemberRole.Scholar, ExpeditionMemberRole.Medic
+    };
+
     private readonly int suppliesPerDay;
     private readonly ScoutMissionResolutionService scoutMissionResolutionService;
-    private readonly FailExpeditionCommand failExpeditionCommand = new FailExpeditionCommand();
     private readonly WorldPhaseService worldPhaseService;
 
+    /// <param name="suppliesPerDay">Supplies the whole expedition eats per day away from base (core concept 8: one per day).</param>
     public EndDayCommand(
-        int suppliesPerDay = 2,
+        int suppliesPerDay = 1,
         ScoutMissionResolutionService? scoutMissionResolutionService = null,
         WorldPhaseService? worldPhaseService = null)
     {
@@ -41,6 +51,7 @@ public sealed class EndDayCommand
 
         var isAtBase = game.Expedition.Position == game.Base.Location;
         var consumed = isAtBase ? 0 : Math.Min(game.Expedition.Supplies, suppliesPerDay);
+        var hungry = !isAtBase && suppliesPerDay > 0 && game.Expedition.Supplies < suppliesPerDay;
         if (!isAtBase)
         {
             game.Expedition.ConsumeSupplies(suppliesPerDay);
@@ -49,10 +60,12 @@ public sealed class EndDayCommand
         game.Expedition.AdvanceExpeditionDay();
         game.World.AdvanceDays(1);
         worldPhaseService.Resolve(game);
-        if (!isAtBase && suppliesPerDay > 0 && game.Expedition.Supplies == 0)
+
+        // Hunger instead of instant loss (core concept 8): the expedition is weakened, not lost.
+        string? weakenedMemberId = null;
+        if (hungry)
         {
-            failExpeditionCommand.Execute(game, "Supplies exhausted before the expedition could return.");
-            return EndDayResult.Advanced(game.World.WorldDay, game.Expedition.ExpeditionDay, consumed, expeditionLost: true);
+            weakenedMemberId = ApplyHunger(game);
         }
 
         var scoutResolutions = scoutMissionResolutionService.ResolveDueMissions(game);
@@ -61,7 +74,30 @@ public sealed class EndDayCommand
             game.Events.Enqueue(CreateScoutEvent(game, resolution));
         }
 
-        return EndDayResult.Advanced(game.World.WorldDay, game.Expedition.ExpeditionDay, consumed, scoutResolutions);
+        return EndDayResult.Advanced(game.World.WorldDay, game.Expedition.ExpeditionDay, consumed, scoutResolutions,
+            hungerDay: hungry, weakenedMemberId: weakenedMemberId);
+    }
+
+    private static string? ApplyHunger(GameState game)
+    {
+        game.Expedition.AdjustMorale(-HungerMoraleLoss);
+        var weakened = HungerOrder
+            .Select(role => game.Expedition.Members.FirstOrDefault(member => member.Role == role && LocationInteractionService.CanContributeRole(member)))
+            .FirstOrDefault(member => member != null);
+        weakened?.SetStatus(ExpeditionMemberStatus.Injured);
+
+        var body = weakened == null
+            ? "Die Vorräte reichen nicht mehr. Alle hungern, die Stimmung sinkt."
+            : $"Die Vorräte reichen nicht mehr. {weakened.Name} ist vom Hunger geschwächt und kann nicht mehr mit anpacken. Die Stimmung sinkt.";
+        game.Events.Enqueue(new EventState(
+            $"event-{game.Events.Events.Count + 1}",
+            EventKind.Hunger,
+            "Hunger",
+            "Expedition",
+            body,
+            new[] { new EventOptionState("acknowledge", "Weiter", "Die Expedition zieht hungrig weiter.", EventOptionEffectKind.None) },
+            game.Expedition.Position));
+        return weakened?.Id;
     }
 
     private static EventState CreateScoutEvent(GameState game, ScoutMissionResolutionResult resolution)
