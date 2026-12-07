@@ -210,6 +210,12 @@ Ein Geheimnis ist ein eigenes Datendokument. Es enthält auch die Optionen seine
 Rollen wie „Hüter der Höhle“ oder „Brückenwache“. In erzeugten Welten besetzt der Generator diese
 Rollen mit ausgewürfelten Völkern, die Texte nutzen Platzhalter; auf der ersten Insel sind sie fest.
 
+An einem Ort eines Geheimnisses gelten nur dessen Optionen; die allgemeinen Aktionen seiner Ortsart
+fallen weg. Jede Option hat genau eine Folge, die aus Wissen, Rollen, Merkern und Ruf folgt. Gespräche
+mit Bewohnern stehen in den Folgetexten der Optionen; Ruf, Handel und Fundstücke bleiben beim
+Gespräch mit dem Volk. Hat ein Ort eigenen Text, beschreibt nur dieser Text den Ort, sobald einer
+seiner Bausteine passt.
+
 ### 4.3 Begegnungen
 
 Kurze, von Hand geschriebene Situationen ohne große Kette: eine Händlerin an der Furt, ein verletzter
@@ -387,8 +393,11 @@ Aufbauspiel und keine Wirtschaft.
   eine Rolle kann, nicht, wo sie gebraucht wird.
 - **Kundschafter aussenden** (Abschnitt 6.3).
 - **Tragkraft:** 1 Vorrat pro Person, 4 pro Träger. Spezialisten statt Träger heißt weniger Tage
-  unterwegs.
-- **Vorräte und Medizin auffüllen.**
+  unterwegs. Träger und Wachen sind benannte Leute und belegen einen Platz wie alle anderen; es gibt
+  keine unbenannten Einheiten. (Entscheidung vom 7. Dezember 2026.)
+- **Vorräte und Medizin auffüllen:** Die Gruppe packt so viele Vorräte, wie sie tragen kann, oder
+  weniger. Jede Expedition nimmt 3 Medizin mit; Medizin zählt nicht zur Tragkraft, mehr davon kostet
+  Wissenspunkte.
 - **Fundkammer:** zurückgebrachte Fundstücke warten hier auf Archiv, Herkunftsbestimmung oder die
   nächste Expedition (Abschnitt 4.4).
 - **Funde auswerten:** kostet Basistage, nie Wissenspunkte. Die Auswertungsliste beginnt leer und füllt
@@ -418,7 +427,8 @@ Aufbauspiel und keine Wirtschaft.
 
 ## 8. Reise und Rückkehrdruck
 
-- Die Expedition zieht **Feld für Feld**. Jeder Schritt kostet Bewegungspunkte nach Gelände; sind sie
+- Die Expedition zieht **Feld für Feld** mit **6 Bewegungspunkten pro Tag** (Balancing vom 7. Dezember
+  2026). Grasland und Küste kosten 1, Wald und Hügel 2, Gebirge und Sumpf 3; sind die Punkte
   aufgebraucht, endet der Tag. Den Weg wählt der Spieler selbst, es gibt keine automatische Wegsuche.
   (Entscheidung vom 6. Dezember 2026.)
 - **Wetter und gefährliche Wege** sind Teil der Welt. Bekannte Gefahren sind auf der Karte erkennbar,
@@ -651,7 +661,6 @@ Mitgliedern, Außenposten.
 - Wer gründet die Basis, und wer ist der Spieler in der Welt?
 - Welche weiteren Wirkungen Ruf haben soll (Abschnitt 5.3).
 - Ob es Folgen hat, Fundstücke einer Fraktion an Händler zu verkaufen.
-- Ob Träger und Soldaten benannte Mitglieder oder unbenannte Einheiten sind.
 - Balancing: Plätze, Tragkraft, Entfernungen, Wissenspunkte, Preise, Dauer von Kundschafter-Missionen.
 - Das genaue JSON-Format für Geheimnisse und die Validator-Regeln.
 - Wie lang ein Durchlauf ungefähr sein soll.

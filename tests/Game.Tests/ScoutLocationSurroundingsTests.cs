@@ -25,7 +25,8 @@ internal sealed class ScoutLocationSurroundingsTests
         {
             Path.Combine(dataRoot, "World"),
             Path.Combine(dataRoot, "Factions"),
-            Path.Combine(dataRoot, "Scouting")
+            Path.Combine(dataRoot, "Scouting"),
+            Path.Combine(dataRoot, "Mysteries")
         }) ?? throw new InvalidOperationException("Scout JSON content was not loaded.");
         var localMission = data.ScoutContent.FindMissionType("location-surroundings");
         AssertEqual(1, localMission!.MaxScouts, "Local surroundings mission limit comes from JSON");
@@ -78,7 +79,8 @@ internal sealed class ScoutLocationSurroundingsTests
         {
             Path.Combine(dataRoot, "World"),
             Path.Combine(dataRoot, "Factions"),
-            Path.Combine(dataRoot, "Scouting")
+            Path.Combine(dataRoot, "Scouting"),
+            Path.Combine(dataRoot, "Mysteries")
         });
         var game = CreateGame(new HexCoord(1, 1), "evidence-patrol-signs");
         var app = new GameApplication(null, data);

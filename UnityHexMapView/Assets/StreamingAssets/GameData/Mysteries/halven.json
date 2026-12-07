@@ -1,0 +1,1815 @@
+{
+  "documentType": "mystery",
+  "schemaVersion": 1,
+  "id": "mystery-halven",
+  "titleTextId": "mystery.halven.title",
+  "description": "Die Kette um Brenns Scheibe auf der ersten Insel (docs/beispielkette_halven.md), erste Reise: Orte A bis F.",
+  "roles": [
+    {
+      "id": "coast",
+      "factionId": "coastal-people"
+    },
+    {
+      "id": "wardens",
+      "factionId": "border-wardens"
+    }
+  ],
+  "knowledge": [
+    {
+      "id": "knowledge-halven-weapons",
+      "text": "In Halven bleiben Waffen am bemalten Pfahl am Dorfrand."
+    },
+    {
+      "id": "knowledge-halven-offerings",
+      "text": "Gaben für die Ertrunkenen öffnen beim Küstenvolk Vertrauen."
+    },
+    {
+      "id": "knowledge-halven-low-tide",
+      "text": "Die Höhle der Ertrunkenen ist nur bei Ebbe begehbar."
+    },
+    {
+      "id": "knowledge-halven-take-nothing",
+      "text": "Aus der Höhle der Ertrunkenen nimmt man nichts mit."
+    },
+    {
+      "id": "knowledge-halven-brenn-theft",
+      "text": "Brenn hat die Scheibe aus der Höhle gestohlen."
+    },
+    {
+      "id": "knowledge-halven-wardens-east",
+      "text": "Die Grenzwächter schauen nach Osten, nicht auf Fremde."
+    },
+    {
+      "id": "knowledge-halven-sign",
+      "text": "Das Zeichen: ein Kreis mit drei Strichen."
+    },
+    {
+      "id": "knowledge-halven-wardens-word",
+      "text": "Die Grenzwächter halten Wort und verlangen es."
+    },
+    {
+      "id": "knowledge-halven-rope-short",
+      "text": "Brenns Seil reicht nicht bis zum Grund der Schlucht."
+    },
+    {
+      "id": "knowledge-halven-tower-stone",
+      "text": "Der Wachturm braucht jemanden, der Stein versteht."
+    }
+  ],
+  "flags": [
+    "flag-halven-entered-armed",
+    "flag-halven-weapons-left",
+    "flag-halven-fever-helped",
+    "flag-halven-drowned-honoured",
+    "flag-halven-cave-inside",
+    "flag-halven-cave-caught",
+    "flag-halven-cave-robbed",
+    "flag-halven-camp-searched",
+    "flag-halven-grave-opened",
+    "flag-halven-grave-tended",
+    "flag-halven-wardens-promise",
+    "flag-halven-wardens-attacked",
+    "flag-halven-sneaked-past",
+    "flag-halven-bridge-passage",
+    "flag-halven-guard-wound-tended",
+    "flag-halven-descent-seen"
+  ],
+  "questions": [
+    {
+      "id": "question-halven-brenn-where",
+      "textId": "mystery.halven.question.brenn-where",
+      "answeredByKnowledgeAny": [
+        "knowledge-halven-rope-short"
+      ]
+    },
+    {
+      "id": "question-halven-brenn-took",
+      "textId": "mystery.halven.question.brenn-took",
+      "answeredByKnowledgeAny": [
+        "knowledge-halven-brenn-theft"
+      ]
+    },
+    {
+      "id": "question-halven-wardens-guard",
+      "textId": "mystery.halven.question.wardens-guard",
+      "answeredByKnowledgeAny": [
+        "knowledge-halven-wardens-east"
+      ]
+    }
+  ],
+  "leads": [
+    {
+      "id": "lead-halven-grey-water",
+      "textId": "mystery.halven.lead.grey-water",
+      "targetPlaceId": "place-grey-water",
+      "radius": 2
+    },
+    {
+      "id": "lead-halven-cave",
+      "textId": "mystery.halven.lead.cave",
+      "targetPlaceId": "place-drowned-cave",
+      "radius": 2
+    },
+    {
+      "id": "lead-halven-stake-row",
+      "textId": "mystery.halven.lead.stake-row",
+      "targetPlaceId": "place-stake-row",
+      "radius": 2
+    },
+    {
+      "id": "lead-halven-guard-post",
+      "textId": "mystery.halven.lead.guard-post",
+      "targetPlaceId": "place-guard-post",
+      "radius": 3
+    },
+    {
+      "id": "lead-halven-descent",
+      "textId": "mystery.halven.lead.descent",
+      "targetPlaceId": "place-brenn-descent",
+      "radius": 2
+    }
+  ],
+  "places": [
+    {
+      "id": "place-halven",
+      "locationId": "coastal-landing",
+      "entry": true,
+      "options": [
+        {
+          "id": "action-halven-leave-weapons",
+          "label": "Waffen am Pfahl lassen",
+          "description": "Die Waffen zu den Speeren der Jäger an den bemalten Pfosten lehnen und unbewaffnet ins Dorf gehen.",
+          "hardRequirements": [
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-entered-armed",
+                "flag-halven-weapons-left"
+              ],
+              "unmetReason": "Die Expedition ist schon im Dorf."
+            },
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-cave-caught"
+              ],
+              "unmetReason": "Halven spricht nicht mehr mit euch."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Tovin murrt, lehnt sein Schwert aber neben die Speere. Die Leute nicken knapp, einer reicht euch Wasser."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-weapons-left",
+              "text": "Halven merkt sich: Die Fremden ließen die Waffen am Pfahl."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-weapons",
+              "text": "In Halven bleiben Waffen am bemalten Pfahl am Dorfrand."
+            },
+            {
+              "kind": "ChangeFactionTrust",
+              "factionRole": "coast",
+              "amount": 5,
+              "text": "Das Küstenvolk sieht, dass ihr seine Regel achtet."
+            },
+            {
+              "kind": "EstablishRelatedFactionContact",
+              "text": "Das Küstenvolk kennt euch jetzt."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-enter-armed",
+          "label": "Bewaffnet ins Dorf gehen",
+          "description": "Mit den Waffen am Gürtel an dem bemalten Pfosten vorbei ins Dorf gehen.",
+          "hardRequirements": [
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-entered-armed",
+                "flag-halven-weapons-left"
+              ],
+              "unmetReason": "Die Expedition ist schon im Dorf."
+            },
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-cave-caught"
+              ],
+              "unmetReason": "Halven spricht nicht mehr mit euch."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Die Gespräche verstummen. Niemand bietet euch etwas an, und die Kinder werden ins Haus gerufen."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-entered-armed",
+              "text": "Halven merkt sich: Die Fremden kamen bewaffnet."
+            },
+            {
+              "kind": "ChangeFactionAnger",
+              "factionRole": "coast",
+              "amount": 10,
+              "text": "Das Küstenvolk ist verärgert."
+            },
+            {
+              "kind": "EstablishRelatedFactionContact",
+              "text": "Das Küstenvolk kennt euch jetzt."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-ask-brenn",
+          "label": "Nach Brenn fragen",
+          "description": "Die Leute nach dem Bärtigen fragen, dessen letzter Bericht aus Halven kam.",
+          "hardRequirements": [
+            {
+              "kind": "FlagSetAny",
+              "values": [
+                "flag-halven-entered-armed",
+                "flag-halven-weapons-left"
+              ],
+              "unmetReason": "Erst muss die Expedition ins Dorf gehen."
+            },
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-cave-caught"
+              ],
+              "unmetReason": "Halven spricht nicht mehr mit euch."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "„Eure Leute nehmen.“ Mehr sagt niemand. Das Gespräch ist zu Ende."
+            },
+            {
+              "kind": "RaiseQuestion",
+              "referenceId": "question-halven-brenn-where",
+              "text": "Eine neue offene Frage."
+            },
+            {
+              "kind": "RaiseQuestion",
+              "referenceId": "question-halven-brenn-took",
+              "text": "Eine neue offene Frage."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-not-like-brenn",
+          "label": "„Wir sind nicht wie Brenn.“",
+          "description": "Sagen, dass ihr wisst, was Brenn genommen hat, und dass ihr anders seid.",
+          "hardRequirements": [
+            {
+              "kind": "FlagSetAny",
+              "values": [
+                "flag-halven-entered-armed",
+                "flag-halven-weapons-left"
+              ],
+              "unmetReason": "Erst muss die Expedition ins Dorf gehen."
+            },
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-cave-caught"
+              ],
+              "unmetReason": "Halven spricht nicht mehr mit euch."
+            },
+            {
+              "kind": "KnowledgeKnownAny",
+              "values": [
+                "knowledge-halven-brenn-theft"
+              ],
+              "unmetReason": "Ihr wisst nicht, was Brenn getan hat."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Die Leute hören zu. Später lässt Ama ausrichten, dass sie euch sprechen will."
+            },
+            {
+              "kind": "ChangeFactionTrust",
+              "factionRole": "coast",
+              "amount": 10,
+              "text": "Das Küstenvolk fasst Vertrauen."
+            },
+            {
+              "kind": "AddLead",
+              "referenceId": "lead-halven-cave",
+              "text": "Eine neue Spur."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-help-fever",
+          "label": "Den Fieberkranken helfen",
+          "description": "Ihr versorgt die Kranken in der Hütte am Strand. Das kostet Medizin und den Tag.",
+          "hardRequirements": [
+            {
+              "kind": "FlagSetAny",
+              "values": [
+                "flag-halven-entered-armed",
+                "flag-halven-weapons-left"
+              ],
+              "unmetReason": "Erst muss die Expedition ins Dorf gehen."
+            },
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-cave-caught"
+              ],
+              "unmetReason": "Halven spricht nicht mehr mit euch."
+            },
+            {
+              "kind": "RolePresent",
+              "role": "Medic",
+              "unmetReason": "Ohne Sanitäter bemerkt niemand die Kranken."
+            }
+          ],
+          "costs": [
+            {
+              "kind": "Medicine",
+              "amount": 2
+            }
+          ],
+          "commitment": "DayOperation",
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Ihr bleibt bis in den Abend. Das Fieber sinkt. Lio, der Sohn eines Kranken, redet danach frei: Der Bärtige ging flussaufwärts zum Grauen Wasser, und Großmutter Ama bewacht die Höhle. Gaben für die Ertrunkenen öffnen ihr Herz, und in die Höhle kommt man nur bei Ebbe."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-fever-helped",
+              "text": "Halven merkt sich: Die Fremden haben das Fieber gelindert."
+            },
+            {
+              "kind": "ChangeFactionTrust",
+              "factionRole": "coast",
+              "amount": 15,
+              "text": "Das Küstenvolk ist euch dankbar."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-offerings",
+              "text": "Gaben für die Ertrunkenen öffnen beim Küstenvolk Vertrauen."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-low-tide",
+              "text": "Die Höhle der Ertrunkenen ist nur bei Ebbe begehbar."
+            },
+            {
+              "kind": "AddLead",
+              "referenceId": "lead-halven-grey-water",
+              "text": "Eine neue Spur."
+            },
+            {
+              "kind": "AddLead",
+              "referenceId": "lead-halven-cave",
+              "text": "Eine neue Spur."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-talk-lio",
+          "label": "Mit Lio reden",
+          "description": "Mit dem Jungen reden, der euch neugierig nachläuft.",
+          "hardRequirements": [
+            {
+              "kind": "FlagSetAny",
+              "values": [
+                "flag-halven-weapons-left"
+              ],
+              "unmetReason": "Bewaffnete Fremde lässt man nicht mit den Kindern reden."
+            },
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-fever-helped"
+              ],
+              "unmetReason": "Lio hat euch schon alles erzählt."
+            },
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-cave-caught"
+              ],
+              "unmetReason": "Halven spricht nicht mehr mit euch."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Lio erzählt, der Bärtige sei flussaufwärts gegangen, wo das Wasser grau wird. Und es gebe eine Höhle, aber darüber dürfe er nicht reden."
+            },
+            {
+              "kind": "AddLead",
+              "referenceId": "lead-halven-grey-water",
+              "text": "Eine neue Spur."
+            },
+            {
+              "kind": "AddLead",
+              "referenceId": "lead-halven-cave",
+              "text": "Eine neue Spur."
+            }
+          ]
+        }
+      ],
+      "scenes": [
+        {
+          "id": "frag-halven-a-opening",
+          "group": "opening",
+          "textId": "mystery.halven.scene.a-opening",
+          "when": {
+            "flagsNotSetAll": [
+              "flag-halven-entered-armed",
+              "flag-halven-weapons-left",
+              "flag-halven-cave-caught"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-a-opening-2",
+          "group": "presence-state",
+          "textId": "mystery.halven.scene.a-opening-2",
+          "when": {
+            "flagsNotSetAll": [
+              "flag-halven-entered-armed",
+              "flag-halven-weapons-left",
+              "flag-halven-cave-caught"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-a-inside-unarmed",
+          "group": "opening",
+          "textId": "mystery.halven.scene.a-inside-unarmed",
+          "when": {
+            "flagsSetAny": [
+              "flag-halven-weapons-left"
+            ],
+            "flagsNotSetAll": [
+              "flag-halven-cave-caught"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-a-inside-armed",
+          "group": "opening",
+          "textId": "mystery.halven.scene.a-inside-armed",
+          "when": {
+            "flagsSetAny": [
+              "flag-halven-entered-armed"
+            ],
+            "flagsNotSetAll": [
+              "flag-halven-cave-caught"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-a-closed",
+          "group": "opening",
+          "textId": "mystery.halven.scene.a-closed",
+          "when": {
+            "flagsSetAny": [
+              "flag-halven-cave-caught"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-a-mara-spears",
+          "group": "notice",
+          "textId": "mystery.halven.scene.a-mara-spears",
+          "when": {
+            "rolePresentAny": [
+              "Scout"
+            ],
+            "flagsNotSetAll": [
+              "flag-halven-entered-armed",
+              "flag-halven-weapons-left",
+              "flag-halven-cave-caught"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-a-weapon-rule",
+          "group": "notice",
+          "textId": "mystery.halven.scene.a-weapon-rule",
+          "when": {
+            "knowledgeKnownAny": [
+              "knowledge-halven-weapons"
+            ],
+            "flagsNotSetAll": [
+              "flag-halven-cave-caught"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-a-fever",
+          "group": "notice",
+          "textId": "mystery.halven.scene.a-fever",
+          "when": {
+            "rolePresentAny": [
+              "Medic"
+            ],
+            "flagsSetAny": [
+              "flag-halven-entered-armed",
+              "flag-halven-weapons-left"
+            ],
+            "flagsNotSetAll": [
+              "flag-halven-fever-helped",
+              "flag-halven-cave-caught"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "place-grey-water",
+      "locationId": "abandoned-camp",
+      "options": [
+        {
+          "id": "action-halven-camp-quick-search",
+          "label": "Schnell durchsuchen",
+          "description": "Die Zelte und Kisten rasch durchsehen.",
+          "hardRequirements": [
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-camp-searched"
+              ],
+              "unmetReason": "Das Lager ist schon durchsucht."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Zwischen nassen Decken liegt ein Fragment von Brenns Tagebuch. In Brenns Tagebuch: „Die Pfähle zeigen nach außen. Sie warnen nicht uns, sie warnen etwas anderes.“ „Ich habe die Scheibe genommen. Ama wird es mir nicht verzeihen. Aber am Übergang zählt nur das Zeichen.“"
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-camp-searched",
+              "text": "Das Lager ist durchsucht."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-brenn-theft",
+              "text": "Brenn hat die Scheibe aus der Höhle gestohlen."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-wardens-east",
+              "text": "Die Grenzwächter schauen nach Osten, nicht auf Fremde."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-offerings",
+              "text": "Gaben für die Ertrunkenen öffnen beim Küstenvolk Vertrauen."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-take-nothing",
+              "text": "Aus der Höhle der Ertrunkenen nimmt man nichts mit."
+            },
+            {
+              "kind": "AddLead",
+              "referenceId": "lead-halven-stake-row",
+              "text": "Eine neue Spur."
+            },
+            {
+              "kind": "RaiseQuestion",
+              "referenceId": "question-halven-wardens-guard",
+              "text": "Eine neue offene Frage."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-camp-thorough-search",
+          "label": "Gründlich durchsuchen",
+          "description": "Jedes Zelt, jede Kiste und den Boden darunter absuchen. Das dauert den Tag.",
+          "hardRequirements": [
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-camp-searched"
+              ],
+              "unmetReason": "Das Lager ist schon durchsucht."
+            }
+          ],
+          "commitment": "DayOperation",
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Neben dem Tagebuch findet ihr ein Versteck mit Vorräten und eine Wegskizze zum Rand der Schlucht. In Brenns Tagebuch: „Die Pfähle zeigen nach außen. Sie warnen nicht uns, sie warnen etwas anderes.“ „Ich habe die Scheibe genommen. Ama wird es mir nicht verzeihen. Aber am Übergang zählt nur das Zeichen.“ Die letzte Seite: „Das Seil reicht nicht bis zum Grund. Ich versuche es trotzdem.“"
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-camp-searched",
+              "text": "Das Lager ist durchsucht."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-brenn-theft",
+              "text": "Brenn hat die Scheibe aus der Höhle gestohlen."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-wardens-east",
+              "text": "Die Grenzwächter schauen nach Osten, nicht auf Fremde."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-offerings",
+              "text": "Gaben für die Ertrunkenen öffnen beim Küstenvolk Vertrauen."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-take-nothing",
+              "text": "Aus der Höhle der Ertrunkenen nimmt man nichts mit."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-rope-short",
+              "text": "Brenns Seil reicht nicht bis zum Grund der Schlucht."
+            },
+            {
+              "kind": "GainSupplies",
+              "amount": 2,
+              "text": "Im Versteck liegen Vorräte für zwei Tage."
+            },
+            {
+              "kind": "AddLead",
+              "referenceId": "lead-halven-stake-row",
+              "text": "Eine neue Spur."
+            },
+            {
+              "kind": "AddLead",
+              "referenceId": "lead-halven-descent",
+              "text": "Eine neue Spur."
+            },
+            {
+              "kind": "RaiseQuestion",
+              "referenceId": "question-halven-wardens-guard",
+              "text": "Eine neue offene Frage."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-camp-open-grave",
+          "label": "Selmas Grab öffnen",
+          "description": "Den Stein mit Selmas Namen beiseiteschieben und ihre Sachen mitnehmen.",
+          "hardRequirements": [
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-grave-opened",
+                "flag-halven-grave-tended"
+              ],
+              "unmetReason": "Über Selmas Grab ist entschieden."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Nicht alle sind einverstanden, aber ihr grabt. Bei Selma liegt ein Ring mit eingeritzten Wellen."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-grave-opened",
+              "text": "Selmas Grab ist geöffnet."
+            },
+            {
+              "kind": "AddUnsecuredKnowledge",
+              "amount": 1,
+              "text": "Selmas Ring wandert ins Gepäck, für die Basis."
+            },
+            {
+              "kind": "ChangeMorale",
+              "amount": -10,
+              "text": "Die Gruppe ist bedrückt."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-camp-tend-grave",
+          "label": "Selmas Grab richten",
+          "description": "Den Stein aufrichten, Erde nachfüllen, den Namen nachziehen.",
+          "hardRequirements": [
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-grave-opened",
+                "flag-halven-grave-tended"
+              ],
+              "unmetReason": "Über Selmas Grab ist entschieden."
+            }
+          ],
+          "costs": [
+            {
+              "kind": "MovementPoints",
+              "amount": 2
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Ihr richtet das Grab. Der Name ist wieder lesbar: Selma."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-grave-tended",
+              "text": "Selmas Grab ist gerichtet."
+            },
+            {
+              "kind": "ChangeMorale",
+              "amount": 5,
+              "text": "Die Gruppe fühlt sich besser."
+            }
+          ]
+        }
+      ],
+      "scenes": [
+        {
+          "id": "frag-halven-b-opening",
+          "group": "opening",
+          "textId": "mystery.halven.scene.b-opening"
+        },
+        {
+          "id": "frag-halven-b-grave-opened",
+          "group": "notice",
+          "textId": "mystery.halven.scene.b-grave-opened",
+          "when": {
+            "flagsSetAny": [
+              "flag-halven-grave-opened"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-b-grave-tended",
+          "group": "notice",
+          "textId": "mystery.halven.scene.b-grave-tended",
+          "when": {
+            "flagsSetAny": [
+              "flag-halven-grave-tended"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "place-drowned-cave",
+      "locationId": "drowned-cave",
+      "options": [
+        {
+          "id": "action-halven-cave-ask",
+          "label": "Um Einlass bitten",
+          "description": "Ama höflich bitten, euch in die Höhle zu lassen.",
+          "hardRequirements": [
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-cave-inside",
+                "flag-halven-cave-caught"
+              ],
+              "unmetReason": "Darüber ist entschieden."
+            },
+            {
+              "kind": "ReputationAtLeast",
+              "factionRole": "coast",
+              "reputation": "willkommen",
+              "unmetReason": "Ama lässt nur ein, wem Halven vertraut."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Ama sieht lange auf. „Kommt bei Ebbe wieder. Und nehmt nichts.“ Bei Ebbe führt sie euch hinein."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-cave-inside",
+              "text": "Ama hat die Expedition in die Höhle gelassen."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-take-nothing",
+              "text": "Aus der Höhle der Ertrunkenen nimmt man nichts mit."
+            },
+            {
+              "kind": "EstablishRelatedFactionContact",
+              "text": "Ama hat euch gesehen."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-cave-offering",
+          "label": "Eine Gabe für die Ertrunkenen",
+          "description": "Am Steinhaufen etwas aus den Vorräten für die Ertrunkenen hinterlassen.",
+          "hardRequirements": [
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-cave-inside",
+                "flag-halven-cave-caught"
+              ],
+              "unmetReason": "Darüber ist entschieden."
+            },
+            {
+              "kind": "KnowledgeKnownAny",
+              "values": [
+                "knowledge-halven-offerings"
+              ],
+              "unmetReason": "Ihr wisst nicht, was der Steinhaufen bedeutet."
+            }
+          ],
+          "costs": [
+            {
+              "kind": "Supplies",
+              "amount": 1
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Ama legt das Netz weg, steht auf und führt euch selbst hinein. Drinnen erzählt sie, dass Brenn die Scheibe aus der Wand nahm. „Nehmt nichts. Er hat genommen.“"
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-drowned-honoured",
+              "text": "Die Expedition hat die Ertrunkenen geehrt."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-cave-inside",
+              "text": "Ama hat die Expedition in die Höhle gelassen."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-take-nothing",
+              "text": "Aus der Höhle der Ertrunkenen nimmt man nichts mit."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-brenn-theft",
+              "text": "Brenn hat die Scheibe aus der Höhle gestohlen."
+            },
+            {
+              "kind": "ChangeFactionTrust",
+              "factionRole": "coast",
+              "amount": 10,
+              "text": "Das Küstenvolk achtet eure Gabe."
+            },
+            {
+              "kind": "EstablishRelatedFactionContact",
+              "text": "Ama hat euch gesehen."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-cave-sneak-low-tide",
+          "label": "Bei Ebbe hineinschleichen",
+          "description": "Nachts, wenn das Wasser zurückweicht, an Ama vorbei in die Höhle schleichen.",
+          "hardRequirements": [
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-cave-inside",
+                "flag-halven-cave-caught"
+              ],
+              "unmetReason": "Darüber ist entschieden."
+            },
+            {
+              "kind": "RolePresent",
+              "role": "Scout",
+              "unmetReason": "Ohne Kundschafter findet niemand den Weg im Dunkeln."
+            },
+            {
+              "kind": "KnowledgeKnownAny",
+              "values": [
+                "knowledge-halven-low-tide"
+              ],
+              "unmetReason": "Ihr wisst nicht, wann die Höhle begehbar ist."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Der Gang ist trocken. Niemand bemerkt euch."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-cave-inside",
+              "text": "Die Expedition ist heimlich in der Höhle."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-cave-sneak",
+          "label": "Nachts hineinschleichen",
+          "description": "Im Dunkeln an Ama vorbei in die Höhle schleichen.",
+          "hardRequirements": [
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-cave-inside",
+                "flag-halven-cave-caught"
+              ],
+              "unmetReason": "Darüber ist entschieden."
+            },
+            {
+              "kind": "RolePresent",
+              "role": "Scout",
+              "unmetReason": "Ohne Kundschafter findet niemand den Weg im Dunkeln."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Im Gang steht die Flut. Ihr kommt nicht weiter, und am Eingang wartet Ama mit einer Fackel. Am Morgen weiß ganz Halven, was ihr versucht habt."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-cave-caught",
+              "text": "Halven merkt sich: Die Fremden wurden in der Höhle ertappt."
+            },
+            {
+              "kind": "ChangeFactionAnger",
+              "factionRole": "coast",
+              "amount": 40,
+              "text": "Das Küstenvolk ist euch feindlich."
+            },
+            {
+              "kind": "EstablishRelatedFactionContact",
+              "text": "Ama hat euch gesehen."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-cave-copy-sign",
+          "label": "Das Zeichen abzeichnen",
+          "description": "Ihr zeichnet das Zeichen über den Wandbildern ab.",
+          "hardRequirements": [
+            {
+              "kind": "FlagSetAny",
+              "values": [
+                "flag-halven-cave-inside"
+              ],
+              "unmetReason": "Ihr seid nicht in der Höhle."
+            },
+            {
+              "kind": "RolePresent",
+              "role": "Scholar",
+              "unmetReason": "Niemand kann die Zeichen lesen."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Ihr zeichnet sorgfältig ab: ein Kreis mit drei Strichen. „Dasselbe Zeichen steht um das Tor auf dem Bild und an der Brücke davor.“"
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-sign",
+              "text": "Das Zeichen: ein Kreis mit drei Strichen."
+            },
+            {
+              "kind": "AddLead",
+              "referenceId": "lead-halven-guard-post",
+              "text": "Eine neue Spur."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-cave-read-paintings",
+          "label": "Die Bilder deuten",
+          "description": "Ihr nehmt euch Zeit für die Wandbilder.",
+          "hardRequirements": [
+            {
+              "kind": "FlagSetAny",
+              "values": [
+                "flag-halven-cave-inside"
+              ],
+              "unmetReason": "Ihr seid nicht in der Höhle."
+            },
+            {
+              "kind": "RolePresent",
+              "role": "Scholar",
+              "unmetReason": "Niemand kann die Bilder deuten."
+            }
+          ],
+          "costs": [
+            {
+              "kind": "MovementPoints",
+              "amount": 2
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Drei Völker um ein Tor. Sie sehen nicht aus wie Feinde, eher wie Wachen."
+            },
+            {
+              "kind": "RaiseQuestion",
+              "referenceId": "question-halven-wardens-guard",
+              "text": "Eine neue offene Frage."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-cave-take",
+          "label": "Etwas aus der Höhle mitnehmen",
+          "description": "Eine lose Scherbe der Wandbilder einstecken.",
+          "hardRequirements": [
+            {
+              "kind": "FlagSetAny",
+              "values": [
+                "flag-halven-cave-inside"
+              ],
+              "unmetReason": "Ihr seid nicht in der Höhle."
+            },
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-cave-robbed"
+              ],
+              "unmetReason": "Ihr habt schon etwas genommen."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Ihr steckt eine Scherbe mit Ocker und Ruß ein. Ama ist nicht zu sehen."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-cave-robbed",
+              "text": "Die Höhle ist bestohlen."
+            },
+            {
+              "kind": "AddUnsecuredKnowledge",
+              "amount": 2,
+              "text": "Die Wandbildscherbe wandert ins Gepäck, für die Basis."
+            }
+          ]
+        }
+      ],
+      "scenes": [
+        {
+          "id": "frag-halven-c-opening",
+          "group": "opening",
+          "textId": "mystery.halven.scene.c-opening",
+          "when": {
+            "flagsNotSetAll": [
+              "flag-halven-cave-inside"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-c-inside",
+          "group": "opening",
+          "textId": "mystery.halven.scene.c-inside",
+          "when": {
+            "flagsSetAny": [
+              "flag-halven-cave-inside"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-c-hollow",
+          "group": "notice",
+          "textId": "mystery.halven.scene.c-hollow",
+          "when": {
+            "flagsSetAny": [
+              "flag-halven-cave-inside"
+            ],
+            "knowledgeKnownAny": [
+              "knowledge-halven-brenn-theft"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-c-take-nothing",
+          "group": "notice",
+          "textId": "mystery.halven.scene.c-take-nothing",
+          "when": {
+            "flagsSetAny": [
+              "flag-halven-cave-inside"
+            ],
+            "knowledgeKnownAny": [
+              "knowledge-halven-take-nothing"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-c-offering-pile",
+          "group": "notice",
+          "textId": "mystery.halven.scene.c-offering-pile",
+          "when": {
+            "flagsNotSetAll": [
+              "flag-halven-cave-inside"
+            ],
+            "knowledgeKnownAny": [
+              "knowledge-halven-offerings"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "place-stake-row",
+      "locationId": "border-warning",
+      "options": [
+        {
+          "id": "action-halven-stakes-go-armed",
+          "label": "Bewaffnet weitergehen",
+          "description": "Mit den Waffen in der Hand an den Pfählen vorbei den Hang hinauf.",
+          "hardRequirements": [
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-wardens-attacked",
+                "flag-halven-wardens-promise"
+              ],
+              "unmetReason": "An der Pfahlreihe ist entschieden."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Pfeile mit grauen Federn schlagen neben euch ein. Die Warnung war sichtbar. Ihr zieht euch zurück."
+            },
+            {
+              "kind": "InjureMember",
+              "selection": "randomActiveMember",
+              "severity": "Wounded",
+              "text": "Ein Pfeil trifft."
+            },
+            {
+              "kind": "InjureMember",
+              "selection": "randomActiveMember",
+              "severity": "Wounded",
+              "text": "Noch einer wird getroffen."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-wardens-attacked",
+              "text": "Die Grenzwächter merken sich den Angriff."
+            },
+            {
+              "kind": "ChangeFactionAnger",
+              "factionRole": "wardens",
+              "amount": 30,
+              "text": "Die Grenzwächter sind euch feindlich."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-stakes-lay-down-arms",
+          "label": "Waffen niederlegen und warten",
+          "description": "Die Waffen ablegen und vor den Pfählen warten, bis jemand kommt.",
+          "hardRequirements": [
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-wardens-attacked",
+                "flag-halven-wardens-promise"
+              ],
+              "unmetReason": "An der Pfahlreihe ist entschieden."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Tovin protestiert, aber ihr wartet. Am Nachmittag tritt ein Mann zwischen den Bäumen hervor: Daro. Er verlangt euer Wort, die Pfahlreihe nie bewaffnet zu überschreiten. Ihr gebt es. Dann weist er euch zum Wachposten an der Steinbrücke."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-wardens-promise",
+              "text": "Die Expedition hat den Grenzwächtern ihr Wort gegeben."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-wardens-word",
+              "text": "Die Grenzwächter halten Wort und verlangen es."
+            },
+            {
+              "kind": "EstablishRelatedFactionContact",
+              "text": "Die Grenzwächter haben mit euch gesprochen."
+            },
+            {
+              "kind": "ChangeFactionTrust",
+              "factionRole": "wardens",
+              "amount": 10,
+              "text": "Die Grenzwächter nehmen euer Wort an."
+            },
+            {
+              "kind": "AddLead",
+              "referenceId": "lead-halven-guard-post",
+              "text": "Eine neue Spur."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-stakes-watch",
+          "label": "Einen Tag beobachten",
+          "description": "Die Kundschafter beobachten die Bäume hinter den Pfählen bis zum Abend.",
+          "hardRequirements": [
+            {
+              "kind": "RolePresent",
+              "role": "Scout",
+              "unmetReason": "Ohne Kundschafter seht ihr nur Bäume."
+            }
+          ],
+          "commitment": "DayOperation",
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Die Wächter stehen mit dem Rücken zu euch und schauen nach Osten."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-wardens-east",
+              "text": "Die Grenzwächter schauen nach Osten, nicht auf Fremde."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-stakes-sneak-along",
+          "label": "Sich am Rand entlangschleichen",
+          "description": "Am Rand der Pfahlreihe entlang, ohne die Grenze zu überschreiten.",
+          "hardRequirements": [
+            {
+              "kind": "RolePresent",
+              "role": "Scout",
+              "unmetReason": "Ohne Kundschafter findet ihr keinen Weg."
+            },
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-sneaked-past",
+                "flag-halven-wardens-attacked"
+              ],
+              "unmetReason": "Das ist vorbei."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Am Ende der Reihe findet ihr Stiefelspuren, die zur Schlucht führen. Brenns Weg."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-sneaked-past",
+              "text": "Die Expedition ist heimlich an der Pfahlreihe vorbei."
+            },
+            {
+              "kind": "AddLead",
+              "referenceId": "lead-halven-descent",
+              "text": "Eine neue Spur."
+            }
+          ]
+        }
+      ],
+      "scenes": [
+        {
+          "id": "frag-halven-d-opening",
+          "group": "opening",
+          "textId": "mystery.halven.scene.d-opening"
+        },
+        {
+          "id": "frag-halven-d-mara-east",
+          "group": "notice",
+          "textId": "mystery.halven.scene.d-mara-east",
+          "when": {
+            "rolePresentAny": [
+              "Scout"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-d-east-known",
+          "group": "notice",
+          "textId": "mystery.halven.scene.d-east-known",
+          "when": {
+            "knowledgeKnownAny": [
+              "knowledge-halven-wardens-east"
+            ],
+            "roleAbsentAll": [
+              "Scout"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-d-attacked",
+          "group": "notice",
+          "textId": "mystery.halven.scene.d-attacked",
+          "when": {
+            "flagsSetAny": [
+              "flag-halven-wardens-attacked"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "place-guard-post",
+      "locationId": "stone-bridge-post",
+      "options": [
+        {
+          "id": "action-halven-post-ask-passage",
+          "label": "Um Durchgang bitten",
+          "description": "Seren bitten, euch über die Brücke zu lassen.",
+          "hardRequirements": [
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-wardens-attacked"
+              ],
+              "unmetReason": "Seren spricht nicht mehr mit euch."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "„Niemand geht hinüber.“ Seren sieht euch nicht einmal an."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-post-you-guard-beyond",
+          "label": "„Ihr bewacht etwas dort drüben.“",
+          "description": "Seren sagen, dass ihre Wächter nicht euch bewachen.",
+          "hardRequirements": [
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-wardens-attacked"
+              ],
+              "unmetReason": "Seren spricht nicht mehr mit euch."
+            },
+            {
+              "kind": "KnowledgeKnownAny",
+              "values": [
+                "knowledge-halven-wardens-east"
+              ],
+              "unmetReason": "Ihr wisst nicht, wohin die Wächter schauen."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Seren schweigt lange. „Wer das weiß, sollte es nicht wissen.“ Dann spricht sie offener."
+            },
+            {
+              "kind": "ChangeFactionTrust",
+              "factionRole": "wardens",
+              "amount": 5,
+              "text": "Seren hört euch zu."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-post-describe-sign",
+          "label": "Das Zeichen beschreiben",
+          "description": "Seren das Zeichen aus der Höhle beschreiben: ein Kreis mit drei Strichen.",
+          "hardRequirements": [
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-wardens-attacked"
+              ],
+              "unmetReason": "Seren spricht nicht mehr mit euch."
+            },
+            {
+              "kind": "KnowledgeKnownAny",
+              "values": [
+                "knowledge-halven-sign"
+              ],
+              "unmetReason": "Ihr kennt das Zeichen an den Pfeilern nicht."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Seren nickt. „Wer das Zeichen kennt, kennt auch die Pflicht.“ Sie lässt euch hinüber, wenn ihr versprecht, zurückzukommen und zu berichten. Für diese Reise reichen die Vorräte kaum noch."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-bridge-passage",
+              "text": "Seren gewährt den Durchgang über die Brücke."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-wardens-promise",
+              "text": "Die Expedition hat den Grenzwächtern ihr Wort gegeben."
+            },
+            {
+              "kind": "ChangeFactionTrust",
+              "factionRole": "wardens",
+              "amount": 10,
+              "text": "Die Grenzwächter achten das Zeichen."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-post-offer-tower-help",
+          "label": "Hilfe am Wachturm anbieten",
+          "description": "Anbieten, das halb eingestürzte Dach des Wachturms zu richten.",
+          "hardRequirements": [
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-wardens-attacked"
+              ],
+              "unmetReason": "Seren spricht nicht mehr mit euch."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Seren schüttelt den Kopf. „Ohne jemanden, der Stein versteht, macht ihr es schlimmer.“"
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-tower-stone",
+              "text": "Der Wachturm braucht jemanden, der Stein versteht."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-post-tend-wound",
+          "label": "Die Wunde des Wächters versorgen",
+          "description": "Ihr seht euch das entzündete Bein des jungen Wächters an.",
+          "hardRequirements": [
+            {
+              "kind": "RolePresent",
+              "role": "Medic",
+              "unmetReason": "Niemand bemerkt die Wunde."
+            },
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-guard-wound-tended"
+              ],
+              "unmetReason": "Die Wunde ist versorgt."
+            }
+          ],
+          "costs": [
+            {
+              "kind": "Medicine",
+              "amount": 1
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Ihr reinigt die Wunde und legt einen Verband an. Seren sieht zu und sagt nichts, aber ihr Blick ist ein anderer."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-guard-wound-tended",
+              "text": "Die Expedition hat die Wunde des Wächters versorgt."
+            },
+            {
+              "kind": "ChangeFactionTrust",
+              "factionRole": "wardens",
+              "amount": 15,
+              "text": "Die Grenzwächter vergessen das nicht."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-post-sneak-across",
+          "label": "Heimlich über die Brücke",
+          "description": "Im Dunkeln über die Brücke schleichen.",
+          "hardRequirements": [
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-wardens-attacked"
+              ],
+              "unmetReason": "Seren spricht nicht mehr mit euch."
+            },
+            {
+              "kind": "RolePresent",
+              "role": "Scout",
+              "unmetReason": "Ohne Kundschafter wagt das niemand."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Die Brücke ist offen einsehbar und Tag und Nacht bewacht. Auf halber Strecke stellen euch die Wächter und schicken euch zurück. Seren spricht danach nicht mehr mit euch."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-wardens-attacked",
+              "text": "Die Grenzwächter merken sich den Versuch."
+            },
+            {
+              "kind": "ChangeFactionAnger",
+              "factionRole": "wardens",
+              "amount": 20,
+              "text": "Die Grenzwächter sind verärgert."
+            }
+          ]
+        }
+      ],
+      "scenes": [
+        {
+          "id": "frag-halven-e-opening",
+          "group": "opening",
+          "textId": "mystery.halven.scene.e-opening"
+        },
+        {
+          "id": "frag-halven-e-opening-2",
+          "group": "presence-state",
+          "textId": "mystery.halven.scene.e-opening-2"
+        },
+        {
+          "id": "frag-halven-e-murmur",
+          "group": "notice",
+          "textId": "mystery.halven.scene.e-murmur",
+          "when": {
+            "flagsNotSetAll": [
+              "flag-halven-wardens-attacked"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-e-edda-sign",
+          "group": "notice",
+          "textId": "mystery.halven.scene.e-edda-sign",
+          "when": {
+            "rolePresentAny": [
+              "Scholar"
+            ]
+          },
+          "priority": 80
+        },
+        {
+          "id": "frag-halven-e-wound",
+          "group": "notice",
+          "textId": "mystery.halven.scene.e-wound",
+          "when": {
+            "rolePresentAny": [
+              "Medic"
+            ],
+            "flagsNotSetAll": [
+              "flag-halven-guard-wound-tended"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-e-word",
+          "group": "notice",
+          "textId": "mystery.halven.scene.e-word",
+          "when": {
+            "knowledgeKnownAny": [
+              "knowledge-halven-wardens-word"
+            ],
+            "flagsNotSetAll": [
+              "flag-halven-wardens-attacked"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-e-tower",
+          "group": "notice",
+          "textId": "mystery.halven.scene.e-tower",
+          "when": {
+            "knowledgeKnownAny": [
+              "knowledge-halven-tower-stone"
+            ]
+          }
+        },
+        {
+          "id": "frag-halven-e-closed",
+          "group": "notice",
+          "textId": "mystery.halven.scene.e-closed",
+          "when": {
+            "flagsSetAny": [
+              "flag-halven-wardens-attacked"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "place-brenn-descent",
+      "locationId": "brenn-descent",
+      "options": [
+        {
+          "id": "action-halven-descent-climb",
+          "label": "Hinunterklettern",
+          "description": "Am alten Seil in die Schlucht hinabsteigen.",
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Das Seil endet über dem Felsband, wie im Tagebuch. Beim Zurückklettern rutscht jemand ab. Ihr kehrt um, ohne Fund."
+            },
+            {
+              "kind": "InjureMember",
+              "selection": "randomActiveMember",
+              "severity": "Wounded",
+              "text": "Beim Klettern verletzt sich jemand."
+            },
+            {
+              "kind": "AddEvidence",
+              "referenceId": "knowledge-halven-rope-short",
+              "text": "Brenns Seil reicht nicht bis zum Grund der Schlucht."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-descent-sketch",
+          "label": "Hinunterschauen und abzeichnen",
+          "description": "Edda zeichnet ab, was tief unten auf dem Felsband liegt.",
+          "hardRequirements": [
+            {
+              "kind": "RolePresent",
+              "role": "Scholar",
+              "unmetReason": "Niemand kann es abzeichnen."
+            },
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-descent-seen"
+              ],
+              "unmetReason": "Ihr habt es schon gesehen."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Auf dem Felsband liegen Gebeine und eine Tasche aus Leder. Ihr haltet alles in einer Zeichnung fest. Mit einem langen Seil käme man hinunter."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-descent-seen",
+              "text": "Die Expedition hat das Felsband gesehen."
+            },
+            {
+              "kind": "RaiseQuestion",
+              "referenceId": "question-halven-brenn-where",
+              "text": "Eine neue offene Frage."
+            }
+          ]
+        },
+        {
+          "id": "action-halven-descent-spy",
+          "label": "Hinunterspähen",
+          "description": "Die Kundschafter spähen über den Rand hinab.",
+          "hardRequirements": [
+            {
+              "kind": "RolePresent",
+              "role": "Scout",
+              "unmetReason": "Niemand hat scharfe Augen genug."
+            },
+            {
+              "kind": "FlagNotSet",
+              "values": [
+                "flag-halven-descent-seen"
+              ],
+              "unmetReason": "Ihr habt es schon gesehen."
+            }
+          ],
+          "actionTags": [
+            "mystery"
+          ],
+          "effects": [
+            {
+              "kind": "Narrate",
+              "text": "Auf dem Felsband liegen Gebeine und eine Tasche aus Leder. Mit einem langen Seil käme man hinunter."
+            },
+            {
+              "kind": "SetFlag",
+              "referenceId": "flag-halven-descent-seen",
+              "text": "Die Expedition hat das Felsband gesehen."
+            },
+            {
+              "kind": "RaiseQuestion",
+              "referenceId": "question-halven-brenn-where",
+              "text": "Eine neue offene Frage."
+            }
+          ]
+        }
+      ],
+      "scenes": [
+        {
+          "id": "frag-halven-f-opening",
+          "group": "opening",
+          "textId": "mystery.halven.scene.f-opening"
+        },
+        {
+          "id": "frag-halven-f-rope-warning",
+          "group": "notice",
+          "textId": "mystery.halven.scene.f-rope-warning",
+          "when": {
+            "knowledgeKnownAny": [
+              "knowledge-halven-rope-short"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

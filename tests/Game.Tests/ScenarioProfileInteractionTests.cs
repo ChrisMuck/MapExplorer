@@ -49,7 +49,7 @@ internal sealed class ScenarioProfileInteractionTests
         var expectedActions = new[]
         {
             ("broken-ravine", "action-assess-crossing"),
-            ("marked-grave", "action-inspect"),
+            ("tutorial-collapsed-shelter", "action-dig-out-unsecured"),
             ("sealed-gate", "action-inspect-seal")
         };
 

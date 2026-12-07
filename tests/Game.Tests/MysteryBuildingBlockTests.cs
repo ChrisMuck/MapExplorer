@@ -158,18 +158,23 @@ internal sealed class MysteryBuildingBlockTests
     private static void MysteriesAreCheckedAgainstTheContent()
     {
         var catalog = GameDataCatalog.LoadFromDirectory(GameDataRoot()) ?? throw new InvalidOperationException("Game-data catalog was not loaded.");
-        AssertEqual(0, catalog.Mysteries.All.Count, "The shipped data has no mystery yet");
-        MysteryDataLoader.ValidateAgainstContent(MysteryDefinitionSet.Empty, catalog.Locations, catalog.CrossSystem, catalog.Scenes);
+        AssertTrue(catalog.Mysteries.Find("mystery-halven") != null, "The first island carries the Halven chain");
+        MysteryDataLoader.ValidateAgainstContent(catalog.Mysteries, catalog.Locations, catalog.CrossSystem, catalog.Scenes);
 
-        ExpectFailure(() => MysteryDataLoader.ValidateAgainstContent(MysteryDataLoader.LoadFromJson(new[] { MysteryJson() }), catalog.Locations, catalog.CrossSystem, catalog.Scenes),
-            "never set", "A declared flag that no effect sets is rejected");
+        // The test mystery sits beside the Halven chain, at a place the chain does not use.
+        var halven = File.ReadAllText(Path.Combine(GameDataRoot(), "Mysteries", "halven.json"));
+        void Check(string mystery) => MysteryDataLoader.ValidateAgainstContent(MysteryDataLoader.LoadFromJson(new[] { halven, mystery }),
+            catalog.Locations, catalog.CrossSystem, catalog.Scenes);
+        var beside = MysteryJson().Replace("\"abandoned-camp\"", "\"sealed-gate\"");
+        ExpectFailure(() => Check(beside), "never set", "A declared flag that no effect sets is rejected");
 
-        var withoutFlag = MysteryJson().Replace("\"flags\": [\"" + Flag + "\"]", "\"flags\": []");
-        MysteryDataLoader.ValidateAgainstContent(MysteryDataLoader.LoadFromJson(new[] { withoutFlag }), catalog.Locations, catalog.CrossSystem, catalog.Scenes);
-        ExpectFailure(() => MysteryDataLoader.ValidateAgainstContent(MysteryDataLoader.LoadFromJson(new[] { withoutFlag.Replace("\"abandoned-camp\"", "\"flying-island\"") }),
-            catalog.Locations, catalog.CrossSystem, catalog.Scenes), "unknown location", "A lead points to an existing location");
-        ExpectFailure(() => MysteryDataLoader.ValidateAgainstContent(MysteryDataLoader.LoadFromJson(new[] { withoutFlag.Replace(AnswerEvidence, "evidence-made-up") }),
-            catalog.Locations, catalog.CrossSystem, catalog.Scenes), "unknown evidence", "A question is answered by existing evidence");
+        var withoutFlag = beside.Replace("\"flags\": [\"" + Flag + "\"]", "\"flags\": []");
+        Check(withoutFlag);
+        ExpectFailure(() => Check(withoutFlag.Replace("\"sealed-gate\"", "\"flying-island\"")), "unknown location", "A place is an existing location");
+        ExpectFailure(() => Check(withoutFlag.Replace("\"entry\": true", "\"entry\": false")), "no lead", "A place that is no entry needs a lead to it");
+        ExpectFailure(() => Check(withoutFlag.Replace(AnswerEvidence, "evidence-made-up")), "unknown evidence", "A question is answered by existing evidence");
+        ExpectFailure(() => MysteryDataLoader.ValidateAgainstContent(MysteryDataLoader.LoadFromJson(new[] { withoutFlag }),
+            catalog.Locations, catalog.CrossSystem, catalog.Scenes), "no mystery declares", "Flags the shipped options set must be declared");
     }
 
     private static void ContentWithoutMysteriesMayNotUseFlagsOrLeads()
@@ -284,7 +289,10 @@ internal sealed class MysteryBuildingBlockTests
   ""titleTextId"": ""mystery.test.title"",
   ""flags"": [""" + Flag + @"""],
   ""questions"": [{ ""id"": """ + QuestionId + @""", ""textId"": ""mystery.test.question"", ""answeredByKnowledgeAny"": [""" + AnswerEvidence + @"""] }],
-  ""leads"": [{ ""id"": """ + LeadId + @""", ""textId"": ""mystery.test.lead"", ""targetLocationId"": ""abandoned-camp"", ""radius"": 3 }]
+  ""leads"": [{ ""id"": """ + LeadId + @""", ""textId"": ""mystery.test.lead"", ""targetPlaceId"": ""place-camp"", ""radius"": 3 }],
+  ""places"": [{ ""id"": ""place-camp"", ""locationId"": ""abandoned-camp"", ""entry"": true,
+    ""options"": [{ ""id"": ""action-test-camp-look"", ""label"": ""Umsehen"", ""description"": ""Sich im Lager umsehen."",
+      ""effects"": [{ ""kind"": ""Narrate"", ""text"": ""Nichts rührt sich."" }] }] }]
 }";
 
     private static void WithMysteryCatalog(Action<GameDataCatalog> test)
@@ -312,6 +320,8 @@ internal sealed class MysteryBuildingBlockTests
         {
             var relative = Path.GetRelativePath(source, sourcePath);
             if (string.Equals(relative, "game-data-manifest.json", StringComparison.OrdinalIgnoreCase)) continue;
+            // The shipped mysteries stay behind; the copy carries only the test mystery.
+            if (relative.StartsWith("Mysteries", StringComparison.OrdinalIgnoreCase)) continue;
             var targetPath = Path.Combine(target, relative);
             Directory.CreateDirectory(Path.GetDirectoryName(targetPath)!);
             File.Copy(sourcePath, targetPath);

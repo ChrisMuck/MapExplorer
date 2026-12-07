@@ -129,7 +129,7 @@ public sealed class ExpeditionScreenController : MonoBehaviour
         RegisterClick("btn-back-from-outcome", ShowLocationActions);
         RegisterClick("btn-back-from-project", ShowLocationActions);
         RegisterClick("btn-advance-project", AdvanceLocationProject);
-        RegisterClick("action-camp", () => mapView?.RequestPrepareSuppliesWithKnowledgeFromUi());
+        RegisterClick("action-camp", () => mapView?.RequestBuyMedicineWithKnowledgeFromUi());
         RegisterClick("action-return-base", () => mapView?.RequestCompleteExpeditionFromUi());
         RegisterClick("action-end-day", () => mapView?.RequestEndDayFromUi());
         RegisterClick("faction-modal-close", () => mapView?.RequestCloseFactionInteractionFromUi());
@@ -238,6 +238,7 @@ public sealed class ExpeditionScreenController : MonoBehaviour
         RefreshReport(state);
         RefreshActionBar(state);
         BuildArchiveList(state);
+        BuildJournal(state);
         RefreshEventPopup(state);
         RefreshLocationInteractionPopup(state);
         RefreshFactionInteractionPopup(state);
@@ -639,15 +640,17 @@ public sealed class ExpeditionScreenController : MonoBehaviour
         var campButton = root?.Q<Label>("action-camp");
         if (campButton != null)
         {
-            var canPrepareSupplies = isEnded && state.Base.KnowledgePoints >= PrepareSuppliesWithKnowledgeCommand.KnowledgeCost;
+            var canBuyMedicine = isEnded &&
+                state.Base.PendingExtraMedicine < BuyMedicineWithKnowledgeCommand.MaxExtraMedicine &&
+                state.Base.KnowledgePoints >= BuyMedicineWithKnowledgeCommand.KnowledgeCost;
             campButton.text = isEnded
-                ? $"+20 Vorraete ({PrepareSuppliesWithKnowledgeCommand.KnowledgeCost} Wissen)"
+                ? $"+{BuyMedicineWithKnowledgeCommand.MedicinePerPurchase} Medizin ({BuyMedicineWithKnowledgeCommand.KnowledgeCost} Wissen)"
                 : "Lager";
-            campButton.EnableInClassList("disabled", isActive || !canPrepareSupplies);
+            campButton.EnableInClassList("disabled", isActive || !canBuyMedicine);
             campButton.tooltip = isEnded
-                ? canPrepareSupplies
-                    ? "Wissen fuer Vorratsvorbereitung der naechsten Expedition ausgeben"
-                    : $"Benoetigt {PrepareSuppliesWithKnowledgeCommand.KnowledgeCost} Wissen"
+                ? canBuyMedicine
+                    ? "Wissen fuer Medizin der naechsten Expedition ausgeben"
+                    : $"Benoetigt {BuyMedicineWithKnowledgeCommand.KnowledgeCost} Wissen, hoechstens {BuyMedicineWithKnowledgeCommand.MaxExtraMedicine} zusaetzliche Medizin"
                 : "Lager ist spaeter als Feldaktion geplant";
         }
 
@@ -775,9 +778,10 @@ public sealed class ExpeditionScreenController : MonoBehaviour
     private void RefreshAlert(GameState state)
     {
         var overdue = 0;
-        foreach (var mission in state.Expedition.ScoutMissions)
+        foreach (var mission in state.ScoutMissions)
         {
-            if (mission.Status == ScoutMissionStatus.Active && mission.ExpectedReturnWorldDay < state.World.WorldDay)
+            if (mission.Status == ScoutMissionStatus.Overdue ||
+                mission.Status == ScoutMissionStatus.Active && mission.ExpectedReturnWorldDay < state.World.WorldDay)
             {
                 overdue += 1;
             }
@@ -852,10 +856,11 @@ public sealed class ExpeditionScreenController : MonoBehaviour
         if (reportAvatar != null)
         {
             ApplySceneVisual(reportAvatar, returnScene?.VisualId ?? "placeholder-scout", false);
-            var mission = state.Expedition.ScoutMissions.FirstOrDefault(item => item.Id == report.MissionId);
+            var mission = state.ScoutMissions.FirstOrDefault(item => item.Id == report.MissionId);
+            // Scouts leave from the base, so their names live in the roster, not in the expedition.
             var names = mission == null
                 ? "berichtender Scout"
-                : string.Join(" und ", mission.ScoutMemberIds.Select(id => state.Expedition.FindMember(id)?.Name ?? id));
+                : string.Join(" und ", mission.ScoutMemberIds.Select(id => state.Expedition.FindMember(id)?.Name ?? state.Roster.FindMember(id)?.Name ?? id));
             reportAvatar.tooltip = $"Platzhalterporträt: {names}";
         }
 
@@ -1217,7 +1222,9 @@ public sealed class ExpeditionScreenController : MonoBehaviour
 
         HideStaticArchiveCards(list);
         list.Clear();
-        if (state.Base.ArchiveEntries.Count == 0 && state.Base.LostExpeditions.Count == 0)
+        // Only what the base has secured; the running expedition's entries belong to the journal.
+        var secured = state.Base.SecuredArchive;
+        if (secured.Count == 0 && state.Base.LostExpeditions.Count == 0)
         {
             var empty = new Label("Noch keine gesicherten Einträge.");
             empty.AddToClassList("archive-empty");
@@ -1264,7 +1271,7 @@ public sealed class ExpeditionScreenController : MonoBehaviour
             list.Add(card);
         }
 
-        for (var i = state.Base.ArchiveEntries.Count - 1; i >= 0; i--)
+        for (var i = secured.Count - 1; i >= 0; i--)
         {
             var card = new VisualElement();
             card.AddToClassList("card");
@@ -1276,11 +1283,57 @@ public sealed class ExpeditionScreenController : MonoBehaviour
             title.AddToClassList("serif");
             card.Add(title);
 
-            var body = new Label(state.Base.ArchiveEntries[i]);
+            var body = new Label(secured[i].Text);
             body.AddToClassList("archive-entry__body");
             card.Add(body);
 
             list.Add(card);
+        }
+    }
+
+    /// <summary>
+    /// The expedition diary: what the running expedition has recorded since it left the base, newest
+    /// first. Once the expedition is back, its entries are secured and move to the archive.
+    /// </summary>
+    private void BuildJournal(GameState state)
+    {
+        var list = root?.Q<VisualElement>("journal-list");
+        if (list == null)
+        {
+            return;
+        }
+
+        list.Clear();
+        var entries = state.Base.CurrentExpeditionArchive;
+        if (entries.Count == 0)
+        {
+            var empty = new Label("Noch keine Einträge auf dieser Expedition.");
+            empty.AddToClassList("archive-empty");
+            list.Add(empty);
+            return;
+        }
+
+        for (var i = entries.Count - 1; i >= 0; i--)
+        {
+            var entry = entries[i];
+            var newest = i == entries.Count - 1;
+            var item = new VisualElement();
+            item.AddToClassList("journal-entry");
+            if (newest) item.AddToClassList("journal-entry--newest");
+
+            if (entry.WorldDay > 0)
+            {
+                var day = new Label($"TAG {entry.WorldDay}");
+                day.AddToClassList("mono");
+                day.AddToClassList("journal-entry__day");
+                item.Add(day);
+            }
+
+            var text = new Label(entry.Text);
+            text.AddToClassList("serif");
+            text.AddToClassList("journal-entry__text");
+            item.Add(text);
+            list.Add(item);
         }
     }
 

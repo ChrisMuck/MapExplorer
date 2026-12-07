@@ -31,7 +31,7 @@ public sealed class GameApplication
     private readonly StartBaseActionCommand startBaseActionCommand = new StartBaseActionCommand();
     private readonly StartUpgradeCommand startUpgradeCommand = new StartUpgradeCommand();
     private readonly EvaluateKnowledgeItemCommand evaluateKnowledgeItemCommand = new EvaluateKnowledgeItemCommand();
-    private readonly PrepareSuppliesWithKnowledgeCommand prepareSuppliesWithKnowledgeCommand = new PrepareSuppliesWithKnowledgeCommand();
+    private readonly BuyMedicineWithKnowledgeCommand buyMedicineWithKnowledgeCommand = new BuyMedicineWithKnowledgeCommand();
     private readonly RecoverLostExpeditionCommand recoverLostExpeditionCommand = new RecoverLostExpeditionCommand();
     private readonly OpenFactionInteractionCommand openFactionInteractionCommand;
     private readonly FactionContactSceneResolver? factionSceneResolver;
@@ -122,7 +122,7 @@ public sealed class GameApplication
 
         var locationInteractionService = new LocationInteractionService(locationInteractionDefinitions);
         var scenarioActionResolver = dataCatalog?.Authoring.ScenarioProfiles.Count > 0
-            ? new LocationScenarioActionResolver(dataCatalog.Authoring)
+            ? new LocationScenarioActionResolver(dataCatalog.Authoring, placeOptions: dataCatalog.Mysteries.OptionIdsByLocation)
             : null;
         var findingAcquisitionService = dataCatalog?.Authoring.Findings.Count > 0
             ? new LocationFindingAcquisitionService(dataCatalog.Authoring, findItemService, mysteryService)
@@ -407,38 +407,25 @@ public sealed class GameApplication
         return startNewExpeditionCommand.Execute(game, memberIds);
     }
 
-    public StartNewExpeditionResult StartNewExpedition(
-        GameState game,
-        IReadOnlyList<string>? memberIds,
-        IReadOnlyList<string>? unitIds,
-        int rations,
-        int medicine)
+    public StartNewExpeditionResult StartNewExpedition(GameState game, IReadOnlyList<string>? memberIds, int supplies)
     {
-        return startNewExpeditionCommand.Execute(game, memberIds, unitIds, rations, medicine);
+        return startNewExpeditionCommand.Execute(game, memberIds, supplies);
     }
 
-    /// <summary>Derives readiness for a planned loadout without starting the expedition (UI preview).</summary>
-    public ExpeditionReadiness ComputeReadiness(GameState game, int memberCount, IReadOnlyList<string>? unitIds, int rations, int medicine)
+    /// <summary>Derives readiness for a planned departure without starting it (UI preview).</summary>
+    public ExpeditionReadiness ComputeReadiness(GameState game, IReadOnlyList<string>? memberIds, int supplies)
     {
         if (game == null)
         {
             throw new ArgumentNullException(nameof(game));
         }
 
-        var units = new List<BaseUnitState>();
-        if (unitIds != null)
-        {
-            foreach (var id in unitIds)
-            {
-                var unit = game.Base.UnitStock.FindUnit(id);
-                if (unit != null)
-                {
-                    units.Add(unit);
-                }
-            }
-        }
-
-        return ExpeditionReadiness.Compute(memberCount, units, rations, medicine);
+        var roles = (memberIds ?? Array.Empty<string>())
+            .Select(id => game.Roster.FindMember(id))
+            .Where(member => member != null)
+            .Select(member => member!.Role)
+            .ToList();
+        return ExpeditionReadiness.Compute(roles, supplies, ExpeditionReadiness.StartingMedicine + game.Base.PendingExtraMedicine);
     }
 
     public StartBaseActionResult StartBaseAction(GameState game, BaseActionKind kind, string? memberId = null)
@@ -459,9 +446,9 @@ public sealed class GameApplication
         return result;
     }
 
-    public PrepareSuppliesWithKnowledgeResult PrepareSuppliesWithKnowledge(GameState game)
+    public BuyMedicineWithKnowledgeResult BuyMedicineWithKnowledge(GameState game)
     {
-        return prepareSuppliesWithKnowledgeCommand.Execute(game);
+        return buyMedicineWithKnowledgeCommand.Execute(game);
     }
 
     public RecoverLostExpeditionResult RecoverLostExpedition(GameState game, HexCoord coord)

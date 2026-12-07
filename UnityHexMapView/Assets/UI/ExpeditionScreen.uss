@@ -375,6 +375,12 @@
 }
 .hint-list__text { font-size: 14px; color: rgb(201, 195, 180); white-space: normal; }
 .archive-empty { font-size: 15px; color: rgb(190, 184, 169); white-space: normal; }
+.journal-entry { border-left-width: 1px; border-left-color: rgba(255, 255, 255, 0.1); padding-left: 16px; margin-left: 5px; margin-bottom: 16px; }
+.journal-entry--newest { border-left-color: rgba(240, 207, 122, 0.25); }
+.journal-entry__day { font-size: 12px; color: rgb(190, 184, 169); }
+.journal-entry--newest .journal-entry__day { color: rgb(240, 207, 122); }
+.journal-entry__text { font-size: 14px; color: rgb(201, 195, 180); white-space: normal; margin-top: 2px; }
+.journal-entry--newest .journal-entry__text { color: rgb(232, 227, 214); }
 .archive-entry { margin-bottom: 9px; }
 .archive-entry__image {
     height: 72px; margin-bottom: 10px; border-radius: 6px;

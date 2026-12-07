@@ -46,14 +46,13 @@ public static class TutorialGameFactory
             morale: 70,
             capacity: 0,
             status: ExpeditionStatus.Returned));
-        game.Base.AddArchiveEntry("The coastal base is prepared for Expedition 1.");
         return game;
     }
 
     /// <summary>
     /// Builds the tutorial world. When <paramref name="interactionInstances"/> is supplied (from the
     /// JSON location data), those archetype-driven locations are used; otherwise the in-code fallback
-    /// instances are built. Plain map markers (settlements, base, watchtower, mine) are always in code.
+    /// instances are built. The base marker is always in code.
     /// </summary>
     public static GameState Create(IReadOnlyList<SpecialLocationState>? interactionInstances, TutorialCampaignDefinition? tutorial = null)
     {
@@ -67,9 +66,11 @@ public static class TutorialGameFactory
         map.SetTile(new HexTileState(new HexCoord(8, 14), TerrainType.Mountain, elevation: 3));
         map.SetTile(new HexTileState(new HexCoord(9, 14), TerrainType.Mountain, elevation: 4, isBlocked: true));
         map.SetTile(new HexTileState(new HexCoord(6, 16), TerrainType.Swamp, riverId: "gray-river"));
-        // The optional grave sits beside the old route on open ground; the main-route landmarks
-        // are already normalized by ApplyTutorialRouteTerrain.
-        map.SetTile(map.GetTile(new HexCoord(12, 18)).WithTerrain(TerrainType.Grassland, elevation: 1, isBlocked: false));
+        // The cave of the drowned lies in the cliffs south of Halven; the guard post stands at the near end
+        // of the stone bridge over the ravine, and Brenn's descent lies on the ravine's rim between them. The main-route landmarks are normalized by ApplyTutorialRouteTerrain.
+        map.SetTile(map.GetTile(new HexCoord(7, 17)).WithTerrain(TerrainType.Coast, elevation: 1, isBlocked: false));
+        map.SetTile(map.GetTile(new HexCoord(17, 13)).WithTerrain(TerrainType.Grassland, elevation: 1, isBlocked: false));
+        map.SetTile(map.GetTile(new HexCoord(17, 15)).WithTerrain(TerrainType.Hills, elevation: 2, isBlocked: false));
         map.SetTile(new HexTileState(ViewCoord(5, -2), TerrainType.Hills));
 
         // Keep the ancient wall on open plains so it reads clearly instead of vanishing in the range.
@@ -103,9 +104,7 @@ public static class TutorialGameFactory
         var baseState = new BaseState(
             baseCoord,
             new BaseUpgradesState(CreateTutorialUpgrades()),
-            new EvaluationQueueState(),
-            CreateTutorialUnitStock());
-        baseState.AddArchiveEntry("First expedition prepared at the coastal base.");
+            new EvaluationQueueState());
         baseState.MarkExpeditionDepartureArchivePoint();
 
         // Seed the persistent roster with rich profiles (matching the active members' ids/status)
@@ -134,7 +133,8 @@ public static class TutorialGameFactory
             expeditionNumber: 1,
             position: generated.BaseLocation,
             members: CreateTutorialMembers().ToList(),
-            movementPoints: 4,
+            movementPoints: ExpeditionState.MovementPointsPerDay,
+            maxMovementPoints: ExpeditionState.MovementPointsPerDay,
             supplies: 20,
             medicine: 3,
             morale: 70,
@@ -142,9 +142,7 @@ public static class TutorialGameFactory
         var baseState = new BaseState(
             generated.BaseLocation,
             new BaseUpgradesState(CreateTutorialUpgrades()),
-            new EvaluationQueueState(),
-            CreateTutorialUnitStock());
-        baseState.AddArchiveEntry("First expedition prepared at the generated coastal base.");
+            new EvaluationQueueState());
         baseState.MarkExpeditionDepartureArchivePoint();
 
         return new GameState(
@@ -222,17 +220,10 @@ public static class TutorialGameFactory
 
     private static IEnumerable<SpecialLocationState> CreateTutorialLocations(IReadOnlyList<SpecialLocationState>? interactionInstances)
     {
-        // Plain map markers with no archetype-driven interaction stay in code.
+        // Only the base is a plain marker; every other place on the first island has content.
         var locations = new List<SpecialLocationState>
         {
-            new SpecialLocationState("base-camp", LocationKind.BaseCamp, BaseCoord(), "Coastal Base"),
-            new SpecialLocationState("settlement-west", LocationKind.Settlement, new HexCoord(5, 17), "Coastal Outpost"),
-            new SpecialLocationState("settlement-crossing", LocationKind.Settlement, ViewCoord(-1, 0), "River Crossing"),
-            new SpecialLocationState("settlement-east", LocationKind.Settlement, ViewCoord(3, -2), "Eastern Hamlet"),
-            new SpecialLocationState("settlement-north", LocationKind.Settlement, ViewCoord(4, 3), "Northern Village"),
-            new SpecialLocationState("settlement-south", LocationKind.Settlement, ViewCoord(-3, 5), "Foothill Camp"),
-            new SpecialLocationState("watchtower", LocationKind.Watchtower, ViewCoord(9, 2), "Old Watchtower"),
-            new SpecialLocationState("mine", LocationKind.Mine, ViewCoord(-10, -2), "Abandoned Mine")
+            new SpecialLocationState("base-camp", LocationKind.BaseCamp, BaseCoord(), "Basislager")
         };
 
         // Archetype-driven interaction locations. Placement is code-driven for the slice (until the
@@ -253,12 +244,12 @@ public static class TutorialGameFactory
                 "coastal-landing",
                 LocationKind.Settlement,
                 new HexCoord(8, 15),
-                "Uferzeichen",
+                "Halven",
                 LocationAnchor.Point(new HexCoord(8, 15)),
                 "contact-site",
                 "first-contact",
                 new[] { "modifier-invitation", "modifier-guarded" },
-                contentProfileId: "content-first-contact",
+                contentProfileId: "content-halven",
                 interactionStateId: "unapproached",
                 operationalStateId: "available",
                 presenceStateId: "present"),
@@ -266,7 +257,7 @@ public static class TutorialGameFactory
                 "broken-ravine",
                 LocationKind.BrokenRavine,
                 new HexCoord(17, 17),
-                "Zerstoerte Bruecke",
+                "Zerstörte Brücke",
                 LocationAnchor.Edge(new HexCoord(16, 17), new HexCoord(17, 17)),
                 "route-obstacle",
                 "broken-bridge",
@@ -275,43 +266,68 @@ public static class TutorialGameFactory
                 operationalStateId: LocationStateIds.Operational.Blocked,
                 presenceStateId: LocationStateIds.Presence.Watched),
             new SpecialLocationState(
-                "marked-grave",
-                LocationKind.MarkedGrave,
-                new HexCoord(12, 18),
-                "Markiertes Grab",
-                LocationAnchor.Point(new HexCoord(12, 18)),
-                "investigation-site",
-                "marked-grave",
-                new[] { "modifier-sacred", "modifier-faction-owned" },
-                contentProfileId: "content-marked-grave",
-                operationalStateId: LocationStateIds.Operational.Sealed,
-                presenceStateId: LocationStateIds.Presence.Empty,
-                factionIds: new[] { "border-wardens" }),
-            new SpecialLocationState(
                 "abandoned-camp",
                 LocationKind.AbandonedCamp,
                 new HexCoord(14, 17),
-                "Verlassenes Lager",
+                "Lager am Grauen Wasser",
                 LocationAnchor.Point(new HexCoord(14, 17)),
                 "investigation-site",
                 "abandoned-camp",
                 new[] { "modifier-searchable", "modifier-campable" },
-                contentProfileId: "content-abandoned-camp",
+                contentProfileId: "content-grey-water-camp",
                 interactionStateId: LocationStateIds.Interaction.Untouched,
                 presenceStateId: LocationStateIds.Presence.Abandoned),
             new SpecialLocationState(
                 "border-warning",
                 LocationKind.Landmark,
                 new HexCoord(12, 16),
-                "Grenzwarnung",
+                "Die Pfahlreihe",
                 LocationAnchor.Point(new HexCoord(12, 16)),
                 "territorial-marker",
                 "border-warning-sign",
                 new[] { "modifier-faction-owned", "modifier-watched" },
-                contentProfileId: "content-border-warning",
+                contentProfileId: "content-stake-row",
                 operationalStateId: "standing",
                 presenceStateId: LocationStateIds.Presence.Watched,
                 factionIds: new[] { "border-wardens" }),
+            new SpecialLocationState(
+                "drowned-cave",
+                LocationKind.Ruin,
+                new HexCoord(7, 17),
+                "Höhle der Ertrunkenen",
+                LocationAnchor.Point(new HexCoord(7, 17)),
+                "containment-site",
+                "sealed-cave",
+                new[] { "modifier-sacred" },
+                contentProfileId: "content-drowned-cave",
+                operationalStateId: LocationStateIds.Operational.Sealed,
+                presenceStateId: "guarded",
+                factionIds: new[] { "coastal-people" }),
+            new SpecialLocationState(
+                "stone-bridge-post",
+                LocationKind.Watchtower,
+                new HexCoord(17, 13),
+                "Wachposten an der Steinbrücke",
+                LocationAnchor.Point(new HexCoord(17, 13)),
+                "territorial-marker",
+                "border-stones",
+                new[] { "modifier-guarded", "modifier-faction-owned" },
+                contentProfileId: "content-stone-bridge-post",
+                operationalStateId: "standing",
+                presenceStateId: "guarded",
+                factionIds: new[] { "border-wardens" }),
+            new SpecialLocationState(
+                "brenn-descent",
+                LocationKind.Ruin,
+                new HexCoord(17, 15),
+                "Brenns Abstieg",
+                LocationAnchor.Point(new HexCoord(17, 15)),
+                "investigation-site",
+                "old-ruin",
+                Array.Empty<string>(),
+                contentProfileId: "content-brenn-descent",
+                operationalStateId: "crumbling",
+                presenceStateId: LocationStateIds.Presence.Abandoned),
             new SpecialLocationState(
                 "sealed-gate",
                 LocationKind.Ruin,
@@ -334,12 +350,12 @@ public static class TutorialGameFactory
             new FactionState(
                 "coastal-people",
                 "Coastal People",
-                FactionContactStatus.Contacted,
+                FactionContactStatus.Rumored,
                 trust: 18,
                 anger: 0,
                 fear: 12,
                 reactionProfileId: "welcoming",
-                memories: new[] { "Coastal People warned the expedition not to camp beyond the black stones." }),
+                memories: new[] { "Brenn's last report came from their village, Halven." }),
             new FactionState(
                 "border-wardens",
                 "Border Wardens",
@@ -698,16 +714,6 @@ public static class TutorialGameFactory
         };
     }
 
-    private static BaseUnitStockState CreateTutorialUnitStock()
-    {
-        // Porter stock reflects the pre-built Trägerunterkünfte; Soldaten grow when Baracken is built.
-        var stock = new BaseUnitStockState();
-        stock.Add(BaseUnitKind.Porter, 4);
-        stock.Add(BaseUnitKind.Porter, 2, exhausted: true);
-        stock.Add(BaseUnitKind.Soldier, 1);
-        stock.Add(BaseUnitKind.Soldier, 1, exhausted: true);
-        return stock;
-    }
 
     private static IEnumerable<EvaluationItemState> CreateTutorialEvaluationItems()
     {
@@ -735,25 +741,23 @@ public static class TutorialGameFactory
 
         return new[]
         {
-            new BaseUpgradeState("feldlazarett", medicine, "Feldlazarett", "Verwundete erholen sich zwischen den Expeditionen deutlich schneller.", 0, BaseUpgradeEffect.None, isBuilt: true),
+            new BaseUpgradeState("feldlazarett", medicine, "Feldlazarett", "Verwundete erholen sich zwischen den Expeditionen deutlich schneller.", 0, BaseUpgradeEffect.None),
             new BaseUpgradeState("kraeuterkunde", medicine, "Kräuterkunde", "Heilmittel aus lokal gesammelten Pflanzen — Heilen im Lager kostet weniger Wissen.", 4, BaseUpgradeEffect.CheaperHealing),
             new BaseUpgradeState("quarantaenezelt", medicine, "Quarantänezelt", "Verhindert die Ausbreitung von Krankheiten im Lager.", 5, BaseUpgradeEffect.None, new[] { "feldlazarett" }),
 
-            new BaseUpgradeState("schmiede", workshop, "Schmiede", "Reparatur und Aufwertung von Ausrüstung im Lager.", 0, BaseUpgradeEffect.None, isBuilt: true),
+            new BaseUpgradeState("schmiede", workshop, "Schmiede", "Reparatur und Aufwertung von Ausrüstung im Lager.", 0, BaseUpgradeEffect.None),
             new BaseUpgradeState("gerberei", workshop, "Gerberei", "Fertigt Rüstungen und Behälter aus erbeuteten Häuten.", 3),
             new BaseUpgradeState("praezisionswerkbank", workshop, "Präzisionswerkbank", "Feinmechanik — schaltet fortgeschrittene Werkzeuge frei.", 6, BaseUpgradeEffect.None, new[] { "schmiede" }),
 
-            new BaseUpgradeState("kartentisch", cartography, "Kartentisch", "Späher-Berichte werden genauer und decken mehr Felder auf.", 0, BaseUpgradeEffect.None, isBuilt: true),
+            new BaseUpgradeState("kartentisch", cartography, "Kartentisch", "Späher-Berichte werden genauer und decken mehr Felder auf.", 0, BaseUpgradeEffect.None),
             new BaseUpgradeState("signalturm", cartography, "Signalturm", "Erhöht die Reichweite ausgesandter Späher um ein Feld.", 5, BaseUpgradeEffect.ScoutRangePlus),
             new BaseUpgradeState("sternkarten", cartography, "Sternkarten", "Ermöglicht Nachtmärsche ohne Moralverlust.", 4),
 
-            new BaseUpgradeState("vorratskeller", supplies, "Vorratskeller", "Erhöht die maximale Lagerkapazität für Rationen.", 0, BaseUpgradeEffect.HigherSupplyCap, isBuilt: true),
+            new BaseUpgradeState("vorratskeller", supplies, "Vorratskeller", "Erhöht die maximale Lagerkapazität für Rationen.", 0, BaseUpgradeEffect.HigherSupplyCap),
             new BaseUpgradeState("raeucherei", supplies, "Räucherei", "Konserviert Nahrung — Vorräte verderben langsamer.", 4, BaseUpgradeEffect.SlowerSpoilage),
             new BaseUpgradeState("brunnen", supplies, "Brunnen", "Sichere Wasserversorgung senkt das Krankheitsrisiko.", 5, BaseUpgradeEffect.None, new[] { "vorratskeller" }),
 
-            new BaseUpgradeState("traegerunterkuenfte", housing, "Trägerunterkünfte", "Vergrößert den Pool verfügbarer Träger für Expeditionen.", 0, BaseUpgradeEffect.GrowPorterStock, isBuilt: true),
-            new BaseUpgradeState("baracken", housing, "Baracken", "Erhöht die Zahl ausgebildeter Soldaten im Bestand.", 4, BaseUpgradeEffect.GrowSoldierStock),
-            new BaseUpgradeState("ausbildungsplatz", housing, "Ausbildungsplatz", "Erschöpfte Einheiten erholen sich schneller zwischen den Zügen.", 5, BaseUpgradeEffect.None, new[] { "baracken" })
+            new BaseUpgradeState("zweites-zelt", housing, "Zweites Mannschaftszelt", "Ein weiterer Platz in der Expeditionsgruppe.", 6, BaseUpgradeEffect.ExtraExpeditionSlot)
         };
     }
 
@@ -762,45 +766,21 @@ public static class TutorialGameFactory
         return new[]
         {
             new BaseMemberState("scout-1", "Mira", ExpeditionMemberRole.Scout, ExpeditionMemberStatus.Available, stars: 2,
-                bio: "Kennt das Kammland wie ihre Westentasche. Läuft voraus, wo andere zögern.",
-                skills: new[] { new MemberSkill("Wahrnehmung", 5), new MemberSkill("Ausdauer", 4), new MemberSkill("Tarnung", 4), new MemberSkill("Medizin", 2) },
-                traits: new[] { "Ortskundig", "Nachtsichtig" },
-                gear: new[] { new MemberGear("Werkzeug", "Fernglas"), new MemberGear("Waffe", "Leichter Bogen"), new MemberGear("Ausrüstung", "Kletterseil") }),
+                bio: "Kennt das Kammland wie ihre Westentasche. Läuft voraus, wo andere zögern."),
             new BaseMemberState("scout-2", "Tovin", ExpeditionMemberRole.Scout, ExpeditionMemberStatus.Available, stars: 0,
-                bio: "Jung und ungeduldig — aber niemand liest Spuren so schnell wie er.",
-                skills: new[] { new MemberSkill("Wahrnehmung", 4), new MemberSkill("Ausdauer", 4), new MemberSkill("Tarnung", 3), new MemberSkill("Verhandlung", 2) },
-                traits: new[] { "Flink", "Übermütig" },
-                gear: new[] { new MemberGear("Waffe", "Wurfmesser"), new MemberGear("Werkzeug", "Kompass") }),
+                bio: "Jung und ungeduldig — aber niemand liest Spuren so schnell wie er."),
             new BaseMemberState("guard-1", "Bram", ExpeditionMemberRole.Guard, ExpeditionMemberStatus.Available, stars: 1,
-                bio: "Steht die erste und die letzte Wache. Schläft, sagt man, mit offenen Augen.",
-                skills: new[] { new MemberSkill("Stärke", 4), new MemberSkill("Ausdauer", 4), new MemberSkill("Wahrnehmung", 3), new MemberSkill("Handwerk", 2) },
-                traits: new[] { "Wachsam", "Sturköpfig" },
-                gear: new[] { new MemberGear("Waffe", "Speer"), new MemberGear("Rüstung", "Lederharnisch") }),
+                bio: "Steht die erste und die letzte Wache. Schläft, sagt man, mit offenen Augen."),
             new BaseMemberState("guard-2", "Ilyra", ExpeditionMemberRole.Guard, ExpeditionMemberStatus.Injured, stars: 1,
-                bio: "Ruhig im Gefecht, unerschütterlich im Rückzug. Zahlt jeden Sieg mit einer Narbe.",
-                skills: new[] { new MemberSkill("Stärke", 4), new MemberSkill("Ausdauer", 3), new MemberSkill("Wahrnehmung", 3), new MemberSkill("Handwerk", 1) },
-                traits: new[] { "Entschlossen", "Narbig" },
-                gear: new[] { new MemberGear("Waffe", "Kurzschwert"), new MemberGear("Rüstung", "Rundschild") }),
+                bio: "Ruhig im Gefecht, unerschütterlich im Rückzug. Zahlt jeden Sieg mit einer Narbe."),
             new BaseMemberState("carrier-1", "Nessa", ExpeditionMemberRole.Carrier, ExpeditionMemberStatus.Available, stars: 0,
-                bio: "Trägt die doppelte Last ohne Klage — solange die Rationen stimmen.",
-                skills: new[] { new MemberSkill("Stärke", 5), new MemberSkill("Ausdauer", 5), new MemberSkill("Handwerk", 2), new MemberSkill("Wahrnehmung", 1) },
-                traits: new[] { "Bärenkraft", "Langsam" },
-                gear: new[] { new MemberGear("Ausrüstung", "Großer Rucksack") }),
+                bio: "Trägt die doppelte Last ohne Klage — solange die Rationen stimmen."),
             new BaseMemberState("carrier-2", "Oren", ExpeditionMemberRole.Carrier, ExpeditionMemberStatus.Exhausted, stars: 0,
-                bio: "Verlässlich bis zum Umfallen — und im Moment nah dran.",
-                skills: new[] { new MemberSkill("Stärke", 4), new MemberSkill("Ausdauer", 4), new MemberSkill("Handwerk", 2), new MemberSkill("Wahrnehmung", 1) },
-                traits: new[] { "Zäh", "Wortkarg" },
-                gear: new[] { new MemberGear("Ausrüstung", "Traggestell") }),
+                bio: "Verlässlich bis zum Umfallen — und im Moment nah dran."),
             new BaseMemberState("medic-1", "Sela", ExpeditionMemberRole.Medic, ExpeditionMemberStatus.Available, stars: 2,
-                bio: "Ruhige Hände, nüchterner Blick. Hat mehr Wunden genäht, als sie zählen mag.",
-                skills: new[] { new MemberSkill("Medizin", 5), new MemberSkill("Wissen", 4), new MemberSkill("Wahrnehmung", 3), new MemberSkill("Ausdauer", 2) },
-                traits: new[] { "Gelehrt", "Fürsorglich" },
-                gear: new[] { new MemberGear("Werkzeug", "Arzttasche"), new MemberGear("Ausrüstung", "Kräuterbeutel") }),
+                bio: "Ruhige Hände, nüchterner Blick. Hat mehr Wunden genäht, als sie zählen mag."),
             new BaseMemberState("scholar-1", "Rook", ExpeditionMemberRole.Scholar, ExpeditionMemberStatus.Available, stars: 1,
-                bio: "Liest jede Ruine wie ein offenes Buch — und vergisst darüber das Abendessen.",
-                skills: new[] { new MemberSkill("Wissen", 5), new MemberSkill("Verhandlung", 3), new MemberSkill("Wahrnehmung", 3), new MemberSkill("Ausdauer", 2) },
-                traits: new[] { "Belesen", "Zerstreut" },
-                gear: new[] { new MemberGear("Werkzeug", "Feldbuch"), new MemberGear("Werkzeug", "Lupe") })
+                bio: "Liest jede Ruine wie ein offenes Buch — und vergisst darüber das Abendessen.")
         };
     }
 }

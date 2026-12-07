@@ -78,10 +78,14 @@ public static class LocationStateIds
     public static class Interaction
     {
         public const string Untouched = "untouched";
+        public const string Unapproached = "unapproached";
         public const string Observed = "observed";
         public const string Inspected = "inspected";
         public const string Investigated = "investigated";
         public const string Exhausted = "exhausted";
+
+        /// <summary>Nobody has dealt with the place yet: untouched, or a contact site not yet approached.</summary>
+        public static bool IsInitial(string? stateId) => stateId == Untouched || stateId == Unapproached;
     }
 
     public static class Operational
@@ -213,6 +217,10 @@ public enum LocationEffectKind
     AddLead,
     /// <summary>Raises the open question named by the reference id.</summary>
     RaiseQuestion,
+    /// <summary>Changes nothing; the text tells what happens, such as a refusal (core concept 3.4).</summary>
+    Narrate,
+    /// <summary>The expedition gains supplies, such as a found cache; the amount says how many.</summary>
+    GainSupplies,
     EstablishRelatedFactionContact,
     RaiseWorldTrigger,
     ScheduleConsequence

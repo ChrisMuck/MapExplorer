@@ -66,6 +66,12 @@ public sealed class FactionState
     /// <summary>A broken promise or an attack made this faction hostile for good (core concept 5.3).</summary>
     public bool PermanentlyHostile { get; private set; }
 
+    /// <summary>
+    /// The expedition has met this people: talked to them, been welcomed or attacked. A people known only
+    /// by rumour is not met yet and does not appear among the peoples the base knows.
+    /// </summary>
+    public bool HasBeenMet => ContactStatus is FactionContactStatus.Contacted or FactionContactStatus.Open or FactionContactStatus.Hostile;
+
     public void MarkPermanentlyHostile() => PermanentlyHostile = true;
 
     public void SetContactStatus(FactionContactStatus status)

@@ -11,7 +11,7 @@
       "variantId": "first-contact",
       "anchor": { "kind": "Point", "hexes": [[8, 15]] },
       "modifierIds": ["modifier-invitation", "modifier-guarded"],
-      "contentProfileId": "content-first-contact",
+      "contentProfileId": "content-halven",
       "initialState": { "interaction": "unapproached", "operational": "available", "presence": "present" }
     },
     {
@@ -26,18 +26,6 @@
       "initialState": { "interaction": "untouched", "operational": "blocked", "presence": "watched" }
     },
     {
-      "id": "marked-grave",
-      "nameTextId": "location.instance.marked-grave.name",
-      "locationKind": "MarkedGrave",
-      "archetypeId": "investigation-site",
-      "variantId": "marked-grave",
-      "anchor": { "kind": "Point", "hexes": [[12, 18]] },
-      "modifierIds": ["modifier-sacred", "modifier-faction-owned"],
-      "factionIds": ["border-wardens"],
-      "contentProfileId": "content-marked-grave",
-      "initialState": { "interaction": "untouched", "operational": "sealed", "presence": "empty" }
-    },
-    {
       "id": "abandoned-camp",
       "nameTextId": "location.instance.abandoned-camp.name",
       "locationKind": "AbandonedCamp",
@@ -45,7 +33,7 @@
       "variantId": "abandoned-camp",
       "anchor": { "kind": "Point", "hexes": [[14, 17]] },
       "modifierIds": ["modifier-searchable", "modifier-campable"],
-      "contentProfileId": "content-abandoned-camp",
+      "contentProfileId": "content-grey-water-camp",
       "initialState": { "interaction": "untouched", "operational": "none", "presence": "abandoned" }
     },
     {
@@ -57,8 +45,43 @@
       "anchor": { "kind": "Point", "hexes": [[12, 16]] },
       "modifierIds": ["modifier-faction-owned", "modifier-watched"],
       "factionIds": ["border-wardens"],
-      "contentProfileId": "content-border-warning",
+      "contentProfileId": "content-stake-row",
       "initialState": { "interaction": "untouched", "operational": "standing", "presence": "watched" }
+    },
+    {
+      "id": "drowned-cave",
+      "nameTextId": "location.instance.drowned-cave.name",
+      "locationKind": "Ruin",
+      "archetypeId": "containment-site",
+      "variantId": "sealed-cave",
+      "anchor": { "kind": "Point", "hexes": [[7, 17]] },
+      "modifierIds": ["modifier-sacred"],
+      "factionIds": ["coastal-people"],
+      "contentProfileId": "content-drowned-cave",
+      "initialState": { "interaction": "untouched", "operational": "sealed", "presence": "guarded" }
+    },
+    {
+      "id": "stone-bridge-post",
+      "nameTextId": "location.instance.stone-bridge-post.name",
+      "locationKind": "Watchtower",
+      "archetypeId": "territorial-marker",
+      "variantId": "border-stones",
+      "anchor": { "kind": "Point", "hexes": [[17, 13]] },
+      "modifierIds": ["modifier-guarded", "modifier-faction-owned"],
+      "factionIds": ["border-wardens"],
+      "contentProfileId": "content-stone-bridge-post",
+      "initialState": { "interaction": "untouched", "operational": "standing", "presence": "guarded" }
+    },
+    {
+      "id": "brenn-descent",
+      "nameTextId": "location.instance.brenn-descent.name",
+      "locationKind": "Ruin",
+      "archetypeId": "investigation-site",
+      "variantId": "old-ruin",
+      "anchor": { "kind": "Point", "hexes": [[17, 15]] },
+      "modifierIds": [],
+      "contentProfileId": "content-brenn-descent",
+      "initialState": { "interaction": "untouched", "operational": "crumbling", "presence": "abandoned" }
     },
     {
       "id": "sealed-gate",
@@ -77,22 +100,10 @@
       "locationKind": "Ruin",
       "archetypeId": "investigation-site",
       "variantId": "collapsed-shelter",
-      "anchor": {
-        "kind": "Point",
-        "hexes": [
-          [
-            10,
-            17
-          ]
-        ]
-      },
+      "anchor": { "kind": "Point", "hexes": [[10, 17]] },
       "modifierIds": [],
       "contentProfileId": "content-collapsed-shelter",
-      "initialState": {
-        "interaction": "untouched",
-        "operational": "holds-item",
-        "presence": "abandoned"
-      }
+      "initialState": { "interaction": "untouched", "operational": "holds-item", "presence": "abandoned" }
     },
     {
       "id": "tutorial-disturbed-earth",
@@ -100,22 +111,10 @@
       "locationKind": "Ruin",
       "archetypeId": "investigation-site",
       "variantId": "disturbed-earth",
-      "anchor": {
-        "kind": "Point",
-        "hexes": [
-          [
-            20,
-            14
-          ]
-        ]
-      },
+      "anchor": { "kind": "Point", "hexes": [[20, 14]] },
       "modifierIds": [],
       "contentProfileId": "content-disturbed-earth",
-      "initialState": {
-        "interaction": "untouched",
-        "operational": "holds-item",
-        "presence": "abandoned"
-      }
+      "initialState": { "interaction": "untouched", "operational": "holds-item", "presence": "abandoned" }
     },
     {
       "id": "tutorial-rock-niche",
@@ -123,22 +122,10 @@
       "locationKind": "Ruin",
       "archetypeId": "investigation-site",
       "variantId": "rock-niche",
-      "anchor": {
-        "kind": "Point",
-        "hexes": [
-          [
-            22,
-            12
-          ]
-        ]
-      },
+      "anchor": { "kind": "Point", "hexes": [[22, 12]] },
       "modifierIds": [],
       "contentProfileId": "content-rock-niche",
-      "initialState": {
-        "interaction": "untouched",
-        "operational": "holds-item",
-        "presence": "abandoned"
-      }
+      "initialState": { "interaction": "untouched", "operational": "holds-item", "presence": "abandoned" }
     }
   ]
 }

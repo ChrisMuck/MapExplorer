@@ -62,7 +62,7 @@ internal sealed class FindingLifecycleTests
         var expected = new[]
         {
             ("broken-ravine", "frag-open-broken-bridge"),
-            ("marked-grave", "frag-open-marked-grave"),
+            ("tutorial-collapsed-shelter", "frag-open-collapsed-shelter"),
             ("sealed-gate", "frag-open-sealed-gate")
         };
 

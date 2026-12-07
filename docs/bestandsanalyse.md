@@ -167,6 +167,36 @@ Mädchen im Moor) und 7d (Platzierung als Gruppe im Generator) geteilt.
   der Generator besetzt sie mit ausgewürfelten Völkern, Texte nutzen Platzhalter. Auf der ersten Insel
   sind die Rollen fest besetzt.
 
+**Stand Schritt 7b (Branch `rebuild/halven-kette`):** Owner-Entscheidungen vom 7. Dezember 2026: erste
+Reise A–F, bestehende Tutorial-Orte umbauen, an Geheimnis-Orten nur Geheimnis-Optionen, Gespräche als
+Ortsoptionen.
+
+- Ein Geheimnis-Dokument enthält jetzt auch Orte (`places`: Ort, Einstieg ja/nein, Optionen, Szenen),
+  Rollen (`roles`: Rolle → Volk) und Wissen (`knowledge`). Beim Laden wird jede Option zu einer
+  Ortsaktion mit eigener Ergebnistabelle (eine feste Folge, kein Würfel), jedes Wissen zu einer
+  Beweisdefinition und jede Szene zu einem Baustein nur für diesen Ort (`appliesTo.locationIds`).
+  Optionen nennen Völker nur über `factionRole`.
+- Der Validator prüft zusätzlich: jeder Ort ist ein vorhandener Ort und gehört zu höchstens einem
+  Geheimnis; jeder Ort außer einem Einstieg wird von einer Spur erreicht, die eine Wirkung gibt; jedes
+  Wissen wird irgendwo gelernt und irgendwo gebraucht (Voraussetzung, Szene oder Antwort auf eine Frage).
+- Die Regeln „jeder Ort gibt mindestens zwei Spuren“ und „jedes Wissen an mindestens zwei Stellen“ prüft
+  der Validator noch nicht; die erste Reise allein erfüllt sie nicht überall. Kommt mit Schritt 8.
+- Neue Wirkungen `Narrate` (nur Text) und `GainSupplies`. Merker-Wirkungen erscheinen nicht im
+  Ergebnistext.
+- `Mysteries/halven.json`: Orte A–F mit den Optionen der ersten Reise, W1–W10, 16 Merker, 5 Spuren,
+  3 offene Fragen. Rollen: Küste → Küstenvolk, Wächter → Grenzwächter.
+- Insel: `coastal-landing` ist Halven, `abandoned-camp` das Lager am Grauen Wasser, `border-warning`
+  die Pfahlreihe; neu sind `drowned-cave` (Höhle der Ertrunkenen), `stone-bridge-post` (Wachposten an
+  der Steinbrücke) und `brenn-descent` (Brenns Abstieg). Das markierte Grab ist weg. Die zerstörte
+  Brücke bleibt ein allgemeines Hindernis am alten Weg. Jeder Geheimnis-Ort hat ein eigenes
+  Inhaltsprofil mit Namen und Text; Bild und Zustände leihen sich die neuen Orte vorerst von
+  vorhandenen Varianten (`sealed-cave`, `border-stones`, `old-ruin`).
+- Die leeren Kartenmarker aus dem alten Prototyp (fünf Siedlungen wie „Coastal Outpost“, ein Wachturm,
+  eine Mine) sind entfernt; außer der Basis hat jeder Ort der Insel Inhalt. Sprechende Rollen in den
+  Halven-Szenen heißen wie das Mitglied der eigenen Gruppe (`{noticer}`), nicht wie im Text-Prototyp.
+- Zweite Besuche (Seil, Wenna), die Entscheidung über die Scheibe und das Tor folgen mit Schritt 8,
+  ebenso die Fragen, die erst dort beantwortet werden („Wen bewachen sie?“, „Ist das Brenn?“).
+
 ### 3.5 Fraktionen und Ruf: passt im Kern, Ruf-Stufen neu
 
 **Was passt:** Vertrauen, Zorn und Furcht, Kontaktstatus, Gedächtnis, Reaktionsregeln,
@@ -274,8 +304,12 @@ geprüft. Die Welt hält Gefahren (`WorldState.Hazards`), das Wissen die bemerkt
 - **Verletzte** können erst nach Pflege wieder mit; die Pflege kostet Basistage.
 - **Wissenspunkte** knapper halten (Balancing).
 
-**Zu entscheiden:** Heute gibt es neben benannten Mitgliedern auch unbenannte Unterstützungseinheiten
-(`BaseUnitState`, Träger und Soldaten). Im Prototyp waren alle benannt.
+**Entschieden (7. Dezember 2026):** Träger und Wachen sind benannte Mitglieder und belegen einen Platz.
+Die unbenannten Einheiten (`BaseUnitState`, `BaseUnitStockState`) sind entfernt, ebenso Fähigkeiten,
+Eigenschaften und Ausrüstung der Mitglieder, die keine Regel nutzte. `ExpeditionReadiness` rechnet
+1 Vorrat je Person, 4 je Träger und 1 Vorrat pro Reisetag; Medizin (3 je Expedition, mehr für
+Wissenspunkte über `BuyMedicineWithKnowledgeCommand`) zählt nicht zur Tragkraft. Der Kauf von
+Vorräten mit Wissenspunkten entfällt. Der Ausbau „Zweites Mannschaftszelt“ gibt einen sechsten Platz.
 
 ### 3.8 Kundschafter-Missionen: passt, anpassen
 
@@ -463,7 +497,7 @@ blockiert die ersten Schritte nicht.
 | Ruf als eigener Wert oder aus Vertrauen und Zorn berechnet? | **berechnet**: Effekte ändern weiter Vertrauen, Zorn, Furcht; die Ruf-Stufe ergibt sich daraus. So bleiben Daten und Reaktionsregeln gültig. |
 | Zufall im Spiel? | **nie für das Vorankommen der Expedition** (6. Dezember 2026): Eine Expedition scheitert nie durch Pech, nur durch Entscheidungen. Auch Reisen folgen Regeln; Gefahren sind erkennbarer Teil der Welt. Einzige Ausnahme: Trifft ein vorausgeschickter Kundschafter auf eine Gefahr, entscheiden Erfahrung, Verhalten und etwas Glück. Die Welt selbst darf sich mit Zufall aus dem Startwert entwickeln (Wetter, Gebiete, Orte), aber nie ohne Vorwarnung. |
 | Kundschafter-Missionen im Vertical Slice? | **behalten** (geändert am 6. Dezember 2026): Wer ausgesandt ist, fehlt in der Gruppe; dafür bringt er Wissen über die Welt mit (Abschnitt 3.8) |
-| Träger und Soldaten benannt oder als Einheiten? | **offen**: benannt passt zu „Rollen bemerken“, Einheiten sind einfacher zu verwalten |
+| Träger und Soldaten benannt oder als Einheiten? | **benannt** (7. Dezember 2026): Sie belegen einen Platz; Spezialisten statt Träger heißt weniger Tage unterwegs |
 | Reisen per Ziel oder per Feld? | **per Feld** (geändert am 6. Dezember 2026): Die Expedition zieht wie bisher von Feld zu Feld; keine automatische Wegsuche |
 | Wie Geheimnisse geschrieben werden | **JSON mit Validator**; ein Werkzeug später |
 

@@ -468,7 +468,8 @@ public sealed class ResolveLocationActionCommand
             }
 
             expeditionMoved |= ApplyEffect(game, location, effect, actionTags, causedByTraceId, findingAcquisitionService);
-            texts.Add(effect.Text);
+            // A flag is what the world remembers, not something the player reads; the words come from the other effects.
+            if (effect.Kind is not (LocationEffectKind.SetFlag or LocationEffectKind.ClearFlag)) texts.Add(effect.Text);
         }
 
         return texts;
@@ -563,6 +564,11 @@ public sealed class ResolveLocationActionCommand
                 if (effect.ReferenceId == null) throw new InvalidOperationException("RollFindingTable effect needs a table reference.");
                 if (findingAcquisitionService == null) throw new InvalidOperationException("RollFindingTable effect requires authored finding content.");
                 findingAcquisitionService.RollTable(game, location, effect.ReferenceId);
+                return false;
+            case LocationEffectKind.GainSupplies:
+                game.Expedition.AddSupplies(Math.Max(0, effect.Amount));
+                return false;
+            case LocationEffectKind.Narrate:
                 return false;
             case LocationEffectKind.SetFlag:
                 if (effect.ReferenceId == null) throw new InvalidOperationException("SetFlag effect needs a flag id.");

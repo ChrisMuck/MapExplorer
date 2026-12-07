@@ -268,7 +268,7 @@ internal sealed class VisualDefinitionTests
 
     private static LocationVisualDescription ResolveGrave(LocationVisualResolver resolver, GameState game, string? operational, string? presence, string? interaction)
     {
-        var grave = game.World.Locations.First(location => location.Id == "marked-grave");
+        var grave = TutorialTestLocations.MarkedGrave();
         return resolver.Resolve(grave, new LocationVisualContext(VisualKnowledge.Confirmed, operational, presence, interaction));
     }
 
@@ -280,7 +280,7 @@ internal sealed class VisualDefinitionTests
         AssertEqual("vis-marked-grave", composition!.Id, "Grave composition id");
         AssertEqual("point", composition.AnchorMode, "A grave sits on a single hex");
 
-        var game = TutorialGameFactory.Create();
+        var game = TutorialTestLocations.GameWithGrave();
         var resolver = new LocationVisualResolver(visuals);
         AssertEqual(10, ShownCount(ResolveGrave(resolver, game, "sealed", "empty", "untouched")), "Sealed grave: mound, entrance, stones, cross and two seal bars");
         AssertEqual(12, ShownCount(ResolveGrave(resolver, game, "open", "empty", "untouched")), "Open grave: dark opening, shovel, dirt and green glow instead of the seal");

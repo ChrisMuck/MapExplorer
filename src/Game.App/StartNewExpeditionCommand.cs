@@ -9,77 +9,31 @@ namespace Game.App
 
 public sealed class StartNewExpeditionCommand
 {
-    // Base resource budgets available for a departure loadout. Balancing placeholders.
-    public const int RationBudget = 40;
-    public const int MedicineBudget = 4;
-
     private readonly KnowledgeService knowledgeService = new KnowledgeService();
 
+    /// <summary>Departure with full packs: the group carries as many supplies as it can (core concept 7.1).</summary>
     public StartNewExpeditionResult Execute(GameState game)
     {
         return Execute(game, null);
     }
 
+    /// <summary>Departure with the chosen members and full packs.</summary>
     public StartNewExpeditionResult Execute(GameState game, IReadOnlyList<string>? selectedMemberIds)
     {
-        if (game == null)
-        {
-            throw new ArgumentNullException(nameof(game));
-        }
-
-        if (game.Expedition.Status == ExpeditionStatus.Active)
-        {
-            return StartNewExpeditionResult.Rejected("Current expedition is still active.");
-        }
-
-        if (!game.Base.CanStartNextExpedition(game.World.WorldDay))
-        {
-            var waitDays = Math.Max(0, game.Base.NextExpeditionAvailableWorldDay - game.World.WorldDay);
-            return StartNewExpeditionResult.Rejected($"Next expedition is not ready. Wait {waitDays} day(s).");
-        }
-
-        var nextNumber = game.Expedition.ExpeditionNumber + 1;
-        if (!TryBuildMembers(game, selectedMemberIds, nextNumber, out var members, out var memberError))
-        {
-            return StartNewExpeditionResult.Rejected(memberError!);
-        }
-
-        var supplyBonus = game.Base.ConsumePendingSupplyBonus();
-        var expedition = new ExpeditionState(
-            nextNumber,
-            game.Base.Location,
-            members,
-            expeditionDay: 1,
-            movementPoints: 4,
-            maxMovementPoints: 4,
-            supplies: 20 + supplyBonus,
-            medicine: 3,
-            morale: 70,
-            capacity: 20);
-
-        game.SetExpedition(expedition);
-        knowledgeService.RevealFromExpedition(game.World.Map, game.Knowledge, game.Base.Location);
-
-        var archiveEntry = supplyBonus > 0
-            ? $"Expedition {nextNumber} prepared at the base on world day {game.World.WorldDay}. Supply preparation bonus: +{supplyBonus}."
-            : $"Expedition {nextNumber} prepared at the base on world day {game.World.WorldDay}.";
-        game.Base.AddArchiveEntry(archiveEntry);
-        game.Base.MarkExpeditionDepartureArchivePoint();
-
-        return StartNewExpeditionResult.Started(nextNumber, game.Base.Location, archiveEntry);
+        return Depart(game, selectedMemberIds, supplies: null);
     }
 
     /// <summary>
-    /// Departure with an explicit loadout: chosen roster members, generic units drawn from the base
-    /// stock, and rations/medicine within the base budgets. Readiness is derived in Core; an
-    /// overloaded loadout is rejected before it can leave.
+    /// Departure with the chosen members and the supplies the player packed. Every person carries
+    /// one supply, a carrier four; more than the group can carry is rejected. Medicine is not part
+    /// of the load: every expedition takes the starting medicine plus what the base bought.
     /// </summary>
-    public StartNewExpeditionResult Execute(
-        GameState game,
-        IReadOnlyList<string>? selectedMemberIds,
-        IReadOnlyList<string>? selectedUnitIds,
-        int rations,
-        int medicine)
+    public StartNewExpeditionResult Execute(GameState game, IReadOnlyList<string>? selectedMemberIds, int supplies)
+    {
+        return Depart(game, selectedMemberIds, supplies);
+    }
+
+    private StartNewExpeditionResult Depart(GameState game, IReadOnlyList<string>? selectedMemberIds, int? supplies)
     {
         if (game == null)
         {
@@ -109,58 +63,36 @@ public sealed class StartNewExpeditionCommand
             return StartNewExpeditionResult.Rejected("Select at least one expedition member.");
         }
 
-        var supplyBonus = game.Base.PendingSupplyBonus;
-        var clampedRations = Clamp(rations, 0, RationBudget + supplyBonus);
-        var clampedMedicine = Clamp(medicine, 0, MedicineBudget);
-
-        var selectedUnits = new List<BaseUnitState>();
-        if (selectedUnitIds != null)
+        var capacity = ExpeditionReadiness.CarryCapacityFor(memberList.Select(member => member.Role));
+        var packed = supplies ?? capacity;
+        if (packed < 0)
         {
-            foreach (var unitId in selectedUnitIds)
-            {
-                var unit = game.Base.UnitStock.FindUnit(unitId);
-                if (unit == null)
-                {
-                    return StartNewExpeditionResult.Rejected($"Unknown unit '{unitId}'.");
-                }
-
-                if (selectedUnits.Any(u => u.Id == unit.Id))
-                {
-                    return StartNewExpeditionResult.Rejected($"Unit '{unitId}' selected twice.");
-                }
-
-                selectedUnits.Add(unit);
-            }
+            return StartNewExpeditionResult.Rejected("Supplies must not be negative.");
         }
 
-        var readiness = ExpeditionReadiness.Compute(memberList.Count, selectedUnits, clampedRations, clampedMedicine);
-        if (readiness.Overload)
+        if (packed > capacity)
         {
-            return StartNewExpeditionResult.Rejected(
-                $"Loadout is overloaded ({readiness.Load}/{readiness.CarryCapacity}). Reduce rations/medicine or add porters.");
+            return StartNewExpeditionResult.Rejected($"Die Gruppe kann nur {capacity} Vorräte tragen.");
         }
 
-        // Committing the loadout consumes the base supply bonus.
-        game.Base.ConsumePendingSupplyBonus();
-
+        var medicine = ExpeditionReadiness.StartingMedicine + game.Base.ConsumePendingExtraMedicine();
         var expedition = new ExpeditionState(
             nextNumber,
             game.Base.Location,
             memberList,
             expeditionDay: 1,
-            movementPoints: readiness.SlowMarch ? 3 : 4,
-            maxMovementPoints: readiness.SlowMarch ? 3 : 4,
-            supplies: clampedRations,
-            medicine: clampedMedicine,
+            movementPoints: ExpeditionState.MovementPointsPerDay,
+            maxMovementPoints: ExpeditionState.MovementPointsPerDay,
+            supplies: packed,
+            medicine: medicine,
             morale: 70,
-            capacity: readiness.CarryCapacity);
+            capacity: capacity);
 
         game.SetExpedition(expedition);
         knowledgeService.RevealFromExpedition(game.World.Map, game.Knowledge, game.Base.Location);
 
         var archiveEntry =
-            $"Expedition {nextNumber} departed with {memberList.Count} member(s), {selectedUnits.Count(u => u.Kind == BaseUnitKind.Porter)} porter(s), " +
-            $"{selectedUnits.Count(u => u.Kind == BaseUnitKind.Soldier)} soldier(s), {clampedRations} rations and {clampedMedicine} medicine on world day {game.World.WorldDay}.";
+            $"Expedition {nextNumber} departed with {memberList.Count} member(s), {packed} supplies and {medicine} medicine on world day {game.World.WorldDay}.";
         game.Base.AddArchiveEntry(archiveEntry);
         game.Base.MarkExpeditionDepartureArchivePoint();
 
@@ -177,6 +109,14 @@ public sealed class StartNewExpeditionCommand
         error = null;
         if (selectedMemberIds != null && selectedMemberIds.Count > 0)
         {
+            // More people wait at the base than there are places (core concept 7.1).
+            if (selectedMemberIds.Count > game.Base.ExpeditionSlots)
+            {
+                members = Array.Empty<ExpeditionMemberState>();
+                error = $"Die Expedition hat nur {game.Base.ExpeditionSlots} Plätze.";
+                return false;
+            }
+
             var built = new List<ExpeditionMemberState>();
             foreach (var id in selectedMemberIds)
             {
@@ -204,16 +144,6 @@ public sealed class StartNewExpeditionCommand
 
         members = CreateNextMembers(game.Expedition, game.Base.LastExpeditionOutcome, nextNumber);
         return true;
-    }
-
-    private static int Clamp(int value, int min, int max)
-    {
-        if (value < min)
-        {
-            return min;
-        }
-
-        return value > max ? max : value;
     }
 
     private static IEnumerable<ExpeditionMemberState> CreateNextMembers(ExpeditionState previous, ExpeditionStatus? outcome, int expeditionNumber)

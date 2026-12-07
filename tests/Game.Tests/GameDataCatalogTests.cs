@@ -25,9 +25,9 @@ internal sealed class GameDataCatalogTests
             ?? throw new InvalidOperationException("Game-data catalog was not loaded.");
 
         AssertTrue(catalog.UsesManifest, "Authored game data uses an explicit manifest");
-        AssertEqual(42, catalog.Documents.Count, "Manifest declares simulation, scene, visual, localization, hazard, find-item, tutorial-instance and tutorial-campaign documents");
+        AssertEqual(43, catalog.Documents.Count, "Manifest declares simulation, scene, visual, localization, hazard, find-item, mystery, tutorial-instance and tutorial-campaign documents");
         AssertEqual(3, catalog.Hazards.All.Count, "Weather and dangerous paths load from the shared catalog");
-        AssertEqual(9, catalog.Locations.Instances.Count, "Tutorial interaction locations load from the shared catalog");
+        AssertEqual(11, catalog.Locations.Instances.Count, "Tutorial interaction locations load from the shared catalog");
         AssertEqual("tutorial-coastal-survey", catalog.Tutorial.Id, "Tutorial campaign composition loads from the shared catalog");
         AssertTrue(catalog.Documents.Any(document => document.DocumentType == "scout-mission-types"), "Scouting mission types are in the shared catalog");
         AssertTrue(catalog.Documents.Any(document => document.DocumentType == "scout-report-templates"), "Scouting reports are in the shared catalog");
@@ -39,7 +39,7 @@ internal sealed class GameDataCatalogTests
         AssertEqual(8, catalog.FindItems.All.Count, "Find items load from the catalog");
         AssertEqual(5, catalog.WorldGeneration.Sizes.Count, "World-size presets load through the same catalog");
         AssertEqual(12, catalog.WorldGeneration.Options.Count, "World option presets load through the same catalog");
-        AssertEqual(199, catalog.Scenes.Fragments.Count, "Location, contact, scout-return, event, base-return and memorial fragments load from JSON");
+        AssertEqual(229, catalog.Scenes.Fragments.Count, "Location, contact, scout-return, event, base-return and memorial fragments load from JSON, with the 30 place texts of the Halven chain");
         AssertEqual(11, catalog.Scenes.Policies.Count, "Locations, contacts, scout returns, events and base returns have scene policies");
         AssertEqual(4, catalog.Scenes.ContactProfiles.Count, "Generic contact styles have authored presentation profiles and a fallback");
         AssertEqual("de", catalog.Scenes.Texts.DefaultLocale, "German is the current default scene locale");
@@ -67,8 +67,8 @@ internal sealed class GameDataCatalogTests
         var app = new GameApplication(catalog);
         var game = app.CreateTutorialGame();
 
-        AssertEqual(9, game.World.Locations.Count(location => !string.IsNullOrWhiteSpace(location.ArchetypeId)),
-            "Tutorial uses the nine manifest-authored interaction locations, three of them find sites");
+        AssertEqual(11, game.World.Locations.Count(location => !string.IsNullOrWhiteSpace(location.ArchetypeId)),
+            "Tutorial uses the eleven manifest-authored interaction locations, three of them find sites");
 
         var crossing = game.World.Locations.Single(location => location.Id == "broken-ravine");
         AssertEqual("route-obstacle", crossing.ArchetypeId, "Tutorial crossing keeps its catalog archetype");
@@ -142,7 +142,7 @@ internal sealed class GameDataCatalogTests
             var catalog = GameDataCatalog.LoadFromDirectory(root)
                 ?? throw new InvalidOperationException("Legacy game-data catalog was not loaded.");
             AssertFalse(catalog.UsesManifest, "Catalog reports legacy directory discovery");
-            AssertEqual(42, catalog.Documents.Count, "Legacy discovery still finds simulation, scene, visual, tutorial-instance and tutorial-campaign documents");
+            AssertEqual(43, catalog.Documents.Count, "Legacy discovery still finds simulation, scene, visual, mystery, tutorial-instance and tutorial-campaign documents");
         }
         finally
         {

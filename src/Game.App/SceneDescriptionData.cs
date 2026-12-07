@@ -37,14 +37,21 @@ public static class SceneDescriptionValues
 
 public sealed class SceneFragmentScopeDefinition
 {
-    public SceneFragmentScopeDefinition(IEnumerable<string>? archetypeIds, IEnumerable<string>? variantIds)
+    public SceneFragmentScopeDefinition(IEnumerable<string>? archetypeIds, IEnumerable<string>? variantIds, IEnumerable<string>? locationIds = null)
     {
         ArchetypeIds = Normalize(archetypeIds);
         VariantIds = Normalize(variantIds);
+        LocationIds = Normalize(locationIds);
     }
 
     public IReadOnlyList<string> ArchetypeIds { get; }
     public IReadOnlyList<string> VariantIds { get; }
+
+    /// <summary>
+    /// Text for one particular place, such as a place of a mystery. In its group it replaces the
+    /// general texts of the place's kind.
+    /// </summary>
+    public IReadOnlyList<string> LocationIds { get; }
 
     internal static IReadOnlyList<string> Normalize(IEnumerable<string?>? values) =>
         (values ?? Enumerable.Empty<string>())
@@ -483,7 +490,7 @@ public static class SceneDescriptionDataLoader
             var source = item["source"] as JObject ?? throw new LocationDataException($"Fragment '{Text(item, "id")}' has no effective source.");
             target.Add(new SceneFragmentDefinition(
                 Text(item, "id"), Text(item, "group"), Text(item, "subjectKind"),
-                new SceneFragmentScopeDefinition(Strings(scope, "archetypeIds"), Strings(scope, "variantIds")),
+                new SceneFragmentScopeDefinition(Strings(scope, "archetypeIds"), Strings(scope, "variantIds"), Strings(scope, "locationIds")),
                 new SceneFragmentConditionDefinition(item["when"] as JObject ?? new JObject()),
                 new SceneFragmentSourceDefinition(Text(source, "kind"), (int?)source["maxKnownStateAgeDays"], (bool?)source["toleratesDoubt"] ?? false),
                 Int(item, "priority"), Text(item, "repetition"), Strings(item, "supersedesFragmentIds"),
@@ -587,6 +594,8 @@ public static class SceneDescriptionContentValidator
                 if (!locations.Definitions.Archetypes.ContainsKey(archetypeId)) throw new LocationDataException($"Scene fragment '{fragment.Id}' references unknown archetype '{archetypeId}'.");
             foreach (var variantId in fragment.AppliesTo.VariantIds)
                 if (!locations.Definitions.Variants.ContainsKey(variantId)) throw new LocationDataException($"Scene fragment '{fragment.Id}' references unknown variant '{variantId}'.");
+            foreach (var locationId in fragment.AppliesTo.LocationIds)
+                if (!locations.Instances.Any(location => location.Id == locationId)) throw new LocationDataException($"Scene fragment '{fragment.Id}' references unknown location '{locationId}'.");
             foreach (var modifierId in fragment.When.ObservableModifierIdsAny)
                 if (!locations.Definitions.Modifiers.ContainsKey(modifierId)) throw new LocationDataException($"Scene fragment '{fragment.Id}' references unknown modifier '{modifierId}'.");
             ValidateStateValues(fragment, authoring);
@@ -634,7 +643,7 @@ public static class SceneDescriptionContentValidator
             {
                 foreach (var stateId in channel.Value.Values)
                 {
-                    var covered = catalog.Fragments.Values.Any(fragment => fragment.SubjectKind == "location"
+                    var covered = catalog.Fragments.Values.Any(fragment => fragment.SubjectKind == "location" && fragment.AppliesTo.LocationIds.Count == 0
                         && (fragment.AppliesTo.ArchetypeIds.Count == 0 || fragment.AppliesTo.ArchetypeIds.Contains(scenario.ArchetypeId, StringComparer.Ordinal))
                         && (fragment.AppliesTo.VariantIds.Count == 0 || fragment.AppliesTo.VariantIds.Contains(scenario.VariantId, StringComparer.Ordinal))
                         && ConditionsForChannel(fragment.When, channel.Key).Contains(stateId, StringComparer.Ordinal));

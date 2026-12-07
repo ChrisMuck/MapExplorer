@@ -181,16 +181,16 @@ public sealed class SimulationSession
         return result;
     }
 
-    public StartNewExpeditionResult StartNewExpedition(IReadOnlyList<string>? memberIds, IReadOnlyList<string>? unitIds, int rations, int medicine)
+    public StartNewExpeditionResult StartNewExpedition(IReadOnlyList<string>? memberIds, int supplies)
     {
-        var result = Application.StartNewExpedition(Game, memberIds, unitIds, rations, medicine);
-        Record("start-new-expedition", result.Success, result.Error ?? $"rations={rations}; medicine={medicine}");
+        var result = Application.StartNewExpedition(Game, memberIds, supplies);
+        Record("start-new-expedition", result.Success, result.Error ?? $"supplies={supplies}");
         return result;
     }
 
-    public ExpeditionReadiness ComputeReadiness(int memberCount, IReadOnlyList<string>? unitIds, int rations, int medicine)
+    public ExpeditionReadiness ComputeReadiness(IReadOnlyList<string>? memberIds, int supplies)
     {
-        return Application.ComputeReadiness(Game, memberCount, unitIds, rations, medicine);
+        return Application.ComputeReadiness(Game, memberIds, supplies);
     }
 
     public StartBaseActionResult StartBaseAction(BaseActionKind kind, string? memberId = null)
@@ -214,10 +214,10 @@ public sealed class SimulationSession
         return result;
     }
 
-    public PrepareSuppliesWithKnowledgeResult PrepareSuppliesWithKnowledge()
+    public BuyMedicineWithKnowledgeResult BuyMedicineWithKnowledge()
     {
-        var result = Application.PrepareSuppliesWithKnowledge(Game);
-        Record("prepare-supplies-with-knowledge", result.Success, result.Error ?? "Preparation applied.");
+        var result = Application.BuyMedicineWithKnowledge(Game);
+        Record("buy-medicine-with-knowledge", result.Success, result.Error ?? "Medicine bought.");
         return result;
     }
 

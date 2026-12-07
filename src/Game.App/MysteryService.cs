@@ -52,7 +52,7 @@ public sealed class MysteryService
         if (found == null) throw new InvalidOperationException($"Lead '{leadId}' is not defined.");
         if (game.Knowledge.FindLead(found.Value.Lead.Id) != null) return Array.Empty<string>();
         var (mystery, lead) = found.Value;
-        var target = FindLocation(game, lead.TargetLocationId);
+        var target = FindLocation(game, Definitions.TargetLocationOf(lead.Id));
         if (target == null) return Array.Empty<string>();
 
         var center = AreaCenter(game, lead, target);
@@ -96,9 +96,7 @@ public sealed class MysteryService
         var position = game.Expedition.Position;
         foreach (var known in game.Knowledge.KnownLeads.Where(lead => !lead.Followed).ToList())
         {
-            var lead = Definitions.FindLead(known.Id)?.Lead;
-            if (lead == null) continue;
-            var target = FindLocation(game, lead.TargetLocationId);
+            var target = FindLocation(game, Definitions.TargetLocationOf(known.Id));
             if (target == null || !target.Anchor.Coords.Any(coord => coord.DistanceTo(position) <= 1)) continue;
 
             var day = game.World.WorldDay;
@@ -158,8 +156,8 @@ public sealed class MysteryService
         return candidates[SeededChance.Pick(game.World.Random.Seed, candidates.Count, "lead-area", lead.Id)];
     }
 
-    private static SpecialLocationState? FindLocation(GameState game, string locationId) =>
-        game.World.Locations.FirstOrDefault(location => string.Equals(location.Id, locationId, StringComparison.Ordinal));
+    private static SpecialLocationState? FindLocation(GameState game, string? locationId) =>
+        locationId == null ? null : game.World.Locations.FirstOrDefault(location => string.Equals(location.Id, locationId, StringComparison.Ordinal));
 
     private string Text(string textId, params (string Key, string Value)[] values)
     {
