@@ -140,6 +140,8 @@ public sealed class GameApplication
         advanceLocationProjectCommand = new AdvanceLocationProjectCommand(locationInteractionDefinitions, findingAcquisitionService);
         var worldPhaseService = new WorldPhaseService(crossSystemData, dataCatalog?.Authoring);
         hazardService = dataCatalog == null || dataCatalog.Hazards.All.Count == 0 ? null : new HazardService(dataCatalog.Hazards);
+        var scoutResolution = new ScoutMissionResolutionService(crossSystemData?.Evidence, crossSystemData?.FactionSignatures, crossSystemData?.ScoutContent,
+            dataCatalog?.Hazards, dataCatalog?.HazardTexts);
         moveExpeditionCommand = new MoveExpeditionCommand(
             movementCostService,
             new KnowledgeService(),
@@ -148,11 +150,11 @@ public sealed class GameApplication
             hazardService,
             dataCatalog?.HazardTexts);
         endDayCommand = new EndDayCommand(
-            scoutMissionResolutionService: new ScoutMissionResolutionService(crossSystemData?.Evidence, crossSystemData?.FactionSignatures, crossSystemData?.ScoutContent),
+            scoutMissionResolutionService: scoutResolution,
             worldPhaseService: worldPhaseService,
             hazardService: hazardService,
             hazardTexts: dataCatalog?.HazardTexts);
-        advanceBaseTimeCommand = new AdvanceBaseTimeCommand(worldPhaseService, hazardService);
+        advanceBaseTimeCommand = new AdvanceBaseTimeCommand(worldPhaseService, hazardService, scoutResolution);
     }
 
     public GameState CreateTutorialGame()
@@ -211,6 +213,12 @@ public sealed class GameApplication
     public MoveExpeditionResult MoveExpedition(GameState game, HexCoord destination, bool acceptKnownHazards)
     {
         return moveExpeditionCommand.Execute(game, destination, acceptKnownHazards);
+    }
+
+    /// <summary>What the player can tell before sending scouts: experience, behaviour, known dangers on the route.</summary>
+    public IReadOnlyList<string> DescribeScoutRisk(GameState game, IReadOnlyList<string> scoutMemberIds, ScoutDirection direction, int durationDays, ScoutMissionBehavior behavior)
+    {
+        return ScoutRiskDescription.Describe(game, scoutMemberIds, direction, durationDays, behavior, DataCatalog?.Hazards, DataCatalog?.HazardTexts);
     }
 
     /// <summary>Warnings for known hazards on a tile today, for the map and the move preview. Knowledge only.</summary>

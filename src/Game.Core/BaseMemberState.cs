@@ -22,7 +22,7 @@ public sealed class BaseMemberState
         string name,
         ExpeditionMemberRole role,
         ExpeditionMemberStatus status = ExpeditionMemberStatus.Available,
-        int level = 1,
+        int stars = 0,
         string? bio = null,
         IEnumerable<MemberSkill>? skills = null,
         IEnumerable<string>? traits = null,
@@ -32,7 +32,9 @@ public sealed class BaseMemberState
         Name = RequireText(name, nameof(name));
         Role = role;
         Status = status;
-        Level = level < 1 ? 1 : level;
+        MemberExperience.RequireStars(stars);
+        Stars = stars;
+        Experience = MemberExperience.ExperienceFor(stars);
         Bio = bio ?? string.Empty;
         if (skills != null)
         {
@@ -58,7 +60,29 @@ public sealed class BaseMemberState
 
     public ExpeditionMemberStatus Status { get; private set; }
 
-    public int Level { get; }
+    /// <summary>Experience stars 0 to 5 (core concept 6.1).</summary>
+    public int Stars { get; private set; }
+
+    public int Experience { get; private set; }
+
+    /// <summary>Takes over the experience a member brought back from an expedition or a scout mission.</summary>
+    public void SetExperience(int stars, int experience)
+    {
+        MemberExperience.RequireStars(stars);
+        if (experience < 0) throw new ArgumentOutOfRangeException(nameof(experience));
+        Stars = stars;
+        Experience = Math.Max(experience, MemberExperience.ExperienceFor(stars));
+    }
+
+    /// <summary>Adds experience (a scout sent from the base) and returns how many stars it earned.</summary>
+    public int GainExperience(int points)
+    {
+        if (points < 0) throw new ArgumentOutOfRangeException(nameof(points));
+        Experience += points;
+        var before = Stars;
+        Stars = Math.Min(MemberExperience.MaxStars, Math.Max(Stars, MemberExperience.StarsFor(Experience)));
+        return Stars - before;
+    }
 
     public string Bio { get; }
 
@@ -86,7 +110,7 @@ public sealed class BaseMemberState
     /// <summary>Creates a fresh active expedition member from this roster entry.</summary>
     public ExpeditionMemberState ToExpeditionMember()
     {
-        return new ExpeditionMemberState(Id, Name, Role);
+        return new ExpeditionMemberState(Id, Name, Role, starLevel: Stars, experience: Experience);
     }
 
     private static string RequireText(string value, string name)

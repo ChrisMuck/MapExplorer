@@ -31,6 +31,12 @@
       "label": "Ruinen und Orte",
       "description": "Alte Bauwerke, verschlossene Orte und auffaellige Strukturen suchen.",
       "compatibleMissionTypeIds": [ "directional-recon" ]
+    },
+    {
+      "id": "Hazards",
+      "label": "Gefahren",
+      "description": "Aufziehendes Wetter, Geroellhaenge, Suempfe und andere Gefahren auf dem Weg beobachten.",
+      "compatibleMissionTypeIds": [ "directional-recon" ]
     }
   ]
 }

@@ -1012,11 +1012,6 @@ public sealed class UnityHexMapView : MonoBehaviour
             expedition.Capacity,
             expedition.Status,
             expedition.UnsecuredKnowledge);
-        foreach (var mission in expedition.ScoutMissions)
-        {
-            copy.AddScoutMission(mission);
-        }
-
         foreach (var finding in expedition.FieldFindings)
         {
             copy.AddFieldFinding(finding);
@@ -2990,7 +2985,7 @@ public sealed class UnityHexMapView : MonoBehaviour
         }
 
         var count = 0;
-        foreach (var mission in coreGameState.Expedition.ScoutMissions)
+        foreach (var mission in coreGameState.ScoutMissions)
         {
             if (mission.Status == ScoutMissionStatus.Active || mission.Status == ScoutMissionStatus.Overdue)
             {

@@ -78,6 +78,19 @@ public sealed class DevelopmentScenarioInitialState
     public List<DevelopmentScenarioFaction> Factions { get; set; } = new();
     public List<DevelopmentScenarioLocation> Locations { get; set; } = new();
     public List<DevelopmentScenarioWorldTrigger> WorldTriggers { get; set; } = new();
+    /// <summary>Weather or dangerous paths placed in the fixture world (core concept 8).</summary>
+    public List<DevelopmentScenarioHazard> Hazards { get; set; } = new();
+}
+
+public sealed class DevelopmentScenarioHazard
+{
+    public string Id { get; set; } = string.Empty;
+    public string DefinitionId { get; set; } = string.Empty;
+    public int Q { get; set; }
+    public int R { get; set; }
+    public int Radius { get; set; }
+    public int? ActiveFromDay { get; set; }
+    public int? EndsAfterDay { get; set; }
 }
 
 public sealed class DevelopmentScenarioWorldTrigger
@@ -322,7 +335,7 @@ public sealed class DevelopmentScenarioExecutor
                 return false;
             case "has-scout-mission-status":
                 if (Enum.TryParse<ScoutMissionStatus>(assertion.StateId, true, out var missionStatus) &&
-                    session.Game.Expedition.ScoutMissions.Any(item => item.Status == missionStatus)) return true;
+                    session.Game.ScoutMissions.Any(item => item.Status == missionStatus)) return true;
                 error = $"no scout mission has status '{assertion.StateId}'.";
                 return false;
             case "has-member-status":
@@ -427,6 +440,12 @@ public sealed class DevelopmentScenarioExecutor
             new ExpeditionState(1, expeditionCoord, members, supplies: initial.Supplies, medicine: initial.Medicine),
             new BaseState(expeditionCoord),
             factions: factions);
+        foreach (var hazard in initial.Hazards ?? new List<DevelopmentScenarioHazard>())
+        {
+            game.World.AddHazard(new HazardState(hazard.Id, hazard.DefinitionId, new HazardFootprint(
+                Coord(hazard.Q, hazard.R, $"hazard '{hazard.Id}'"), game.World.WorldDay, hazard.Radius, null, 0, hazard.ActiveFromDay, hazard.EndsAfterDay)));
+        }
+
         foreach (var trigger in initial.WorldTriggers)
         {
             var sourceLocation = string.IsNullOrWhiteSpace(trigger.SourceLocationId)

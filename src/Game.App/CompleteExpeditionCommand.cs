@@ -33,7 +33,7 @@ public sealed class CompleteExpeditionCommand
             return CompleteExpeditionResult.Rejected("The expedition must return to base before it can be completed.");
         }
 
-        foreach (var mission in game.Expedition.ScoutMissions)
+        foreach (var mission in game.ScoutMissions.Where(item => !item.SentFromBase))
         {
             if (mission.Status == ScoutMissionStatus.Active || mission.Status == ScoutMissionStatus.Overdue)
             {
@@ -60,6 +60,12 @@ public sealed class CompleteExpeditionCommand
             game.World.WorldDay,
             ArchiveReliability.Hoch));
         game.Base.SecureCurrentExpeditionArchiveEntries();
+
+        // Coming home is experience (core concept 6.1).
+        foreach (var member in game.Expedition.Members.Where(member => member.Status is not (ExpeditionMemberStatus.Missing or ExpeditionMemberStatus.Dead)))
+        {
+            member.GainExperience(MemberExperience.ReturnPoints);
+        }
 
         // Survivors return to the persistent base roster (their injuries/status carry over).
         game.Roster.AbsorbReturningMembers(game.Expedition);

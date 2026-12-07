@@ -9,7 +9,6 @@ namespace Game.Core
 public sealed class ExpeditionState
 {
     private readonly List<ExpeditionMemberState> members;
-    private readonly List<ScoutMissionState> scoutMissions = new();
     private readonly List<FieldFindingState> fieldFindings = new();
 
     public ExpeditionState(
@@ -90,22 +89,12 @@ public sealed class ExpeditionState
         get { return members; }
     }
 
-    public IReadOnlyList<ScoutMissionState> ScoutMissions
-    {
-        get { return scoutMissions; }
-    }
-
     /// <summary>Unsecured concrete finds that must survive the return trip before base analysis can begin.</summary>
     public IReadOnlyList<FieldFindingState> FieldFindings => fieldFindings;
 
     public ExpeditionMemberState? FindMember(string memberId)
     {
         return members.FirstOrDefault(member => member.Id == memberId);
-    }
-
-    public void AddScoutMission(ScoutMissionState mission)
-    {
-        scoutMissions.Add(mission ?? throw new ArgumentNullException(nameof(mission)));
     }
 
     public void AddFieldFinding(FieldFindingState finding)

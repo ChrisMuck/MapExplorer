@@ -222,7 +222,7 @@ public sealed class StartNewExpeditionCommand
         {
             var returningMembers = previous.Members
                 .Where(member => member.Status != ExpeditionMemberStatus.Dead && member.Status != ExpeditionMemberStatus.Missing)
-                .Select(member => new ExpeditionMemberState(member.Id, member.Name, member.Role))
+                .Select(member => new ExpeditionMemberState(member.Id, member.Name, member.Role, starLevel: member.StarLevel, experience: member.Experience))
                 .ToList();
 
             if (returningMembers.Count > 0)

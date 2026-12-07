@@ -52,7 +52,7 @@ internal sealed class ScoutLocationSurroundingsTests
         AssertEqual(2, result.MovementPointCost, "Local surroundings spends the JSON movement cost");
         AssertEqual(2, game.Expedition.MovementPoints, "Local surroundings spends movement without ending the day");
         AssertEqual(1, game.World.WorldDay, "Local surroundings does not advance world time");
-        AssertEqual(0, game.Expedition.ScoutMissions.Count, "Local surroundings does not create a travelling scout mission");
+        AssertEqual(0, game.ScoutMissions.Count, "Local surroundings does not create a travelling scout mission");
         AssertEqual(ExpeditionMemberStatus.Available, game.Expedition.FindMember("scout-1")!.Status, "Local surroundings keeps the selected scout with the expedition");
         AssertTrue(game.Knowledge.ScoutReports[0].Leads.All(lead => lead.Scope == ScoutLeadScope.Local), "Local scouting reports only local leads");
         AssertEqual(1, game.Knowledge.Evidence.Count, "Scouting creates one evidence item");
@@ -68,7 +68,7 @@ internal sealed class ScoutLocationSurroundingsTests
         var result = new ScoutLocationSurroundingsCommand().Execute(game, "location-1", new[] { "scout-1" });
 
         AssertFalse(result.Success, "Surroundings scouting rejects a distant location");
-        AssertEqual(0, game.Expedition.ScoutMissions.Count, "Rejected scout mission does not reserve a scout");
+        AssertEqual(0, game.ScoutMissions.Count, "Rejected scout mission does not reserve a scout");
     }
 
     private static void JsonEvidenceDefinitionDrivesScoutReportText()

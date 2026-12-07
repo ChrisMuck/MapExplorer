@@ -21,8 +21,10 @@ public sealed class ScoutMissionState
         ScoutMissionBehavior behavior,
         ScoutMissionStatus status = ScoutMissionStatus.Active,
         string? targetLocationId = null,
-        string missionTypeId = "directional-recon")
+        string missionTypeId = "directional-recon",
+        bool sentFromBase = false)
     {
+        SentFromBase = sentFromBase;
         Id = RequireText(id, nameof(id));
         if (scoutMemberIds == null || scoutMemberIds.Count == 0)
         {
@@ -76,6 +78,31 @@ public sealed class ScoutMissionState
     public string MissionTypeId { get; }
 
     public ScoutMissionStatus Status { get; private set; }
+
+    /// <summary>The scouts came from the base roster and return there (core concept 6.3).</summary>
+    public bool SentFromBase { get; }
+
+    /// <summary>A late scout returns on this world day.</summary>
+    public int? DelayedUntilWorldDay { get; private set; }
+
+    /// <summary>What happened on the way, told in the report.</summary>
+    public string? EncounterSummary { get; private set; }
+
+    /// <summary>The scouts met dangers on their route.</summary>
+    public bool MetDanger { get; private set; }
+
+    public void RecordEncounter(bool metDanger, string? summary)
+    {
+        MetDanger = metDanger;
+        EncounterSummary = string.IsNullOrWhiteSpace(summary) ? null : summary!.Trim();
+    }
+
+    public void DelayUntil(int worldDay)
+    {
+        if (worldDay < ExpectedReturnWorldDay) throw new ArgumentOutOfRangeException(nameof(worldDay));
+        DelayedUntilWorldDay = worldDay;
+        Status = ScoutMissionStatus.Overdue;
+    }
 
     public void SetStatus(ScoutMissionStatus status)
     {

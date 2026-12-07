@@ -31,10 +31,9 @@ public sealed class SendScoutMissionCommand
             throw new ArgumentNullException(nameof(game));
         }
 
-        if (game.Expedition.Status != ExpeditionStatus.Active)
-        {
-            return SendScoutMissionResult.Rejected("Expedition is not active.");
-        }
+        // With an active expedition the scouts leave the group; otherwise they leave from the base
+        // roster before the next departure (core concept 6.3).
+        var fromBase = game.Expedition.Status != ExpeditionStatus.Active;
 
         if (scoutMemberIds == null || scoutMemberIds.Count == 0)
         {
@@ -79,40 +78,45 @@ public sealed class SendScoutMissionCommand
 
         foreach (var memberId in distinctIds)
         {
-            var member = game.Expedition.FindMember(memberId);
-            if (member == null)
+            var found = fromBase
+                ? game.Roster.FindMember(memberId) is { } rosterMember ? (rosterMember.Name, rosterMember.Role, rosterMember.Status) : ((string, ExpeditionMemberRole, ExpeditionMemberStatus)?)null
+                : game.Expedition.FindMember(memberId) is { } expeditionMember ? (expeditionMember.Name, expeditionMember.Role, expeditionMember.Status) : null;
+            if (found == null)
             {
-                return SendScoutMissionResult.Rejected($"Unknown expedition member '{memberId}'.");
+                return SendScoutMissionResult.Rejected(fromBase ? $"Unknown base member '{memberId}'." : $"Unknown expedition member '{memberId}'.");
             }
 
-            if (member.Role != ExpeditionMemberRole.Scout)
+            var (name, role, status) = found.Value;
+            if (role != ExpeditionMemberRole.Scout)
             {
-                return SendScoutMissionResult.Rejected($"{member.Name} is not a scout.");
+                return SendScoutMissionResult.Rejected($"{name} is not a scout.");
             }
 
-            if (member.Status != ExpeditionMemberStatus.Available)
+            if (status != ExpeditionMemberStatus.Available)
             {
-                return SendScoutMissionResult.Rejected($"{member.Name} is not available.");
+                return SendScoutMissionResult.Rejected($"{name} is not available.");
             }
         }
 
         var mission = new ScoutMissionState(
-            $"scout-mission-{game.Expedition.ScoutMissions.Count + 1}",
+            $"scout-mission-{game.ScoutMissions.Count + 1}",
             distinctIds,
-            game.Expedition.Position,
+            fromBase ? game.Base.Location : game.Expedition.Position,
             direction,
             durationDays,
             game.World.WorldDay + durationDays,
             focus,
             behavior,
-            missionTypeId: "directional-recon");
+            missionTypeId: "directional-recon",
+            sentFromBase: fromBase);
 
         foreach (var memberId in distinctIds)
         {
-            game.Expedition.FindMember(memberId)!.SetStatus(ExpeditionMemberStatus.Assigned);
+            if (fromBase) game.Roster.FindMember(memberId)!.SetStatus(ExpeditionMemberStatus.Assigned);
+            else game.Expedition.FindMember(memberId)!.SetStatus(ExpeditionMemberStatus.Assigned);
         }
 
-        game.Expedition.AddScoutMission(mission);
+        game.AddScoutMission(mission);
         return SendScoutMissionResult.Sent(mission);
     }
 

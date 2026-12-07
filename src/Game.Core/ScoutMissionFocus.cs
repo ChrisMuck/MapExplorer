@@ -11,6 +11,8 @@ public enum ScoutMissionFocus
     Route,
     Resources,
     FactionSigns,
-    Ruins
+    Ruins,
+    /// <summary>Weather and dangerous paths (core concept 6.3).</summary>
+    Hazards
 }
 }

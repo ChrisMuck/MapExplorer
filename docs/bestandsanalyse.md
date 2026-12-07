@@ -99,7 +99,7 @@ folgt mit den Ruf-Stufen (Schritt 5), „Merker gesetzt“ mit dem Geheimnis-For
 Zufall darf die Entwicklung der Welt bestimmen, aber nie das Vorankommen der Expedition (Kernkonzept
 3.2, präzisiert am 6. Dezember 2026). Weitere Zufallsstellen außerhalb der Ortsaktionen:
 
-- Kundschafter-Missionen würfeln ihren Ausgang (`ScoutMissionResolutionService`); das wird in
+- Kundschafter-Missionen hängen ihren Ausgang nur am Verhalten auf (`ScoutMissionResolutionService`); das wird in
   Schritt 4 auf Regeln umgestellt.
 - Verzweigungen verzögerter Folgen werden gewichtet ausgewählt (`ConsequenceDefinition.SelectBranch`).
   Das ist Weltentwicklung und darf bleiben, solange die Auswahl aus dem Startwert der Welt kommt und
@@ -235,12 +235,44 @@ Anzupassen:
   warten (Basistage vergehen) oder ohne den Kundschafter aufbrechen.
 - **Abwesenheit wirkt:** Ein ausgesandter Kundschafter fehlt in der Gruppe. Seine Rolle zählt nicht
   für Voraussetzungen und Szenentexte, bis er zurück ist.
-- **Ergebnisse nach Regeln, ganz ohne Zufall:** Was Kundschafter erleben, folgt den Regeln der Völker
-  (Grenzwächter stellen sie, die Grauen meiden sie), den Gefahren in ihrer Richtung (angekündigtes
-  Wetter, gefährliche Wege) und dem gewählten Verhalten. Heute würfelt
-  `ScoutMissionResolutionService` den Ausgang.
+- **Gefahren aus der Welt, Ausgang mit Erfahrung und etwas Glück** (Owner-Entscheidung vom
+  6. Dezember 2026, Kernkonzept 3.2 und 6.3): Ob ein Kundschafter auf eine Gefahr trifft, folgt aus
+  der Welt in seiner Richtung (Unwetter, gefährliche Wege, bewachte Gebiete). Nur dann entscheidet ein
+  Zufall aus dem Startwert der Welt, gewichtet nach Erfahrung (Sterne 0 bis 5), Verhalten und Gefahr.
+  Heute hängt der Ausgang nur am Verhalten (vorsichtig immer heil, normal immer zu spät, riskant immer
+  verletzt).
+- **Erfahrung:** Sterne 0 bis 5. Mitglieder sammeln Erfahrung durch Rückkehr und überstandene
+  Gefahren; heute ist der Stern ein fester Wert.
 - **Berichte machen Orte bekannt:** Kundschafter tragen Orte als Hinweis oder mit Namen ein und
   liefern Wissen, nicht nur Kartenfelder.
+
+**Stand Schritt 4 (Branch `rebuild/kundschafter`):**
+
+- **Sterne 0 bis 5** (`MemberExperience`): Rückkehr von einer Expedition und jede überstandene
+  Gefahr bringen je einen Erfahrungspunkt; Sterne gibt es bei 2, 5, 9, 14 und 20 Punkten. Stammliste
+  und Expedition reichen Sterne und Erfahrung weiter. Die Tutorial-Mitglieder starten mit 0 bis 2 Sternen.
+- **Missionen gehören zum Spielstand** (`GameState.ScoutMissions`), nicht mehr zur Expedition. Ein
+  Kundschafter kann aus der Basis aufbrechen; während Basistage vergehen, kehrt er zurück, und sein
+  Bericht geht in das gemeinsame Wissen. Ein ausgesandter Kundschafter zählt für Rollen und
+  Szenentexte nicht.
+- **Ausgang:** Ohne Gefahr auf dem Weg kommt ein Kundschafter pünktlich und heil zurück. Gefahren
+  sind Unwetter, gefährliche Wege und fremde Gebiete auf seiner Strecke. Dann entscheidet ein Zufall
+  aus dem Startwert der Welt und der Mission, nicht wiederholbar. Gewichtet wird er nach der höchsten
+  Sternzahl, dem Verhalten und der Schwere der Gefahr. Die Werte stehen in
+  `Scouting/outcome-tables.json` (für 0 und 5 Sterne, dazwischen gleitend), und die Prüfung beim
+  Laden stellt sicher: Ein vorsichtiger Kundschafter wird nie verletzt, und verschollen gehen kann
+  nur ein riskanter in schwerer Gefahr. Wer ohne Vorsicht ein fremdes Gebiet durchquert, wird dort
+  bemerkt.
+- **Berichte:** Der Bericht erzählt zuerst, was unterwegs geschah, und zeigt keine
+  Zuverlässigkeitszahl mehr. Gefahren auf der Strecke werden bekannt (mit Schwerpunkt „Gefahren“
+  2 Felder weit, sonst 1). Erfahrene (ab 3 Sternen), riskante oder nach Ruinen suchende Kundschafter
+  nennen Orte mit Namen und tragen sie auf der Karte ein; andere bringen einen Hinweis. Fremde
+  Gebiete erscheinen als Spur.
+- **Risiko in Worten:** `GameApplication.DescribeScoutRisk` beschreibt vor dem Aussenden die
+  Erfahrung, das Verhalten und bekannte Gefahren auf dem Weg, ohne Prozentzahlen.
+- **Noch offen:** Verschollene Kundschafter kehren noch nicht später zurück und werden nicht von
+  Fraktionen festgehalten. WPF und Unity haben noch keine Oberfläche für das Aussenden aus der Basis
+  und für die Risikobeschreibung; sie kommt mit Schritt 9.
 
 ### 3.9 Funde und Auswertung: passt, Fundstücke neu
 
@@ -343,7 +375,7 @@ blockiert die ersten Schritte nicht.
 | Frage | Entscheidung |
 | --- | --- |
 | Ruf als eigener Wert oder aus Vertrauen und Zorn berechnet? | **berechnet**: Effekte ändern weiter Vertrauen, Zorn, Furcht; die Ruf-Stufe ergibt sich daraus. So bleiben Daten und Reaktionsregeln gültig. |
-| Zufall im Spiel? | **nie für das Vorankommen der Expedition** (6. Dezember 2026): Eine Expedition scheitert nie durch Pech, nur durch Entscheidungen. Auch Reisen und Kundschafter folgen Regeln; Gefahren sind erkennbarer Teil der Welt. Die Welt selbst darf sich mit Zufall aus dem Startwert entwickeln (Wetter, Gebiete, Orte), aber nie ohne Vorwarnung. |
+| Zufall im Spiel? | **nie für das Vorankommen der Expedition** (6. Dezember 2026): Eine Expedition scheitert nie durch Pech, nur durch Entscheidungen. Auch Reisen folgen Regeln; Gefahren sind erkennbarer Teil der Welt. Einzige Ausnahme: Trifft ein vorausgeschickter Kundschafter auf eine Gefahr, entscheiden Erfahrung, Verhalten und etwas Glück. Die Welt selbst darf sich mit Zufall aus dem Startwert entwickeln (Wetter, Gebiete, Orte), aber nie ohne Vorwarnung. |
 | Kundschafter-Missionen im Vertical Slice? | **behalten** (geändert am 6. Dezember 2026): Wer ausgesandt ist, fehlt in der Gruppe; dafür bringt er Wissen über die Welt mit (Abschnitt 3.8) |
 | Träger und Soldaten benannt oder als Einheiten? | **offen**: benannt passt zu „Rollen bemerken“, Einheiten sind einfacher zu verwalten |
 | Reisen per Ziel oder per Feld? | **per Feld** (geändert am 6. Dezember 2026): Die Expedition zieht wie bisher von Feld zu Feld; keine automatische Wegsuche |
@@ -360,8 +392,8 @@ Jeder Schritt ist für sich testbar und lässt das Spiel lauffähig.
    Aktion.
 3. **Hunger und Gefahren:** Hunger statt Verlust (3a), Gefahren auf Feldern (Wetter, gefährliche
    Wege) als erkennbarer Weltzustand mit festen Folgen (3b). Die Reise bleibt Feld für Feld.
-4. **Kundschafter anpassen:** Aussenden aus der Basis, Abwesenheit in der Gruppe, Ergebnisse nach
-   Regeln, Orte als Spuren.
+4. **Kundschafter anpassen:** Aussenden aus der Basis, Abwesenheit in der Gruppe, Gefahren auf dem
+   Weg mit Erfahrung und etwas Glück, Sterne 0 bis 5, Orte und Gefahren als Wissen.
 5. **Ruf-Stufen:** Berechnung, Schwellen in den Fraktionsdaten, Angebote umstellen.
 6. **Fundorte und Fundstücke:** Generator, Rückgabe, Archiv.
 7. **Geheimnis-Format:** Halven-Kette und Moor-Geheimnis als Daten, Platzierung als Gruppe.
