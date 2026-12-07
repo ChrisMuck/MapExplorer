@@ -16,11 +16,15 @@ public sealed class LocationFindingAcquisitionService
     private readonly CrossSystemAuthoringBundle authoring;
     private readonly LocationScenarioActionResolver scenarioResolver;
 
-    public LocationFindingAcquisitionService(CrossSystemAuthoringBundle authoring)
+    public LocationFindingAcquisitionService(CrossSystemAuthoringBundle authoring, FindItemService? findItems = null)
     {
         this.authoring = authoring ?? throw new ArgumentNullException(nameof(authoring));
         scenarioResolver = new LocationScenarioActionResolver(authoring);
+        FindItems = findItems;
     }
+
+    /// <summary>Recovers find items at find sites; null when the game data has none.</summary>
+    public FindItemService? FindItems { get; }
 
     public FieldFindingState? TryAcquire(GameState game, SpecialLocationState location)
     {

@@ -827,7 +827,7 @@ namespace WorldGen
                 switch (count.Kind)
                 {
                     case PlacementCountKind.LandDensity:
-                        return Math.Max(count.Min, D(count.Factor));
+                        return Math.Max(Math.Max(count.Min, count.MinPerFaction * _factions.Count), D(count.Factor));
                     case PlacementCountKind.CrossingsShare:
                         return Math.Min(count.Max, Math.Max(count.Min, (int)Math.Round(crossings.Count * count.Factor)));
                     case PlacementCountKind.PerFaction:

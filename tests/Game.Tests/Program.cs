@@ -109,6 +109,8 @@ var missingScoutTests = new MissingScoutTests();
 missingScoutTests.RunAll();
 var reputationTests = new ReputationTests();
 reputationTests.RunAll();
+var findItemTests = new FindItemTests();
+findItemTests.RunAll();
 var factionContactSceneTests = new FactionContactSceneTests();
 factionContactSceneTests.RunAll();
 var scoutReturnSceneTests = new ScoutReturnSceneTests();

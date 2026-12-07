@@ -28,6 +28,7 @@ public sealed class WorldRuntimeSnapshot
     public List<FindingTableRollRuntimeSnapshot> FindingTableRolls { get; set; } = new();
     public List<HazardRuntimeSnapshot> Hazards { get; set; } = new();
     public List<MissingScoutRuntimeSnapshot> MissingScouts { get; set; } = new();
+    public List<FindItemRuntimeSnapshot> FindItems { get; set; } = new();
 
     public static WorldRuntimeSnapshot Capture(WorldState world)
     {
@@ -48,7 +49,8 @@ public sealed class WorldRuntimeSnapshot
             AcquiredFindingKeys = world.AcquiredFindingKeys.OrderBy(key => key, StringComparer.Ordinal).ToList(),
             FindingTableRolls = world.FindingTableRolls.Select(FindingTableRollRuntimeSnapshot.FromState).ToList(),
             Hazards = world.Hazards.Select(HazardRuntimeSnapshot.FromState).ToList(),
-            MissingScouts = world.MissingScouts.Select(MissingScoutRuntimeSnapshot.FromState).ToList()
+            MissingScouts = world.MissingScouts.Select(MissingScoutRuntimeSnapshot.FromState).ToList(),
+            FindItems = world.FindItems.Select(FindItemRuntimeSnapshot.FromState).ToList()
         };
     }
 
@@ -89,8 +91,31 @@ public sealed class WorldRuntimeSnapshot
             connections,
             (FindingTableRolls ?? new List<FindingTableRollRuntimeSnapshot>()).Select(roll => roll.ToState()),
             (Hazards ?? new List<HazardRuntimeSnapshot>()).Select(hazard => hazard.ToState()),
-            (MissingScouts ?? new List<MissingScoutRuntimeSnapshot>()).Select(missing => missing.ToState()));
+            (MissingScouts ?? new List<MissingScoutRuntimeSnapshot>()).Select(missing => missing.ToState()),
+            (FindItems ?? new List<FindItemRuntimeSnapshot>()).Select(item => item.ToState()));
     }
+}
+
+public sealed class FindItemRuntimeSnapshot
+{
+    public string Id { get; set; } = "";
+    public string DefinitionId { get; set; } = "";
+    public string? OwnerFactionId { get; set; }
+    public string SiteLocationId { get; set; } = "";
+    public FindItemStatus Status { get; set; }
+    public int? RecoveredOnDay { get; set; }
+
+    public static FindItemRuntimeSnapshot FromState(FindItemState state) => new()
+    {
+        Id = state.Id,
+        DefinitionId = state.DefinitionId,
+        OwnerFactionId = state.OwnerFactionId,
+        SiteLocationId = state.SiteLocationId,
+        Status = state.Status,
+        RecoveredOnDay = state.RecoveredOnDay
+    };
+
+    public FindItemState ToState() => new(Id, DefinitionId, OwnerFactionId, SiteLocationId, Status, RecoveredOnDay);
 }
 
 public sealed class MissingScoutMemberRuntimeSnapshot

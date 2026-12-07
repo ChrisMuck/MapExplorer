@@ -28,10 +28,10 @@ public sealed class LocationPlacementTests
     {
         var placement = Catalog().Placement;
         AssertTrue(placement != null, "The catalog loads the location placement document");
-        AssertTrue(placement!.Groups.Count == 10, "The document lists the ten placement groups");
+        AssertTrue(placement!.Groups.Count == 11, "The document lists the eleven placement groups");
         AssertTrue(WithoutSeeds(LocationPlacementLoader.ToJson(placement)) == WithoutSeeds(LocationPlacementLoader.ToJson(PlacementTable.Default())), "The shipped rules equal the built-in default rules apart from the evidence seeds");
         var variants = placement.Groups.SelectMany(group => group.VariantRules).SelectMany(rule => rule.Variants).Distinct().Count();
-        AssertTrue(variants == 30, "The groups carry the thirty generator variants, found " + variants);
+        AssertTrue(variants == 33, "The groups carry the thirty-three generator variants, found " + variants);
     }
 
     private static void CatalogRulesReproduceTheBuiltInWorlds()

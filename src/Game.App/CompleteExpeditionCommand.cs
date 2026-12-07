@@ -10,10 +10,12 @@ public sealed class CompleteExpeditionCommand
 {
     public const int NormalPreparationDays = 3;
     private readonly FindingAnalysisHandoffService? findingAnalysisHandoffService;
+    private readonly FindItemService? findItemService;
 
-    public CompleteExpeditionCommand(FindingAnalysisHandoffService? findingAnalysisHandoffService = null)
+    public CompleteExpeditionCommand(FindingAnalysisHandoffService? findingAnalysisHandoffService = null, FindItemService? findItemService = null)
     {
         this.findingAnalysisHandoffService = findingAnalysisHandoffService;
+        this.findItemService = findItemService;
     }
 
     public CompleteExpeditionResult Execute(GameState game)
@@ -44,6 +46,9 @@ public sealed class CompleteExpeditionCommand
         var securedKnowledge = game.Expedition.ClearUnsecuredKnowledge();
         game.Base.AddKnowledgePoints(securedKnowledge);
         var returnedFindings = findingAnalysisHandoffService?.TransferReturnedFindings(game) ?? Array.Empty<EvaluationItemState>();
+        // Find items count once they reach the base: they go into the find store (core concept 4.4).
+        if (findItemService != null) findItemService.StoreReturned(game);
+        else foreach (var item in game.World.FindItemsWith(FindItemStatus.Carried)) item.Store();
         var absentMembers = game.Expedition.Members.Count(member =>
             member.Status is ExpeditionMemberStatus.Missing or ExpeditionMemberStatus.Dead);
         var teamOutcome = absentMembers == 0

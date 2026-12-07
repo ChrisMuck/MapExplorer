@@ -21,6 +21,7 @@ public sealed class WorldState
     private readonly List<FindingTableRollState> findingTableRolls;
     private readonly List<HazardState> hazards;
     private readonly List<MissingScoutState> missingScouts;
+    private readonly List<FindItemState> findItems;
 
     public WorldState(
         HexMapState map,
@@ -39,7 +40,8 @@ public sealed class WorldState
         IEnumerable<WorldConnectionState>? connections = null,
         IEnumerable<FindingTableRollState>? findingTableRolls = null,
         IEnumerable<HazardState>? hazards = null,
-        IEnumerable<MissingScoutState>? missingScouts = null)
+        IEnumerable<MissingScoutState>? missingScouts = null,
+        IEnumerable<FindItemState>? findItems = null)
     {
         if (worldDay < 1)
         {
@@ -63,6 +65,8 @@ public sealed class WorldState
         foreach (var hazard in hazards ?? Enumerable.Empty<HazardState>()) AddHazard(hazard);
         this.missingScouts = new List<MissingScoutState>();
         foreach (var missing in missingScouts ?? Enumerable.Empty<MissingScoutState>()) AddMissingScout(missing);
+        this.findItems = new List<FindItemState>();
+        foreach (var item in findItems ?? Enumerable.Empty<FindItemState>()) AddFindItem(item);
         RuntimeIds = runtimeIds ?? new RuntimeIdAllocatorState();
         Random = random ?? new DeterministicRandomState();
         WorldDay = worldDay;
@@ -136,6 +140,24 @@ public sealed class WorldState
     }
 
     public bool RemoveMissingScout(string id) => missingScouts.RemoveAll(item => string.Equals(item.Id, id, StringComparison.Ordinal)) > 0;
+
+    /// <summary>Find items with their owner and whereabouts (core concept 4.4).</summary>
+    public IReadOnlyList<FindItemState> FindItems => findItems;
+
+    public FindItemState? FindFindItem(string id) => findItems.FirstOrDefault(item => string.Equals(item.Id, id, StringComparison.Ordinal));
+
+    /// <summary>The item still lying at a find site, if any.</summary>
+    public FindItemState? FindItemAtSite(string locationId) => findItems.FirstOrDefault(item =>
+        item.Status == FindItemStatus.AtSite && string.Equals(item.SiteLocationId, locationId, StringComparison.Ordinal));
+
+    public IReadOnlyList<FindItemState> FindItemsWith(FindItemStatus status) => findItems.Where(item => item.Status == status).ToList();
+
+    public void AddFindItem(FindItemState item)
+    {
+        if (item == null) throw new ArgumentNullException(nameof(item));
+        if (FindFindItem(item.Id) != null) throw new InvalidOperationException($"Find item '{item.Id}' already exists.");
+        findItems.Add(item);
+    }
 
     public IReadOnlyList<FindingTableRollState> FindingTableRolls => findingTableRolls;
 

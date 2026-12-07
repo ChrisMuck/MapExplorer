@@ -90,7 +90,10 @@ public sealed class GameApplication
             CrossSystemContentValidator.Validate(locationData, crossSystemData, dataCatalog?.Authoring);
         }
 
-        worldGenBridge = new WorldGenBridge(crossSystemData?.FactionSignatures, crossSystemData?.FactionProfiles, dataCatalog?.Placement, dataCatalog?.VariantLabels, dataCatalog?.VariantInitialStates);
+        findItemService = dataCatalog == null || dataCatalog.FindItems.All.Count == 0 ? null
+            : new FindItemService(dataCatalog.FindItems, dataCatalog.FindItemTexts, textId => dataCatalog.Scenes.Texts.Resolve(textId));
+        worldGenBridge = new WorldGenBridge(crossSystemData?.FactionSignatures, crossSystemData?.FactionProfiles, dataCatalog?.Placement, dataCatalog?.VariantLabels, dataCatalog?.VariantInitialStates,
+            dataCatalog?.FindItems.All.Count > 0 ? dataCatalog.FindItems : null);
         factionSceneResolver = dataCatalog == null ? null : new FactionContactSceneResolver(
             dataCatalog.Scenes, crossSystemData?.FactionSignatures, dataCatalog.Authoring);
         scoutReturnSceneResolver = dataCatalog == null ? null : new ScoutReturnSceneResolver(dataCatalog.Scenes);
@@ -120,7 +123,7 @@ public sealed class GameApplication
             ? new LocationScenarioActionResolver(dataCatalog.Authoring)
             : null;
         var findingAcquisitionService = dataCatalog?.Authoring.Findings.Count > 0
-            ? new LocationFindingAcquisitionService(dataCatalog.Authoring)
+            ? new LocationFindingAcquisitionService(dataCatalog.Authoring, findItemService)
             : null;
         var findingAnalysisHandoffService = dataCatalog?.Authoring.Findings.Count > 0
             ? new FindingAnalysisHandoffService(dataCatalog.Authoring)
@@ -130,7 +133,7 @@ public sealed class GameApplication
         inspectLocationCommand = new InspectLocationCommand(
             findingAcquisitionService,
             locationPresentationResolver);
-        completeExpeditionCommand = new CompleteExpeditionCommand(findingAnalysisHandoffService);
+        completeExpeditionCommand = new CompleteExpeditionCommand(findingAnalysisHandoffService, findItemService);
         sendScoutMissionCommand = new SendScoutMissionCommand(crossSystemData?.ScoutContent);
         scoutLocationSurroundingsCommand = new ScoutLocationSurroundingsCommand(
             crossSystemData?.ScoutContent,
@@ -162,6 +165,33 @@ public sealed class GameApplication
 
     private readonly ReputationRules reputationRules;
     private readonly HeldScoutService heldScoutService;
+    private readonly FindItemService? findItemService;
+
+    /// <summary>Find items (core concept 4.4); null when the game data has none.</summary>
+    public FindItemService? FindItems => findItemService;
+
+    /// <summary>Shows a carried find item to the people in the open conversation; they say whether it is theirs.</summary>
+    public FindItemResult ShowFindItem(GameState game, string factionId, string itemId) =>
+        findItemService?.Show(game, factionId, itemId) ?? FindItemResult.Rejected("No find items in this game.");
+
+    /// <summary>Gives a carried find item back to the people it belongs to.</summary>
+    public FindItemResult GiveBackFindItem(GameState game, string factionId, string itemId) =>
+        findItemService?.GiveBack(game, factionId, itemId) ?? FindItemResult.Rejected("No find items in this game.");
+
+    /// <summary>Packs an item from the find store for the next expedition.</summary>
+    public FindItemResult TakeFindItemAlong(GameState game, string itemId) =>
+        findItemService?.TakeAlong(game, itemId) ?? FindItemResult.Rejected("No find items in this game.");
+
+    public FindItemResult PutFindItemBack(GameState game, string itemId) =>
+        findItemService?.PutBack(game, itemId) ?? FindItemResult.Rejected("No find items in this game.");
+
+    /// <summary>Hands an item from the find store to the archive for Knowledge Points.</summary>
+    public FindItemResult HandFindItemToArchive(GameState game, string itemId) =>
+        findItemService?.HandToArchive(game, itemId) ?? FindItemResult.Rejected("No find items in this game.");
+
+    /// <summary>Lets the archive study whom an item in the find store belongs to.</summary>
+    public FindItemResult StudyFindItemOrigin(GameState game, string itemId) =>
+        findItemService?.StudyOrigin(game, itemId) ?? FindItemResult.Rejected("No find items in this game.");
 
     /// <summary>Asks the faction in the open conversation to let the expedition's scouts go (core concept 6.3).</summary>
     public HeldScoutResult ReclaimHeldScouts(GameState game, string factionId) => heldScoutService.Reclaim(game, factionId);
@@ -175,7 +205,9 @@ public sealed class GameApplication
 
     public GameState CreateTutorialGame()
     {
-        return WithRules(TutorialGameFactory.Create(locationInstances, DataCatalog?.Tutorial));
+        var game = WithRules(TutorialGameFactory.Create(locationInstances, DataCatalog?.Tutorial));
+        if (DataCatalog != null) FindItemService.PlaceAuthored(game.World, game.Factions, DataCatalog.FindItems);
+        return game;
     }
 
     /// <summary>
@@ -414,7 +446,10 @@ public sealed class GameApplication
 
     public EvaluateKnowledgeItemResult EvaluateKnowledgeItem(GameState game, string itemId)
     {
-        return evaluateKnowledgeItemCommand.Execute(game, itemId);
+        var result = evaluateKnowledgeItemCommand.Execute(game, itemId);
+        // Studying a find item tells whom it belongs to (core concept 4.4).
+        if (result.Success) findItemService?.OnEvaluated(game, itemId);
+        return result;
     }
 
     public PrepareSuppliesWithKnowledgeResult PrepareSuppliesWithKnowledge(GameState game)

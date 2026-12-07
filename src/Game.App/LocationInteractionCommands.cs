@@ -447,6 +447,15 @@ public sealed class ResolveLocationActionCommand
                 continue;
             }
 
+            if (effect.Kind == LocationEffectKind.RecoverFindItem)
+            {
+                // The item's own words say what was found; the effect text is only a fallback.
+                var recovered = findingAcquisitionService?.FindItems?.Recover(game, location) ?? Array.Empty<string>();
+                if (recovered.Count > 0) texts.AddRange(recovered);
+                else texts.Add(effect.Text);
+                continue;
+            }
+
             expeditionMoved |= ApplyEffect(game, location, effect, actionTags, causedByTraceId, findingAcquisitionService);
             texts.Add(effect.Text);
         }

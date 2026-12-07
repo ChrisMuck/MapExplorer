@@ -422,6 +422,9 @@
         "discoveredTextId": "location.fishing-village.found",
         "resolvedTextId": "location.fishing-village.done"
       }
-    }
+    },
+    {"id": "content-collapsed-shelter", "titleTextId": "location.collapsed-shelter.title", "subtitleTextId": "location.collapsed-shelter.subtitle", "shortDescriptionTextId": "location.collapsed-shelter.short", "descriptionTextId": "location.collapsed-shelter.desc", "imageId": "placeholder-camp", "journalText": {"discoveredTextId": "location.collapsed-shelter.found", "resolvedTextId": "location.collapsed-shelter.done"}},
+    {"id": "content-disturbed-earth", "titleTextId": "location.disturbed-earth.title", "subtitleTextId": "location.disturbed-earth.subtitle", "shortDescriptionTextId": "location.disturbed-earth.short", "descriptionTextId": "location.disturbed-earth.desc", "imageId": "placeholder-camp", "journalText": {"discoveredTextId": "location.disturbed-earth.found", "resolvedTextId": "location.disturbed-earth.done"}},
+    {"id": "content-rock-niche", "titleTextId": "location.rock-niche.title", "subtitleTextId": "location.rock-niche.subtitle", "shortDescriptionTextId": "location.rock-niche.short", "descriptionTextId": "location.rock-niche.desc", "imageId": "placeholder-landmark", "journalText": {"discoveredTextId": "location.rock-niche.found", "resolvedTextId": "location.rock-niche.done"}}
   ]
 }

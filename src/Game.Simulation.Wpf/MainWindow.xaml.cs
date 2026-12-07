@@ -205,6 +205,7 @@ public partial class MainWindow : Window
         MovementStateText.Text = $"Position: {game.Expedition.Position} · Bewegungspunkte: {game.Expedition.MovementPoints}/{game.Expedition.MaxMovementPoints} · Status: {game.Expedition.Status}";
         WorldLocationsList.ItemsSource = BuildWorldLocations(game);
         WorldFactionsList.ItemsSource = BuildWorldFactions(game);
+        WorldFindItemsList.ItemsSource = BuildWorldFindItems(game);
         WorldProcessesList.ItemsSource = BuildWorldProcesses(game);
         CausalityList.ItemsSource = BuildCausality(game);
         RefreshTestTeam(game);
@@ -855,6 +856,20 @@ public partial class MainWindow : Window
 
         lines.AddRange(game.World.Connections.Select(connection => $"Verbindung {connection.Id}: {connection.SourceId} → {connection.TargetId} [{connection.Kind}] seit Tag {connection.CreatedWorldDay}"));
         return lines;
+    }
+
+    /// <summary>Find items as world truth, next to what the expedition knows about their origin.</summary>
+    private static IReadOnlyList<string> BuildWorldFindItems(GameState game)
+    {
+        if (game.World.FindItems.Count == 0) return new[] { "Keine Fundstücke in dieser Welt." };
+        return game.World.FindItems.Select(item =>
+        {
+            var known = game.Knowledge.FindItemOrigin(item.Id);
+            var knownText = known == null ? "Herkunft unbekannt"
+                : known.OwnerKnown ? "bekannt: " + (known.OwnerFactionId ?? "niemand")
+                : "nicht von: " + string.Join(", ", known.NotFromFactionIds);
+            return $"{item.Id} | {item.DefinitionId}; gehört {item.OwnerFactionId ?? "niemandem"}; Ort {item.SiteLocationId}; {item.Status}; Wissen: {knownText}";
+        }).ToList();
     }
 
     private static IReadOnlyList<string> BuildWorldFactions(GameState game)

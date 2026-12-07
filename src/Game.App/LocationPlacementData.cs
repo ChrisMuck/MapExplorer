@@ -20,7 +20,7 @@ public static class LocationPlacementLoader
     /// <summary>Generator archetype names a group may use; the bridge maps them to catalog archetypes.</summary>
     public static readonly IReadOnlyList<string> GeneratorArchetypes = new[]
     {
-        "Wegehindernis", "Untersuchungsort", "Verwahrungsort", "Spurenort", "Ressourcenort", "Gefahrenzone", "Landmarke", "Grenzzeichen"
+        "Wegehindernis", "Untersuchungsort", "Verwahrungsort", "Spurenort", "Ressourcenort", "Gefahrenzone", "Landmarke", "Grenzzeichen", "Fundort"
     };
 
     private static readonly Dictionary<string, PlacementCandidates> CandidateNames = Names(
@@ -154,6 +154,7 @@ public static class LocationPlacementLoader
             case PlacementCountKind.LandDensity:
                 item["factor"] = count.Factor;
                 item["min"] = count.Min;
+                if (count.MinPerFaction > 0) item["minPerFaction"] = count.MinPerFaction;
                 break;
             case PlacementCountKind.CrossingsShare:
                 item["factor"] = count.Factor;
@@ -253,6 +254,8 @@ public static class LocationPlacementLoader
         count.Max = (int?)item["max"] ?? 0;
         count.Base = (int?)item["base"] ?? 0;
         count.ExtraWithTaboo = (int?)item["extraWithTaboo"] ?? 0;
+        count.MinPerFaction = (int?)item["minPerFaction"] ?? 0;
+        if (count.MinPerFaction < 0) throw new LocationDataException("minPerFaction must not be negative.");
         foreach (var step in Objects(item, "steps"))
         {
             count.Steps.Add(new PlacementStep((int?)step["minLandCells"] ?? throw new LocationDataException("A count step requires minLandCells."), (int?)step["add"] ?? 0));
