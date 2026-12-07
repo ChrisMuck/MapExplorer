@@ -587,25 +587,6 @@ public sealed class FactionSignatureDefinitionSet
     public IReadOnlyCollection<FactionSignatureDefinition> All => definitions.Values;
 }
 
-public sealed class ScoutOutcomeRuleDefinition
-{
-    public ScoutOutcomeRuleDefinition(ScoutMissionBehavior behavior, ScoutMissionStatus whenStatus, ScoutMissionStatus outcome, ScoutMissionFocus? focus = null, string? missionTypeId = null)
-    {
-        Behavior = behavior;
-        WhenStatus = whenStatus;
-        Outcome = outcome;
-        Focus = focus;
-        MissionTypeId = string.IsNullOrWhiteSpace(missionTypeId) ? null : missionTypeId.Trim();
-    }
-
-    public ScoutMissionBehavior Behavior { get; }
-    public ScoutMissionStatus WhenStatus { get; }
-    public ScoutMissionStatus Outcome { get; }
-    public ScoutMissionFocus? Focus { get; }
-    public string? MissionTypeId { get; }
-    public bool Matches(ScoutMissionState mission) => Behavior == mission.Behavior && WhenStatus == mission.Status && (!Focus.HasValue || Focus.Value == mission.Focus) && (MissionTypeId == null || MissionTypeId == mission.MissionTypeId);
-}
-
 /// <summary>JSON-authored order constraints for a scout mission category.</summary>
 public sealed class ScoutMissionTypeDefinition
 {
@@ -699,28 +680,35 @@ public sealed class ScoutReportTemplateDefinition
 
 public sealed class ScoutContentDefinitionSet
 {
-    private readonly List<ScoutOutcomeRuleDefinition> outcomeRules;
+    private readonly List<ScoutDangerOdds> dangerOdds;
     private readonly List<ScoutReportTemplateDefinition> reportTemplates;
     private readonly Dictionary<string, ScoutMissionTypeDefinition> missionTypes;
     private readonly Dictionary<ScoutMissionFocus, ScoutFocusDefinition> focuses;
 
     public ScoutContentDefinitionSet(
-        IEnumerable<ScoutOutcomeRuleDefinition>? outcomeRules = null,
+        IEnumerable<ScoutDangerOdds>? dangerOdds = null,
         IEnumerable<ScoutReportTemplateDefinition>? reportTemplates = null,
         IEnumerable<ScoutMissionTypeDefinition>? missionTypes = null,
-        IEnumerable<ScoutFocusDefinition>? focuses = null)
+        IEnumerable<ScoutFocusDefinition>? focuses = null,
+        ScoutMissingRules? missingRules = null)
     {
-        this.outcomeRules = (outcomeRules ?? Enumerable.Empty<ScoutOutcomeRuleDefinition>()).ToList();
+        MissingRules = missingRules ?? ScoutMissingRules.Default;
+        this.dangerOdds = (dangerOdds ?? Enumerable.Empty<ScoutDangerOdds>()).ToList();
         this.reportTemplates = (reportTemplates ?? Enumerable.Empty<ScoutReportTemplateDefinition>()).ToList();
         this.missionTypes = (missionTypes ?? Enumerable.Empty<ScoutMissionTypeDefinition>()).ToDictionary(definition => definition.Id, StringComparer.Ordinal);
         this.focuses = (focuses ?? Enumerable.Empty<ScoutFocusDefinition>()).ToDictionary(definition => definition.Focus);
     }
 
-    public ScoutOutcomeRuleDefinition? FindOutcome(ScoutMissionState mission)
+    /// <summary>How a scout with this behaviour fares in a danger of this severity (core concept 6.3).</summary>
+    public ScoutDangerOdds? FindOdds(ScoutMissionBehavior behavior, ScoutDangerSeverity severity)
     {
-        return outcomeRules.FirstOrDefault(rule => rule.Matches(mission) && rule.Focus.HasValue)
-            ?? outcomeRules.FirstOrDefault(rule => rule.Matches(mission));
+        return dangerOdds.FirstOrDefault(item => item.Behavior == behavior && item.Severity == severity);
     }
+
+    public IReadOnlyList<ScoutDangerOdds> DangerOdds => dangerOdds;
+
+    /// <summary>How long missing scouts hold out and how often they make it back alone (core concept 6.3).</summary>
+    public ScoutMissingRules MissingRules { get; }
 
     public ScoutReportTemplateDefinition? FindReport(ScoutMissionState mission, ScoutMissionStatus outcome)
     {
@@ -848,6 +836,7 @@ public static class CrossSystemDataLoader
         var scoutMissionTypes = new List<ScoutMissionTypeDto>();
         var scoutFocuses = new List<ScoutFocusDto>();
         var scoutOutcomeRules = new List<ScoutOutcomeRuleDto>();
+        ScoutMissingRulesDto? scoutMissingRules = null;
         var scoutReportTemplates = new List<ScoutReportTemplateDto>();
 
         foreach (var json in jsonDocuments)
@@ -880,7 +869,10 @@ public static class CrossSystemDataLoader
                 case "faction-territory-entry-rules": factionTerritoryEntryRules.AddRange(items.ToObject<List<FactionTerritoryEntryRuleDto>>()!); break;
                 case "scout-mission-types": scoutMissionTypes.AddRange(items.ToObject<List<ScoutMissionTypeDto>>()!); break;
                 case "scout-focuses": scoutFocuses.AddRange(items.ToObject<List<ScoutFocusDto>>()!); break;
-                case "scout-outcome-rules": scoutOutcomeRules.AddRange(items.ToObject<List<ScoutOutcomeRuleDto>>()!); break;
+                case "scout-outcome-rules":
+                    scoutOutcomeRules.AddRange(items.ToObject<List<ScoutOutcomeRuleDto>>()!);
+                    if (envelope["missingScouts"] is JObject missingRules) scoutMissingRules = missingRules.ToObject<ScoutMissingRulesDto>();
+                    break;
                 case "scout-report-templates": scoutReportTemplates.AddRange(items.ToObject<List<ScoutReportTemplateDto>>()!); break;
                 case "world-generation-presets": break;
                 case "world-generation-option-presets": break;
@@ -1037,23 +1029,37 @@ public static class CrossSystemDataLoader
             throw new LocationDataException("Scout mission type and scout focus compatibility disagree.");
         }
 
-        var builtScoutOutcomes = scoutOutcomeRules.Select(item => new ScoutOutcomeRuleDefinition(
-            ParseEnum<ScoutMissionBehavior>(Require(item.Behavior, "scoutOutcome.behavior"), "scoutOutcome.behavior"),
-            ParseEnum<ScoutMissionStatus>(Require(item.WhenStatus, "scoutOutcome.whenStatus"), "scoutOutcome.whenStatus"),
-            ParseEnum<ScoutMissionStatus>(Require(item.Outcome, "scoutOutcome.outcome"), "scoutOutcome.outcome"),
-            string.IsNullOrWhiteSpace(item.Focus) ? null : ParseEnum<ScoutMissionFocus>(Require(item.Focus, "scoutOutcome.focus"), "scoutOutcome.focus"), item.MissionTypeId)).ToList();
+        var builtScoutOutcomes = scoutOutcomeRules.Select(item => new ScoutDangerOdds(
+            ParseEnum<ScoutMissionBehavior>(Require(item.Behavior, "scoutOdds.behavior"), "scoutOdds.behavior"),
+            ParseEnum<ScoutDangerSeverity>(Require(item.Severity, "scoutOdds.severity"), "scoutOdds.severity"),
+            (item.ZeroStars ?? throw new LocationDataException("scoutOdds.zeroStars is required.")).ToPoint(),
+            (item.FiveStars ?? throw new LocationDataException("scoutOdds.fiveStars is required.")).ToPoint())).ToList();
+        if (builtScoutOutcomes.Count > 0)
+        {
+            var oddsErrors = ScoutDangerRules.Validate(builtScoutOutcomes);
+            if (oddsErrors.Count > 0) throw new LocationDataException(string.Join(" ", oddsErrors));
+        }
+        ScoutMissingRules? builtMissingRules = null;
+        if (scoutMissingRules != null)
+        {
+            builtMissingRules = new ScoutMissingRules(
+                scoutMissingRules.HoldOutDays ?? throw new LocationDataException("missingScouts.holdOutDays is required."),
+                scoutMissingRules.SelfReturnZeroStars ?? throw new LocationDataException("missingScouts.selfReturnZeroStars is required."),
+                scoutMissingRules.SelfReturnFiveStars ?? throw new LocationDataException("missingScouts.selfReturnFiveStars is required."));
+            var missingErrors = builtMissingRules.Validate();
+            if (missingErrors.Count > 0) throw new LocationDataException(string.Join(" ", missingErrors));
+        }
         var builtScoutReports = scoutReportTemplates.Select(item => new ScoutReportTemplateDefinition(
             ParseEnum<ScoutMissionFocus>(Require(item.Focus, "scoutReport.focus"), "scoutReport.focus"),
             ParseEnum<ScoutMissionStatus>(Require(item.Outcome, "scoutReport.outcome"), "scoutReport.outcome"),
             Require(item.Title, "scoutReport.title"), Require(item.Body, "scoutReport.body"), Require(item.Hint, "scoutReport.hint"), item.MissionTypeId)).ToList();
 
-        if (builtScoutMissionTypes.Count > 0 && (builtScoutOutcomes.Any(rule => rule.MissionTypeId != null && !builtScoutMissionTypes.Any(mission => mission.Id == rule.MissionTypeId))
-            || builtScoutReports.Any(template => template.MissionTypeId != null && !builtScoutMissionTypes.Any(mission => mission.Id == template.MissionTypeId))))
+        if (builtScoutMissionTypes.Count > 0 && (builtScoutReports.Any(template => template.MissionTypeId != null && !builtScoutMissionTypes.Any(mission => mission.Id == template.MissionTypeId))))
         {
             throw new LocationDataException("Scout content references an unknown scout mission type.");
         }
 
-        return new CrossSystemDataBundle(new EvidenceDefinitionSet(definitions), builtSignatures, builtFactionProfiles, new ScoutContentDefinitionSet(builtScoutOutcomes, builtScoutReports, builtScoutMissionTypes, builtScoutFocuses), builtTriggers, builtConsequences, builtReactionRules, builtTerritoryEntryRules);
+        return new CrossSystemDataBundle(new EvidenceDefinitionSet(definitions), builtSignatures, builtFactionProfiles, new ScoutContentDefinitionSet(builtScoutOutcomes, builtScoutReports, builtScoutMissionTypes, builtScoutFocuses, builtMissingRules), builtTriggers, builtConsequences, builtReactionRules, builtTerritoryEntryRules);
     }
 
     private static IReadOnlyList<ConsequenceBranchDefinition> BuildConsequenceBranches(ConsequenceDefinitionDto dto)
@@ -1355,10 +1361,29 @@ public static class CrossSystemDataLoader
     private sealed class ScoutOutcomeRuleDto
     {
         public string? Behavior { get; set; }
-        public string? WhenStatus { get; set; }
-        public string? Outcome { get; set; }
-        public string? Focus { get; set; }
-        public string? MissionTypeId { get; set; }
+        public string? Severity { get; set; }
+        public ScoutOddsPointDto? ZeroStars { get; set; }
+        public ScoutOddsPointDto? FiveStars { get; set; }
+    }
+
+    private sealed class ScoutMissingRulesDto
+    {
+        public int? HoldOutDays { get; set; }
+        public int? SelfReturnZeroStars { get; set; }
+        public int? SelfReturnFiveStars { get; set; }
+    }
+
+    private sealed class ScoutOddsPointDto
+    {
+        public int Late { get; set; }
+        public int Injured { get; set; }
+        public int Missing { get; set; }
+
+        public ScoutOddsPoint ToPoint()
+        {
+            try { return new ScoutOddsPoint(Late, Injured, Missing); }
+            catch (ArgumentException ex) { throw new LocationDataException(ex.Message); }
+        }
     }
 
     private sealed class ScoutMissionTypeDto

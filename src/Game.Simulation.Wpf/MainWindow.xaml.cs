@@ -255,11 +255,11 @@ public partial class MainWindow : Window
             DirectionalScoutList.SelectedItems.Add(scout);
         }
 
-        DirectionalMissionList.ItemsSource = game.Expedition.ScoutMissions
+        DirectionalMissionList.ItemsSource = game.ScoutMissions
             .Where(mission => mission.MissionTypeId == "directional-recon")
             .Select(mission => $"{string.Join(" + ", mission.ScoutMemberIds.Select(id => MemberName(game, id)))} | {mission.Direction}, {mission.DurationDays} Tag(e), {mission.Focus}, {mission.Behavior} | Rückkehr Tag {mission.ExpectedReturnWorldDay} | {mission.Status}")
             .ToList();
-        var directionalMissionIds = game.Expedition.ScoutMissions
+        var directionalMissionIds = game.ScoutMissions
             .Where(mission => mission.MissionTypeId == "directional-recon")
             .Select(mission => mission.Id).ToHashSet(StringComparer.Ordinal);
         DirectionalReportList.ItemsSource = game.Knowledge.ScoutReports
@@ -646,7 +646,7 @@ public partial class MainWindow : Window
         var game = playback.Session.Game;
         CompleteExpeditionButton.IsEnabled = game.Expedition.Status == ExpeditionStatus.Active &&
             game.Expedition.Position == game.Base.Location &&
-            game.Expedition.ScoutMissions.All(mission => mission.Status is not (ScoutMissionStatus.Active or ScoutMissionStatus.Overdue));
+            game.ScoutMissions.All(mission => mission.Status is not (ScoutMissionStatus.Active or ScoutMissionStatus.Overdue));
 
         var selectedId = (MemorialList.SelectedItem as MemorialEntry)?.Id;
         var entries = game.Base.LostExpeditions.Select(record => new MemorialEntry(record)).ToList();

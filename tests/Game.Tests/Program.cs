@@ -103,6 +103,10 @@ var noticingSceneTests = new NoticingSceneTests();
 noticingSceneTests.RunAll();
 var hazardTests = new HazardTests();
 hazardTests.RunAll();
+var scoutExperienceTests = new ScoutExperienceTests();
+scoutExperienceTests.RunAll();
+var missingScoutTests = new MissingScoutTests();
+missingScoutTests.RunAll();
 var factionContactSceneTests = new FactionContactSceneTests();
 factionContactSceneTests.RunAll();
 var scoutReturnSceneTests = new ScoutReturnSceneTests();
@@ -1055,7 +1059,7 @@ internal sealed class SendScoutMissionCommandTests
             ScoutMissionBehavior.Cautious);
 
         AssertTrue(result.Success, "Scout mission succeeds");
-        AssertEqual(1, game.Expedition.ScoutMissions.Count, "Mission count");
+        AssertEqual(1, game.ScoutMissions.Count, "Mission count");
         AssertEqual(ExpeditionMemberStatus.Assigned, game.Expedition.FindMember("scout-1")!.Status, "Scout is assigned");
         AssertEqual(3, result.Mission!.ExpectedReturnWorldDay, "Expected return day");
         AssertEqual(ScoutDirection.NorthEast, result.Mission.Direction, "Mission direction");
@@ -1076,7 +1080,7 @@ internal sealed class SendScoutMissionCommandTests
             ScoutMissionBehavior.Balanced);
 
         AssertFalse(result.Success, "Non-scout rejected");
-        AssertEqual(0, game.Expedition.ScoutMissions.Count, "No mission added");
+        AssertEqual(0, game.ScoutMissions.Count, "No mission added");
         AssertEqual(ExpeditionMemberStatus.Available, game.Expedition.FindMember("guard-1")!.Status, "Guard remains available");
     }
 
@@ -1089,7 +1093,7 @@ internal sealed class SendScoutMissionCommandTests
         var result = command.Execute(game, new[] { "scout-1" }, ScoutDirection.West, 1, ScoutMissionFocus.Route, ScoutMissionBehavior.Bold);
 
         AssertFalse(result.Success, "Assigned scout rejected");
-        AssertEqual(1, game.Expedition.ScoutMissions.Count, "No second mission added");
+        AssertEqual(1, game.ScoutMissions.Count, "No second mission added");
     }
 
     private static void ScoutMissionDurationMustBeAllowed()
@@ -1106,7 +1110,7 @@ internal sealed class SendScoutMissionCommandTests
             ScoutMissionBehavior.Balanced);
 
         AssertFalse(result.Success, "Too long mission rejected");
-        AssertEqual(0, game.Expedition.ScoutMissions.Count, "No mission added");
+        AssertEqual(0, game.ScoutMissions.Count, "No mission added");
     }
 
     private static void InactiveExpeditionCannotSendScouts()
@@ -1125,7 +1129,7 @@ internal sealed class SendScoutMissionCommandTests
 
         AssertFalse(result.Success, "Inactive expedition scout mission rejected");
         AssertEqual(ExpeditionMemberStatus.Available, game.Expedition.FindMember("scout-1")!.Status, "Scout remains available in base");
-        AssertEqual(0, game.Expedition.ScoutMissions.Count, "No mission added");
+        AssertEqual(0, game.ScoutMissions.Count, "No mission added");
     }
 
     private static void GameApplicationCanSendTutorialScoutMission()
@@ -1142,7 +1146,7 @@ internal sealed class SendScoutMissionCommandTests
             ScoutMissionBehavior.Cautious);
 
         AssertTrue(result.Success, "Application scout mission succeeds");
-        AssertEqual(1, game.Expedition.ScoutMissions.Count, "Application mission count");
+        AssertEqual(1, game.ScoutMissions.Count, "Application mission count");
         AssertEqual(ExpeditionMemberStatus.Assigned, game.Expedition.FindMember("scout-1")!.Status, "First tutorial scout assigned");
         AssertEqual(ExpeditionMemberStatus.Assigned, game.Expedition.FindMember("scout-2")!.Status, "Second tutorial scout assigned");
     }
@@ -1203,7 +1207,8 @@ internal sealed class EndDayCommandTests
         RepeatedScoutRouteDoesNotFarmUnsecuredKnowledge();
         BalancedScoutCanBecomeOverdueThenReturn();
         BoldScoutCanReturnInjured();
-        BoldRuinScoutCanGoMissing();
+        BoldScoutCanGoMissingInSevereDanger();
+        ScoutWithoutDangerAlwaysReturnsOnTime();
     }
 
     private static void EndDayAdvancesWorldAndExpeditionDay()
@@ -1303,11 +1308,13 @@ internal sealed class EndDayCommandTests
     private static void BalancedScoutCanBecomeOverdueThenReturn()
     {
         var game = CreateEndDayTestGame(supplies: 10, movementPoints: 4, maxMovementPoints: 4);
+        game.World.AddHazard(new HazardState("h-scree", "test-scree", new HazardFootprint(new HexCoord(2, 0), 1, 0)));
         new SendScoutMissionCommand().Execute(game, new[] { "scout" }, ScoutDirection.East, 1, ScoutMissionFocus.Route, ScoutMissionBehavior.Balanced);
+        var endDay = ScoutEndDay(ScoutMissionBehavior.Balanced, ScoutDangerSeverity.Light, new ScoutOddsPoint(100, 0, 0));
 
-        var firstDay = new EndDayCommand().Execute(game);
+        var firstDay = endDay.Execute(game);
         var statusAfterFirstDay = game.Expedition.FindMember("scout")!.Status;
-        var secondDay = new EndDayCommand().Execute(game);
+        var secondDay = endDay.Execute(game);
 
         AssertEqual(ScoutMissionStatus.Overdue, firstDay.ScoutResolutions[0].Status, "Balanced scout overdue first");
         AssertEqual(ExpeditionMemberStatus.Assigned, statusAfterFirstDay, "Scout remains unavailable while overdue");
@@ -1324,30 +1331,66 @@ internal sealed class EndDayCommandTests
     private static void BoldScoutCanReturnInjured()
     {
         var game = CreateEndDayTestGame(supplies: 10, movementPoints: 4, maxMovementPoints: 4);
+        game.World.AddHazard(new HazardState("h-scree", "test-scree", new HazardFootprint(new HexCoord(2, 0), 1, 0)));
         new SendScoutMissionCommand().Execute(game, new[] { "scout" }, ScoutDirection.East, 1, ScoutMissionFocus.FactionSigns, ScoutMissionBehavior.Bold);
 
-        var result = new EndDayCommand().Execute(game);
+        var result = ScoutEndDay(ScoutMissionBehavior.Bold, ScoutDangerSeverity.Light, new ScoutOddsPoint(0, 100, 0)).Execute(game);
 
         AssertEqual(ScoutMissionStatus.ReturnedInjured, result.ScoutResolutions[0].Status, "Bold scout injured");
+        AssertTrue(game.Knowledge.ScoutReports[0].Body.Contains("verletzt", StringComparison.Ordinal), "The report tells what happened on the way");
         AssertEqual(ExpeditionMemberStatus.Injured, game.Expedition.FindMember("scout")!.Status, "Scout marked injured");
         AssertEqual(1, game.Knowledge.ScoutReports.Count, "Injured scout report stored");
         AssertEqual(DeliveredScoutStatus.Injured, game.Knowledge.DeliveredMissionOutcomes.Single().ParticipantOutcomes.Single().DeliveredStatus,
             "Injury is retained in the delivered outcome");
     }
 
-    private static void BoldRuinScoutCanGoMissing()
+    private static void ScoutWithoutDangerAlwaysReturnsOnTime()
+    {
+        foreach (var behavior in new[] { ScoutMissionBehavior.Cautious, ScoutMissionBehavior.Balanced, ScoutMissionBehavior.Bold })
+        {
+            var game = CreateEndDayTestGame(supplies: 10, movementPoints: 4, maxMovementPoints: 4);
+            new SendScoutMissionCommand().Execute(game, new[] { "scout" }, ScoutDirection.East, 1, ScoutMissionFocus.Ruins, behavior);
+            var result = ScoutEndDay(behavior, ScoutDangerSeverity.Severe, new ScoutOddsPoint(0, 0, 0)).Execute(game);
+            AssertEqual(ScoutMissionStatus.Returned, result.ScoutResolutions[0].Status, $"Without a danger on the route a {behavior} scout returns on time and unhurt");
+        }
+    }
+
+    private static void BoldScoutCanGoMissingInSevereDanger()
     {
         var game = CreateEndDayTestGame(supplies: 10, movementPoints: 4, maxMovementPoints: 4);
+        game.World.AddHazard(new HazardState("h-storm", "test-storm", new HazardFootprint(new HexCoord(2, 0), 1, 0, null, 0, 1, 5)));
         new SendScoutMissionCommand().Execute(game, new[] { "scout" }, ScoutDirection.East, 1, ScoutMissionFocus.Ruins, ScoutMissionBehavior.Bold);
 
-        var result = new EndDayCommand().Execute(game);
+        var result = ScoutEndDay(ScoutMissionBehavior.Bold, ScoutDangerSeverity.Severe, new ScoutOddsPoint(0, 0, 100)).Execute(game);
 
-        AssertEqual(ScoutMissionStatus.Missing, result.ScoutResolutions[0].Status, "Bold ruin scout missing");
+        AssertEqual(ScoutMissionStatus.Missing, result.ScoutResolutions[0].Status, "Bold scout in a storm missing");
         AssertEqual(ExpeditionMemberStatus.Missing, game.Expedition.FindMember("scout")!.Status, "Scout marked missing");
         AssertEqual(0, game.Knowledge.ScoutReports.Count, "Missing scout creates no report");
         AssertEqual(0, game.Expedition.UnsecuredKnowledge, "Missing scout adds no unsecured knowledge");
         AssertEqual(DeliveredScoutStatus.Missing, game.Knowledge.DeliveredMissionOutcomes.Single().ParticipantOutcomes.Single().DeliveredStatus,
             "Missing notice has a persistent delivered outcome without inventing a report");
+    }
+
+    private static readonly HazardDefinitionSet ScoutTestHazards = new(new[]
+    {
+        new HazardDefinition("test-storm", HazardKind.Weather, "n", "n", new HazardEffect(0, false, true, 0), new[] { TerrainType.Grassland },
+            radius: 0, warningDays: 1, minActiveDays: 1, maxActiveDays: 1, driftIntervalDays: 1, dailyFormationPercent: 0, maxConcurrent: 1),
+        new HazardDefinition("test-scree", HazardKind.Path, "n", "n", new HazardEffect(2, false, false, 0), new[] { TerrainType.Grassland })
+    });
+
+    /// <summary>An end-day command whose scouts meet exactly the given odds for one behaviour and severity.</summary>
+    private static EndDayCommand ScoutEndDay(ScoutMissionBehavior behavior, ScoutDangerSeverity severity, ScoutOddsPoint odds)
+    {
+        var all = new List<ScoutDangerOdds>();
+        foreach (var b in new[] { ScoutMissionBehavior.Cautious, ScoutMissionBehavior.Balanced, ScoutMissionBehavior.Bold })
+        foreach (var s in new[] { ScoutDangerSeverity.Light, ScoutDangerSeverity.Severe })
+        {
+            var point = b == behavior && s == severity ? odds : new ScoutOddsPoint(0, 0, 0);
+            all.Add(new ScoutDangerOdds(b, s, point, point));
+        }
+
+        var resolution = new ScoutMissionResolutionService(scoutContent: new ScoutContentDefinitionSet(all), hazards: ScoutTestHazards);
+        return new EndDayCommand(scoutMissionResolutionService: resolution);
     }
 
     private static GameState CreateEndDayTestGame(int supplies, int movementPoints, int maxMovementPoints, bool expeditionAtBase = false)
@@ -2340,8 +2383,15 @@ internal sealed class EventQueueCommandTests
             ScoutMissionFocus.Survey,
             ScoutMissionBehavior.Balanced);
         AssertTrue(send.Success, "Scout mission sent");
+        // A scree slope on the route; with these odds the scout has to wait (core concept 6.3).
+        game.World.AddHazard(new HazardState("h-scree", "test-scree", new HazardFootprint(game.Expedition.Position + new HexCoord(1, 0), 1, 0)));
+        var hazards = new HazardDefinitionSet(new[] { new HazardDefinition("test-scree", HazardKind.Path, "n", "n", new HazardEffect(2, false, false, 0), new[] { TerrainType.Grassland }) });
+        var odds = new List<ScoutDangerOdds>();
+        foreach (var behavior in new[] { ScoutMissionBehavior.Cautious, ScoutMissionBehavior.Balanced, ScoutMissionBehavior.Bold })
+        foreach (var severity in new[] { ScoutDangerSeverity.Light, ScoutDangerSeverity.Severe })
+            odds.Add(new ScoutDangerOdds(behavior, severity, new ScoutOddsPoint(100, 0, 0), new ScoutOddsPoint(100, 0, 0)));
 
-        var result = new EndDayCommand().Execute(game);
+        var result = new EndDayCommand(scoutMissionResolutionService: new ScoutMissionResolutionService(scoutContent: new ScoutContentDefinitionSet(odds), hazards: hazards)).Execute(game);
 
         AssertTrue(result.Success, "End day succeeds");
         AssertEqual(1, game.Events.PendingCount, "Scout overdue queues an event");
@@ -2823,7 +2873,7 @@ internal sealed class BaseGameplayCommandTests
         var game = TutorialGameFactory.Create();
         var sela = game.Roster.FindMember("medic-1")!;
 
-        AssertEqual(5, sela.Level, "Roster member carries a level");
+        AssertEqual(2, sela.Stars, "Roster member carries stars");
         AssertTrue(sela.Skills.Count > 0, "Roster member carries skills");
         AssertTrue(sela.Gear.Count > 0, "Roster member carries gear");
         AssertTrue(!string.IsNullOrWhiteSpace(sela.Bio), "Roster member carries a bio");

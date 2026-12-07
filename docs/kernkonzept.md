@@ -71,8 +71,9 @@ Dasselbe Wissen öffnet später die Höhle und hilft beim ersten Kontakt mit den
 - Einwohner und Orte reagieren nach **festen Regeln**. Wer die Regeln kennt, kann die Reaktion
   vorhersagen. Ortsaktionen haben feste Ergebnisse; verschiedene Ausgänge entstehen durch verschiedene
   Vorgehen mit verschiedenen Voraussetzungen.
-- **Es gibt keinen Zufall, der während des Spiels über Erfolg oder Scheitern entscheidet**, auch nicht
-  auf Reisen und nicht bei Kundschaftern.
+- **Es gibt keinen Zufall, der während des Spiels über Erfolg oder Scheitern der Expedition
+  entscheidet**, auch nicht auf Reisen. Einzige Ausnahme sind vorausgeschickte Kundschafter (siehe
+  unten und Abschnitt 6.3).
 - **Gefahren sind Teil der Welt** und vorher erkennbar: Wetter zieht auf, ein Weg ist gefährlich, ein
   Gebiet wird bewacht. Kundschafter, Einwohner, Zeichen und das Gelände selbst warnen davor.
 - Wer trotz Warnung geht, trägt **sichere Folgen**: Wer in das angekündigte Unwetter zieht, sitzt fünf
@@ -81,7 +82,14 @@ Dasselbe Wissen öffnet später die Höhle und hilft beim ersten Kontakt mit den
 - Wer ins **Unbekannte** geht, weiß, dass es unbekannt ist. Auch dort haben schwere Folgen Vorzeichen,
   die man rechtzeitig sehen kann, etwa eine Wolkenwand am Vortag.
 - **Zufall bestimmt nie das Vorankommen der Expedition**: nicht, was eine Handlung bewirkt, nicht, was
-  ein Kundschafter erlebt, nicht, was auf einem Weg passiert.
+  auf einem Weg passiert.
+- **Ausnahme Kundschafter** (Entscheidung vom 6. Dezember 2026): Wer einen Kundschafter vorausschickt,
+  geht bewusst ein Risiko ein. Zufall wirkt nur, wenn der Kundschafter auf seinem Weg auf eine Gefahr
+  trifft (Unwetter, gefährlicher Weg, bewachtes Gebiet). Ohne Gefahr kommt er pünktlich und heil
+  zurück. Wie es ausgeht, hängt von seiner **Erfahrung**, seinem **Verhalten** und der Art der Gefahr
+  ab. Der Zufall kommt aus dem Startwert der Welt, ist reproduzierbar und lässt sich nicht neu
+  auswürfeln. Vor dem Aussenden ist das Risiko in Worten erkennbar, danach erzählt der Bericht, was
+  geschah.
 - **Die Welt entwickelt sich dagegen auch mit Zufall** (Entscheidung vom 6. Dezember 2026): Unwetter
   entstehen und ziehen weiter, Völker übernehmen oder verlassen Gebiete, Orte verändern sich mit der
   Zeit. Dieser Zufall kommt aus dem Startwert der Welt und ist reproduzierbar. Er trifft die Expedition
@@ -263,8 +271,10 @@ Jede Fraktion hat einen Ruf in fünf Stufen: **feindlich, fremd, geduldet, willk
   emotional zählen.
 - Jedes Mitglied hat eine **dauerhafte Lebensgeschichte**: Expeditionen, Verletzungen, Funde,
   Begegnungen. Sie darf beliebig lang werden; die Oberfläche hält sie lesbar.
-- Mitglieder sammeln **Erfahrung** (Sterne 0 bis 3), vor allem durch Rückkehr. Erfahrene Leute sind
-  schwer zu ersetzen.
+- Mitglieder sammeln **Erfahrung** (Sterne 0 bis 5, Entscheidung vom 6. Dezember 2026): durch die
+  Rückkehr von einer Expedition und dadurch, dass sie Gefahren überstehen. Wer genug erlebt hat,
+  bekommt einen Stern. Erfahrene Leute sind schwer zu ersetzen; ein erfahrener Kundschafter weiß in
+  Unwetter und gefährlichem Gebiet, was zu tun ist, und kommt meist heil durch.
 - Mitglieder kommentieren unterwegs, was sie bemerken. Das ist Hinweis, Charakter und Hilfesystem
   zugleich.
 - Es gibt genau **eine Expedition**. Sie lässt sich nicht teilen; nur Kundschafter verlassen sie
@@ -291,16 +301,30 @@ Kundschafter können **von der Basis oder von der Expedition aus** vorausgeschic
 - **Das Abwägen:** Wer unterwegs ist, **fehlt in der Gruppe**. Schickt man Mara voraus, kann sie in
   Halven nicht auf die Speere am Pfahl hinweisen und an der Schlucht nicht klettern. Dafür kommt sie
   mit Wissen zurück, das die Gruppe sonst nicht hätte.
-- Kundschafter bringen: Orte in der Richtung (als Hinweis oder mit Namen), Spuren, Warnzeichen,
-  Einschätzungen von Wegen und Gebieten. **Berichte enthalten Hinweise, keine Lösungen.** Ihre
-  Verlässlichkeit hängt von Erfahrung, Verhalten, Dauer und bekanntem Gelände ab.
+- Kundschafter bringen: Orte in der Richtung (als Hinweis oder mit Namen), Spuren, Grenzen, gesehene
+  Unwetter und gefährliche Wege. **Berichte enthalten Hinweise, keine Lösungen.** Was im Bericht
+  steht, ist wahr; wie genau er ist, hängt von Erfahrung, Verhalten und Dauer ab.
 - Auch Kundschafter treffen auf die **Regeln der Völker**: Grenzwächter stellen sie, die Grauen meiden
-  sie oder führen sie im Kreis. Was sie erleben, folgt den Regeln der Welt, ihrem Verhalten und dem,
-  was in ihrer Richtung liegt. Wer einen Kundschafter riskant in ein angekündigtes Unwetter oder ein
-  bewachtes Gebiet schickt, entscheidet sich für die Folgen; Pech gibt es auch für Kundschafter nicht.
-- Ausgänge: pünktlich zurück, verspätet, verletzt, vermisst, gefangen. Wer nicht zurückkommt, erzeugt
-  Ungewissheit („Mara hätte heute zurück sein sollen.“) und hinterlässt Spuren, die man später finden
-  kann.
+  sie oder führen sie im Kreis. Ob ein Kundschafter auf eine Gefahr trifft, folgt aus der Welt in
+  seiner Richtung. **Wie er sie übersteht, ist Erfahrung und etwas Glück** (Abschnitt 3.2):
+  - Vorsichtig wartet er ab oder geht außen herum: oft später, nie verletzt.
+  - Normal kommt er meist durch; unerfahren auch mal später oder verletzt.
+  - Riskant geht er hindurch und sieht mehr; unerfahren wird er oft verletzt, in schweren Gefahren
+    kann er verschollen gehen. Erfahren kommt er meist heil durch.
+  - Ohne Gefahr auf dem Weg kommt jeder pünktlich und heil zurück.
+- Ausgänge: pünktlich zurück, verspätet, verletzt, verschollen. Wer nicht zurückkommt, erzeugt
+  Ungewissheit („Mara hätte heute zurück sein sollen.“).
+- **Verschollene** (Owner-Entscheidung vom 7. Dezember 2026) bleiben verletzt an der Stelle der Gefahr
+  zurück. Sie gelten als vermisst, bis man sie findet oder sie zurückkehren:
+  - Die Karte zeigt eine eigene Markierung „{Name} verschollen“ in der **ungefähren Gegend**, nicht auf
+    dem genauen Feld. Namen sind in allen Texten Platzhalter, denn es gibt viele Kundschafter. Gefunden wird ein Verschollener, wenn eine Expedition (auch eine spätere) bis an
+    sein Feld herankommt. Ein Kundschafter mit Schwerpunkt „Vermisste“ kann die Stelle genau ausmachen.
+  - **Verletzt hält er sich nur begrenzt** (Zeit, die in den Daten steht); der Bericht sagt das
+    vorher in Worten. Wer ihn rechtzeitig findet, nimmt ihn verletzt mit; danach findet man ihn tot.
+  - Ein Verschollener kann es **verletzt auch allein zurückschaffen**, zu dem, der ihn geschickt hat,
+    oder in die Basis. Ob und wann, entscheidet der Zufall aus dem Startwert, gewichtet nach Erfahrung
+    (Ausnahme aus Abschnitt 3.2). Bis dahin gilt er als vermisst.
+  - Festgehalten bei einem Volk zu sein, kommt später mit den Ruf-Stufen als eigene Variante dazu.
 - Kundschafter kehren zu dem zurück, der sie geschickt hat. Wer aus der Basis schickt, kann warten
   (Zeit vergeht, die Welt verändert sich) oder ohne den Kundschafter aufbrechen.
 - Völker können Kundschafter entdecken. Das wirkt auf den Ruf.
@@ -441,7 +465,8 @@ Aufbauspiel und keine Wirtschaft.
   Optionen nur bei fehlenden Kosten (Vorräte, Medizin) und bei Ruf-Schwellen gezeigt, damit der Spieler
   die Regel lernt.
 - Eigene Bereiche für **Ruf**, **Hauptziel** (gefundene Schlüssel) und **offene Fragen**.
-- **Berichte von Kundschaftern** sind lesbar: Text plus strukturierte Hinweise, mit Verlässlichkeit.
+- **Berichte von Kundschaftern** sind lesbar: Text plus strukturierte Hinweise. Keine Prozentzahlen;
+  Erfahrung und Risiko zeigen sich in Worten.
 - **Notizen und Markierungen** sind schnell anzulegen.
 - **Basis-Bildschirm** mit Gruppe, Aufbruch, Basisaktionen, Auswertung, Völkern und Archiv.
 - **Ehrlichkeit:** Keine verborgene Wahrheit in Tooltips, Farben oder Bildern. Entwickleransichten sind

@@ -31,6 +31,18 @@
       "label": "Ruinen und Orte",
       "description": "Alte Bauwerke, verschlossene Orte und auffaellige Strukturen suchen.",
       "compatibleMissionTypeIds": [ "directional-recon" ]
+    },
+    {
+      "id": "Hazards",
+      "label": "Gefahren",
+      "description": "Aufziehendes Wetter, Geroellhaenge, Suempfe und andere Gefahren auf dem Weg beobachten.",
+      "compatibleMissionTypeIds": [ "directional-recon" ]
+    },
+    {
+      "id": "MissingPersons",
+      "label": "Vermisste",
+      "description": "Nach Spuren verschollener Kundschafter suchen und ihre Lage genau ausmachen.",
+      "compatibleMissionTypeIds": [ "directional-recon" ]
     }
   ]
 }

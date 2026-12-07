@@ -9,6 +9,7 @@ namespace Game.Core
 public sealed class GameState
 {
     private readonly List<FactionState> factions;
+    private readonly List<ScoutMissionState> scoutMissions = new();
 
     public GameState(
         WorldState world,
@@ -66,6 +67,17 @@ public sealed class GameState
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Scout missions of the whole campaign. They outlive an expedition: scouts sent from the base
+    /// may still be out when the next expedition departs (core concept 6.3).
+    /// </summary>
+    public IReadOnlyList<ScoutMissionState> ScoutMissions => scoutMissions;
+
+    public void AddScoutMission(ScoutMissionState mission)
+    {
+        scoutMissions.Add(mission ?? throw new ArgumentNullException(nameof(mission)));
     }
 
     public void SetExpedition(ExpeditionState expedition)

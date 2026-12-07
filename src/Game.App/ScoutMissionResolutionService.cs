@@ -11,12 +11,35 @@ public sealed class ScoutMissionResolutionService
     private readonly EvidenceDefinitionSet? evidenceDefinitions;
     private readonly FactionSignatureDefinitionSet? factionSignatures;
     private readonly ScoutContentDefinitionSet? scoutContent;
+    private readonly HazardDefinitionSet hazards;
+    private readonly HazardTextResolver? hazardTexts;
+    private readonly ScoutTextResolver scoutTexts;
 
-    public ScoutMissionResolutionService(EvidenceDefinitionSet? evidenceDefinitions = null, FactionSignatureDefinitionSet? factionSignatures = null, ScoutContentDefinitionSet? scoutContent = null)
+    /// <summary>Odds used when no scout odds are authored; they follow the same content rules.</summary>
+    private static readonly ScoutDangerOdds[] DefaultOdds =
     {
+        new(ScoutMissionBehavior.Cautious, ScoutDangerSeverity.Light, new ScoutOddsPoint(50, 0, 0), new ScoutOddsPoint(10, 0, 0)),
+        new(ScoutMissionBehavior.Cautious, ScoutDangerSeverity.Severe, new ScoutOddsPoint(80, 0, 0), new ScoutOddsPoint(30, 0, 0)),
+        new(ScoutMissionBehavior.Balanced, ScoutDangerSeverity.Light, new ScoutOddsPoint(35, 10, 0), new ScoutOddsPoint(5, 0, 0)),
+        new(ScoutMissionBehavior.Balanced, ScoutDangerSeverity.Severe, new ScoutOddsPoint(45, 25, 0), new ScoutOddsPoint(10, 5, 0)),
+        new(ScoutMissionBehavior.Bold, ScoutDangerSeverity.Light, new ScoutOddsPoint(0, 30, 0), new ScoutOddsPoint(0, 5, 0)),
+        new(ScoutMissionBehavior.Bold, ScoutDangerSeverity.Severe, new ScoutOddsPoint(0, 45, 10), new ScoutOddsPoint(0, 10, 1))
+    };
+
+    public ScoutMissionResolutionService(
+        EvidenceDefinitionSet? evidenceDefinitions = null,
+        FactionSignatureDefinitionSet? factionSignatures = null,
+        ScoutContentDefinitionSet? scoutContent = null,
+        HazardDefinitionSet? hazards = null,
+        HazardTextResolver? hazardTexts = null,
+        ScoutTextResolver? scoutTexts = null)
+    {
+        this.scoutTexts = scoutTexts ?? ScoutTextResolver.BuiltIn;
         this.evidenceDefinitions = evidenceDefinitions;
         this.factionSignatures = factionSignatures;
         this.scoutContent = scoutContent;
+        this.hazards = hazards ?? HazardDefinitionSet.Empty;
+        this.hazardTexts = hazardTexts;
     }
 
     public IReadOnlyList<ScoutMissionResolutionResult> ResolveDueMissions(GameState game)
@@ -27,42 +50,335 @@ public sealed class ScoutMissionResolutionService
         }
 
         var results = new List<ScoutMissionResolutionResult>();
-        foreach (var mission in game.Expedition.ScoutMissions)
+        var day = game.World.WorldDay;
+        ReturnMissingScoutsAlone(game, results);
+        foreach (var mission in game.ScoutMissions.ToList())
         {
-            if (mission.Status != ScoutMissionStatus.Active && mission.Status != ScoutMissionStatus.Overdue)
+            if (mission.Status == ScoutMissionStatus.Active)
             {
-                continue;
-            }
-
-            if (game.World.WorldDay < mission.ExpectedReturnWorldDay)
-            {
-                continue;
-            }
-
-            var wasAlreadyOverdue = mission.Status == ScoutMissionStatus.Overdue;
-            var outcome = DetermineOutcome(mission, game.World.WorldDay);
-            mission.SetStatus(outcome);
-            ApplyMemberOutcome(game, mission, outcome);
-
-            ScoutReportState? report = null;
-            if (outcome == ScoutMissionStatus.Returned || outcome == ScoutMissionStatus.ReturnedInjured)
-            {
-                report = CreateReport(game, mission, outcome);
-                game.Knowledge.AddScoutReport(report);
-                AddLocationSurroundingsEvidence(game, mission, report);
-                AddDirectionalLeadEvidence(game, mission, report);
-                if (report.Leads.Count > 0 && game.Knowledge.ClaimKnowledgeSource(ScoutKnowledgeSourceId(mission)))
+                if (day < mission.ExpectedReturnWorldDay) continue;
+                var (outcome, danger) = DecideOnRoute(game, mission);
+                if (outcome == ScoutMissionStatus.Missing && danger != null)
                 {
-                    game.Expedition.AddUnsecuredKnowledge(outcome == ScoutMissionStatus.ReturnedInjured ? 2 : 3);
+                    LeaveMissing(game, mission, danger, results);
+                    continue;
+                }
+
+                if (outcome != ScoutMissionStatus.Overdue)
+                {
+                    Finish(game, mission, outcome, wasAlreadyOverdue: false, results);
+                    continue;
+                }
+
+                if (day < mission.DelayedUntilWorldDay)
+                {
+                    ApplyMemberOutcome(game, mission, ScoutMissionStatus.Overdue);
+                    RecordDeliveredOutcome(game, mission, ScoutMissionStatus.Overdue, null, wasAlreadyOverdue: false);
+                    results.Add(new ScoutMissionResolutionResult(mission.Id, ScoutMissionStatus.Overdue, null));
+                    continue;
                 }
             }
+            else if (mission.Status != ScoutMissionStatus.Overdue)
+            {
+                continue;
+            }
 
-            RecordDeliveredOutcome(game, mission, outcome, report, wasAlreadyOverdue);
-
-            results.Add(new ScoutMissionResolutionResult(mission.Id, outcome, report));
+            var returnDay = mission.DelayedUntilWorldDay ?? mission.ExpectedReturnWorldDay + 1;
+            if (day < returnDay) continue;
+            Finish(game, mission, ScoutMissionStatus.Returned, wasAlreadyOverdue: true, results);
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// Follows the scouts along their route. Whether they meet a danger follows from the world; only
+    /// then does seeded chance, weighted by experience and behaviour, decide how they fare (core
+    /// concept 3.2 and 6.3).
+    /// </summary>
+    private (ScoutMissionStatus Outcome, ScoutDanger? Danger) DecideOnRoute(GameState game, ScoutMissionState mission)
+    {
+        if (mission.MissionTypeId == "location-surroundings") return (ScoutMissionStatus.Returned, null);
+        var dangers = FindDangers(game, mission);
+        if (dangers.Count == 0)
+        {
+            mission.RecordEncounter(false, null);
+            return (ScoutMissionStatus.Returned, null);
+        }
+
+        var worst = dangers.OrderByDescending(item => item.Severity).ThenBy(item => item.WorldDay).First();
+        var stars = mission.ScoutMemberIds.Select(id => ScoutStars(game, mission, id)).DefaultIfEmpty(0).Max();
+        var odds = (scoutContent?.FindOdds(mission.Behavior, worst.Severity)
+            ?? DefaultOdds.First(item => item.Behavior == mission.Behavior && item.Severity == worst.Severity)).At(stars);
+        var roll = SeededChance.Pick(game.World.Random.Seed, 100, "scout-danger", mission.Id, mission.Origin.Q, mission.Origin.R);
+        var result = ScoutDangerRules.Resolve(odds, roll);
+
+        if (mission.Behavior != ScoutMissionBehavior.Cautious)
+        {
+            foreach (var factionId in dangers.Where(item => item.Kind == ScoutDangerKind.Territory).Select(item => item.SourceId).Distinct())
+            {
+                game.World.EscalateFactionAwareness(factionId, $"scout-route:{mission.Id}");
+            }
+        }
+
+        mission.RecordEncounter(true, Narrate(game, mission, worst, result));
+        switch (result)
+        {
+            case ScoutDangerResult.Missing:
+                return (ScoutMissionStatus.Missing, worst);
+            case ScoutDangerResult.Injured:
+                return (ScoutMissionStatus.ReturnedInjured, worst);
+            case ScoutDangerResult.Late:
+                mission.DelayUntil(mission.ExpectedReturnWorldDay + ScoutDangerRules.DelayDays(worst.Severity));
+                return (ScoutMissionStatus.Overdue, worst);
+            default:
+                return (ScoutMissionStatus.Returned, worst);
+        }
+    }
+
+    /// <summary>Dangers on the route, one step per day: weather and paths from the world, and foreign territory.</summary>
+    public IReadOnlyList<ScoutDanger> FindDangers(GameState game, ScoutMissionState mission)
+    {
+        if (game == null) throw new ArgumentNullException(nameof(game));
+        if (mission == null) throw new ArgumentNullException(nameof(mission));
+        var dangers = new List<ScoutDanger>();
+        var offset = mission.Direction.ToScoutOffset();
+        var sentDay = mission.ExpectedReturnWorldDay - mission.DurationDays;
+        var seenFactions = new HashSet<string>(StringComparer.Ordinal);
+        for (var step = 1; step <= mission.DurationDays; step++)
+        {
+            var tile = OffsetFromOrigin(mission.Origin, offset, step);
+            var day = sentDay + step;
+            foreach (var hazard in game.World.Hazards.OrderBy(item => item.Id, StringComparer.Ordinal))
+            {
+                var definition = hazards.Find(hazard.DefinitionId);
+                if (definition == null || !hazard.Footprint.AffectsOn(tile, day)) continue;
+                var severity = definition.Kind == HazardKind.Weather || definition.Effect.InjuresMember
+                    ? ScoutDangerSeverity.Severe
+                    : ScoutDangerSeverity.Light;
+                dangers.Add(new ScoutDanger(definition.Kind == HazardKind.Weather ? ScoutDangerKind.Weather : ScoutDangerKind.Path, severity, tile, day, hazard.Id));
+            }
+
+            if (game.World.Map.TryGetTile(tile, out var mapTile) && mapTile?.OwnerId is { } ownerId
+                && game.FindFaction(ownerId) is { } faction && seenFactions.Add(faction.Id))
+            {
+                var severity = faction.Anger > faction.Trust ? ScoutDangerSeverity.Severe : ScoutDangerSeverity.Light;
+                dangers.Add(new ScoutDanger(ScoutDangerKind.Territory, severity, tile, day, faction.Id));
+            }
+        }
+
+        return dangers;
+    }
+
+    private void Finish(GameState game, ScoutMissionState mission, ScoutMissionStatus outcome, bool wasAlreadyOverdue, List<ScoutMissionResolutionResult> results)
+    {
+        mission.SetStatus(outcome);
+        ApplyMemberOutcome(game, mission, outcome);
+        if (mission.MetDanger && outcome != ScoutMissionStatus.Missing)
+        {
+            foreach (var memberId in mission.ScoutMemberIds) GainScoutExperience(game, mission, memberId, MemberExperience.DangerPoints);
+        }
+
+        ScoutReportState? report = null;
+        if (outcome == ScoutMissionStatus.Returned || outcome == ScoutMissionStatus.ReturnedInjured)
+        {
+            report = DeliverReport(game, mission, outcome, toBase: mission.SentFromBase);
+        }
+
+        RecordDeliveredOutcome(game, mission, outcome, report, wasAlreadyOverdue);
+        results.Add(new ScoutMissionResolutionResult(mission.Id, outcome, report));
+    }
+
+    private ScoutReportState DeliverReport(GameState game, ScoutMissionState mission, ScoutMissionStatus outcome, bool toBase)
+    {
+        var report = CreateReport(game, mission, outcome);
+        game.Knowledge.AddScoutReport(report);
+        AddLocationSurroundingsEvidence(game, mission, report);
+        AddDirectionalLeadEvidence(game, mission, report);
+        if (report.Leads.Count > 0 && game.Knowledge.ClaimKnowledgeSource(ScoutKnowledgeSourceId(mission)))
+        {
+            var points = outcome == ScoutMissionStatus.ReturnedInjured ? 2 : 3;
+            if (toBase) game.Base.AddKnowledgePoints(points);
+            else game.Expedition.AddUnsecuredKnowledge(points);
+        }
+
+        return report;
+    }
+
+    /// <summary>
+    /// The scouts stay injured where the danger caught them (core concept 6.3). Whether and when they
+    /// make it back alone is seeded chance weighted by experience; the map gets a marker on the rough area.
+    /// </summary>
+    private void LeaveMissing(GameState game, ScoutMissionState mission, ScoutDanger danger, List<ScoutMissionResolutionResult> results)
+    {
+        mission.SetStatus(ScoutMissionStatus.Missing);
+        ApplyMemberOutcome(game, mission, ScoutMissionStatus.Missing);
+        var rules = scoutContent?.MissingRules ?? ScoutMissingRules.Default;
+        var seed = game.World.Random.Seed;
+        var today = game.World.WorldDay;
+        var members = mission.ScoutMemberIds.Select(id => MissingMember(game, mission, id)).ToList();
+        var holdsOutUntil = danger.WorldDay + rules.HoldOutDays;
+        var sentDay = mission.ExpectedReturnWorldDay - mission.DurationDays;
+        var steps = Math.Max(1, danger.WorldDay - sentDay);
+        int? selfReturnDay = null;
+        if (SeededChance.Pick(seed, 100, "scout-missing-return", mission.Id) < rules.SelfReturnChanceAt(members.Max(member => member.Stars)))
+        {
+            var wayBack = danger.WorldDay + steps * 2 + SeededChance.Pick(seed, 3, "scout-missing-way", mission.Id);
+            selfReturnDay = Math.Min(holdsOutUntil, Math.Max(today + 1, wayBack));
+        }
+
+        var id = $"missing-{mission.Id}";
+        game.World.AddMissingScout(new MissingScoutState(id, mission.Id, members, danger.Coord, danger.WorldDay, holdsOutUntil,
+            selfReturnDay, mission.SentFromBase, game.Expedition.ExpeditionNumber));
+
+        // The marker covers the rough area; the real spot lies inside it, not necessarily in its middle.
+        var around = new[] { danger.Coord }.Concat(danger.Coord.Neighbors()).ToList();
+        var center = around[SeededChance.Pick(seed, around.Count, "scout-missing-area", mission.Id)];
+        game.Knowledge.LearnMissingScout(new KnownMissingScoutState(id, members.Select(member => member.Name), center, ScoutMissingRules.MarkerRadius, danger.WorldDay));
+
+        RecordDeliveredOutcome(game, mission, ScoutMissionStatus.Missing, null, wasAlreadyOverdue: false);
+        results.Add(new ScoutMissionResolutionResult(mission.Id, ScoutMissionStatus.Missing, null, mission.EncounterSummary));
+    }
+
+    /// <summary>Missing scouts whose day has come make it back alone, injured, to whoever sent them.</summary>
+    private void ReturnMissingScoutsAlone(GameState game, List<ScoutMissionResolutionResult> results)
+    {
+        var day = game.World.WorldDay;
+        foreach (var missing in game.World.MissingScouts.Where(item => item.SelfReturnDay <= day).ToList())
+        {
+            var mission = game.ScoutMissions.FirstOrDefault(item => item.Id == missing.MissionId);
+            var toExpedition = !missing.SentFromBase && game.Expedition.Status == ExpeditionStatus.Active
+                && game.Expedition.ExpeditionNumber == missing.ExpeditionNumber;
+            foreach (var member in missing.Members)
+            {
+                if (toExpedition && game.Expedition.FindMember(member.Id) is { } expeditionMember)
+                {
+                    expeditionMember.SetStatus(ExpeditionMemberStatus.Injured);
+                    expeditionMember.GainExperience(MemberExperience.DangerPoints);
+                }
+                else if (game.Roster.FindMember(member.Id) is { } rosterMember)
+                {
+                    rosterMember.SetStatus(ExpeditionMemberStatus.Injured);
+                    rosterMember.GainExperience(MemberExperience.DangerPoints);
+                }
+            }
+
+            Resolve(game, missing);
+            if (mission == null) continue;
+            var names = missing.Members.Select(member => member.Name).ToList();
+            mission.RecordEncounter(true, scoutTexts.Format(ScoutTextResolver.MissingReturnedAlone, names));
+            mission.SetStatus(ScoutMissionStatus.ReturnedInjured);
+            var report = DeliverReport(game, mission, ScoutMissionStatus.ReturnedInjured, toBase: !toExpedition);
+            RecordDeliveredOutcome(game, mission, ScoutMissionStatus.ReturnedInjured, report, wasAlreadyOverdue: true);
+            results.Add(new ScoutMissionResolutionResult(mission.Id, ScoutMissionStatus.ReturnedInjured, report));
+        }
+    }
+
+    /// <summary>
+    /// An expedition that comes next to a missing scout's spot finds them: injured while they hold
+    /// out, dead afterwards (core concept 6.3). Returns what was found, in words.
+    /// </summary>
+    public IReadOnlyList<string> FindMissingScoutsNear(GameState game)
+    {
+        if (game == null) throw new ArgumentNullException(nameof(game));
+        var found = new List<string>();
+        if (game.Expedition.Status != ExpeditionStatus.Active) return found;
+        var day = game.World.WorldDay;
+        foreach (var missing in game.World.MissingScouts.Where(item => item.Coord.DistanceTo(game.Expedition.Position) <= 1).ToList())
+        {
+            var alive = missing.IsAliveOn(day);
+            var mission = game.ScoutMissions.FirstOrDefault(item => item.Id == missing.MissionId);
+            foreach (var member in missing.Members)
+            {
+                var rosterMember = game.Roster.FindMember(member.Id);
+                var expeditionMember = game.Expedition.FindMember(member.Id);
+                if (alive)
+                {
+                    if (expeditionMember == null)
+                    {
+                        expeditionMember = new ExpeditionMemberState(member.Id, member.Name, member.Role, ExpeditionMemberStatus.Injured,
+                            rosterMember?.Stars ?? member.Stars, rosterMember?.Experience ?? member.Experience);
+                        game.Expedition.AddMember(expeditionMember);
+                        rosterMember?.SetStatus(ExpeditionMemberStatus.Assigned);
+                    }
+
+                    expeditionMember.SetStatus(ExpeditionMemberStatus.Injured);
+                    expeditionMember.GainExperience(MemberExperience.DangerPoints);
+                }
+                else
+                {
+                    expeditionMember?.SetStatus(ExpeditionMemberStatus.Dead);
+                    rosterMember?.SetStatus(ExpeditionMemberStatus.Dead);
+                }
+            }
+
+            Resolve(game, missing);
+            var names = missing.Members.Select(member => member.Name).ToList();
+            var text = scoutTexts.Format(alive ? ScoutTextResolver.MissingFoundAlive : ScoutTextResolver.MissingFoundDead, names);
+            if (alive && mission != null) mission.SetStatus(ScoutMissionStatus.ReturnedInjured);
+            game.Base.AddArchiveEntry($"Welttag {day}: {text}");
+            found.Add(text);
+        }
+
+        return found;
+    }
+
+    private static void Resolve(GameState game, MissingScoutState missing)
+    {
+        game.World.RemoveMissingScout(missing.Id);
+        game.Knowledge.ForgetMissingScout(missing.Id);
+    }
+
+    private static MissingScoutMember MissingMember(GameState game, ScoutMissionState mission, string memberId)
+    {
+        if (mission.SentFromBase && game.Roster.FindMember(memberId) is { } rosterMember)
+            return new MissingScoutMember(rosterMember.Id, rosterMember.Name, rosterMember.Role, rosterMember.Stars, rosterMember.Experience);
+        if (!mission.SentFromBase && game.Expedition.FindMember(memberId) is { } expeditionMember)
+            return new MissingScoutMember(expeditionMember.Id, expeditionMember.Name, expeditionMember.Role, expeditionMember.StarLevel, expeditionMember.Experience);
+        return new MissingScoutMember(memberId, memberId, ExpeditionMemberRole.Scout, 0, 0);
+    }
+
+    private string Narrate(GameState game, ScoutMissionState mission, ScoutDanger danger, ScoutDangerResult result)
+    {
+        var names = mission.ScoutMemberIds.Select(id => ScoutName(game, mission, id)).ToList();
+        string what;
+        switch (danger.Kind)
+        {
+            case ScoutDangerKind.Territory:
+                var faction = game.FindFaction(danger.SourceId);
+                what = faction != null && faction.ContactStatus != FactionContactStatus.Unknown
+                    ? scoutTexts.Text(ScoutTextResolver.DangerFactionTerritory, ("faction", faction.Name))
+                    : scoutTexts.Text(ScoutTextResolver.DangerForeignTerritory);
+                break;
+            default:
+                var definition = hazards.Find(game.World.FindHazard(danger.SourceId)?.DefinitionId ?? string.Empty);
+                what = definition == null ? scoutTexts.Text(ScoutTextResolver.DangerUnknown) : hazardTexts?.Name(definition) ?? definition.Id;
+                break;
+        }
+
+        var opening = scoutTexts.Text(ScoutTextResolver.DangerOpening, ("direction", DirectionText(mission.Direction)), ("danger", what));
+        var outcome = result switch
+        {
+            ScoutDangerResult.Late => ScoutTextResolver.DangerLate,
+            ScoutDangerResult.Injured => ScoutTextResolver.DangerInjured,
+            ScoutDangerResult.Missing => ScoutTextResolver.MissingVanished,
+            _ => ScoutTextResolver.DangerThrough
+        };
+        return $"{opening} {scoutTexts.Format(outcome, names)}";
+    }
+
+    private static int ScoutStars(GameState game, ScoutMissionState mission, string memberId) => mission.SentFromBase
+        ? game.Roster.FindMember(memberId)?.Stars ?? 0
+        : game.Expedition.FindMember(memberId)?.StarLevel ?? 0;
+
+    private static string ScoutName(GameState game, ScoutMissionState mission, string memberId) => mission.SentFromBase
+        ? game.Roster.FindMember(memberId)?.Name ?? memberId
+        : game.Expedition.FindMember(memberId)?.Name ?? memberId;
+
+    private static void GainScoutExperience(GameState game, ScoutMissionState mission, string memberId, int points)
+    {
+        if (mission.SentFromBase) game.Roster.FindMember(memberId)?.GainExperience(points);
+        else game.Expedition.FindMember(memberId)?.GainExperience(points);
     }
 
     /// <summary>
@@ -122,61 +438,21 @@ public sealed class ScoutMissionResolutionService
             participants, deliveredReportIds: report == null ? null : new[] { report.Id }));
     }
 
-    private ScoutMissionStatus DetermineOutcome(ScoutMissionState mission, int worldDay)
-    {
-        var configured = scoutContent?.FindOutcome(mission);
-        if (configured != null)
-        {
-            return configured.Outcome;
-        }
-
-        if (mission.Status == ScoutMissionStatus.Overdue)
-        {
-            return worldDay > mission.ExpectedReturnWorldDay
-                ? ScoutMissionStatus.Returned
-                : ScoutMissionStatus.Overdue;
-        }
-
-        if (mission.Behavior == ScoutMissionBehavior.Cautious)
-        {
-            return ScoutMissionStatus.Returned;
-        }
-
-        if (mission.Behavior == ScoutMissionBehavior.Balanced)
-        {
-            return ScoutMissionStatus.Overdue;
-        }
-
-        return mission.Focus == ScoutMissionFocus.Ruins
-            ? ScoutMissionStatus.Missing
-            : ScoutMissionStatus.ReturnedInjured;
-    }
-
     private static void ApplyMemberOutcome(GameState game, ScoutMissionState mission, ScoutMissionStatus outcome)
     {
         foreach (var memberId in mission.ScoutMemberIds)
         {
-            var member = game.Expedition.FindMember(memberId);
-            if (member == null)
+            ExpeditionMemberStatus? status = outcome switch
             {
-                continue;
-            }
-
-            switch (outcome)
-            {
-                case ScoutMissionStatus.Returned:
-                    member.SetStatus(ExpeditionMemberStatus.Available);
-                    break;
-                case ScoutMissionStatus.ReturnedInjured:
-                    member.SetStatus(ExpeditionMemberStatus.Injured);
-                    break;
-                case ScoutMissionStatus.Missing:
-                    member.SetStatus(ExpeditionMemberStatus.Missing);
-                    break;
-                case ScoutMissionStatus.Overdue:
-                    member.SetStatus(ExpeditionMemberStatus.Assigned);
-                    break;
-            }
+                ScoutMissionStatus.Returned => ExpeditionMemberStatus.Available,
+                ScoutMissionStatus.ReturnedInjured => ExpeditionMemberStatus.Injured,
+                ScoutMissionStatus.Missing => ExpeditionMemberStatus.Missing,
+                ScoutMissionStatus.Overdue => ExpeditionMemberStatus.Assigned,
+                _ => null
+            };
+            if (!status.HasValue) continue;
+            if (mission.SentFromBase) game.Roster.FindMember(memberId)?.SetStatus(status.Value);
+            else game.Expedition.FindMember(memberId)?.SetStatus(status.Value);
         }
     }
 
@@ -187,16 +463,16 @@ public sealed class ScoutMissionResolutionService
         var template = scoutContent?.FindReport(mission, outcome);
         var title = template?.Title ?? $"Scout report: {mission.Direction} {mission.Focus}";
         var body = template?.Body ?? (outcome == ScoutMissionStatus.ReturnedInjured
-            ? "The scouts returned hurt and shaken. Their notes are incomplete, but they marked signs worth checking."
-            : "The scouts returned with a cautious account of terrain, signs and possible routes. Treat it as useful, not certain.");
+            ? "Die Kundschafter kamen verletzt zurück. Ihre Notizen sind lückenhaft, nennen aber Zeichen, die sich zu prüfen lohnen."
+            : "Die Kundschafter berichten von Gelände, Zeichen und möglichen Wegen.");
+        if (mission.EncounterSummary != null) body = mission.EncounterSummary + " " + body;
 
-        var hints = new List<string>
-        {
-            template?.Hint ?? HintFor(mission),
-            $"Reliability {reliability}/100. Confirm on foot before trusting it fully."
-        };
+        // A report tells hints, never solutions; what it says is true (core concept 6.3).
+        var hints = new List<string> { template?.Hint ?? HintFor(mission) };
         var leads = BuildLeads(game, mission, sampledCoords, reliability);
         hints.AddRange(leads.Select(lead => lead.Summary));
+        hints.AddRange(LearnRouteHazards(game, mission));
+        hints.AddRange(PinpointMissingScouts(game, mission));
 
         return new ScoutReportState(
             $"scout-report-{game.Knowledge.ScoutReports.Count + 1}",
@@ -207,6 +483,47 @@ public sealed class ScoutMissionResolutionService
             Array.Empty<HexCoord>(),
             hints,
             leads);
+    }
+
+    /// <summary>Scouts looking for missing people find the exact spot of missing scouts near their route.</summary>
+    private IEnumerable<string> PinpointMissingScouts(GameState game, ScoutMissionState mission)
+    {
+        if (mission.MissionTypeId != "directional-recon" || mission.Focus != ScoutMissionFocus.MissingPersons) yield break;
+        var offset = mission.Direction.ToScoutOffset();
+        foreach (var missing in game.World.MissingScouts.Where(item => item.MissionId != mission.Id).ToList())
+        {
+            var near = Enumerable.Range(1, mission.DurationDays)
+                .Any(step => OffsetFromOrigin(mission.Origin, offset, step).DistanceTo(missing.Coord) <= ScoutMissingRules.SearchRange);
+            if (!near) continue;
+            var names = missing.Members.Select(member => member.Name).ToList();
+            game.Knowledge.LearnMissingScout(new KnownMissingScoutState(missing.Id, names, missing.Coord, 0, game.World.WorldDay));
+            yield return scoutTexts.Format(ScoutTextResolver.MissingPinpointed, names, DirectionText(mission.Direction));
+        }
+    }
+
+    /// <summary>Weather and dangerous paths the scouts saw along their route become known hazards.</summary>
+    private IEnumerable<string> LearnRouteHazards(GameState game, ScoutMissionState mission)
+    {
+        if (mission.MissionTypeId != "directional-recon") yield break;
+        var range = mission.Focus == ScoutMissionFocus.Hazards ? 2 : 1;
+        var offset = mission.Direction.ToScoutOffset();
+        var sentDay = mission.ExpectedReturnWorldDay - mission.DurationDays;
+        var today = game.World.WorldDay;
+        foreach (var hazard in game.World.Hazards.OrderBy(item => item.Id, StringComparer.Ordinal))
+        {
+            var definition = hazards.Find(hazard.DefinitionId);
+            if (definition == null || hazard.Footprint.IsOverOn(today) || game.Knowledge.FindHazard(hazard.Id) != null) continue;
+            int? seenDay = null;
+            for (var step = 1; step <= mission.DurationDays && seenDay == null; step++)
+            {
+                var day = sentDay + step;
+                if (hazard.Footprint.WithinRangeOn(OffsetFromOrigin(mission.Origin, offset, step), range, day)) seenDay = day;
+            }
+
+            if (seenDay == null) continue;
+            game.Knowledge.LearnHazard(new KnownHazardState(hazard.Id, hazard.DefinitionId, hazard.Footprint, seenDay.Value, HazardKnowledgeSource.Scout));
+            yield return $"Gesehen im {DirectionText(mission.Direction)}: {hazardTexts?.Name(definition) ?? definition.Id}.";
+        }
     }
 
     private IReadOnlyList<ScoutLeadState> BuildLeads(GameState game, ScoutMissionState mission, IReadOnlyList<HexCoord> sampledCoords, int reliability)
@@ -224,6 +541,7 @@ public sealed class ScoutMissionResolutionService
             return new[] { new ScoutLeadState(ScoutLeadKind.LocalContext, ScoutLeadScope.Local, mission.Direction, reliability, summary, symbolId, location.Id) };
         }
 
+        var leads = new List<ScoutLeadState>();
         foreach (var location in game.World.Locations)
         {
             if (!location.Anchor.Coords.Any(sampledCoords.Contains) || game.Knowledge.GetTileKnowledge(location.Coord) == KnowledgeLevel.Confirmed)
@@ -231,21 +549,37 @@ public sealed class ScoutMissionResolutionService
                 continue;
             }
 
-            return new[]
-            {
-                new ScoutLeadState(
-                    ScoutLeadKind.LocationSighting,
-                    ScoutLeadScope.Directional,
-                    mission.Direction,
-                    reliability,
-                    $"Irgendwo im {DirectionText(mission.Direction)} liegt eine auffaellige Struktur oder Spur. Sie ist nicht bestaetigt.")
-            };
+            // Experienced or bold scouts, or those looking for places, bring the name and the spot.
+            var stars = mission.ScoutMemberIds.Select(id => ScoutStars(game, mission, id)).DefaultIfEmpty(0).Max();
+            var named = stars >= 3 || mission.Behavior == ScoutMissionBehavior.Bold || mission.Focus == ScoutMissionFocus.Ruins;
+            if (named) game.Knowledge.PromoteTileKnowledge(location.Coord, KnowledgeLevel.Reported);
+            leads.Add(new ScoutLeadState(
+                ScoutLeadKind.LocationSighting,
+                ScoutLeadScope.Directional,
+                mission.Direction,
+                reliability,
+                named
+                    ? $"Im {DirectionText(mission.Direction)} liegt {location.Name}."
+                    : $"Irgendwo im {DirectionText(mission.Direction)} liegt eine auffällige Struktur oder Spur. Sie ist nicht bestätigt.",
+                sourceLocationId: named ? location.Id : null));
+            break;
         }
 
-        return new[]
+        foreach (var danger in FindDangers(game, mission).Where(item => item.Kind == ScoutDangerKind.Territory))
         {
-            new ScoutLeadState(LeadKindFor(mission.Focus), ScoutLeadScope.Directional, mission.Direction, reliability, HintFor(mission))
-        };
+            var faction = game.FindFaction(danger.SourceId);
+            var symbolId = factionSignatures?.FindForProfile(faction?.SignatureProfileId)?.Id;
+            var owner = faction != null && faction.ContactStatus != FactionContactStatus.Unknown ? $"das Gebiet von {faction.Name}" : "fremdes Gebiet";
+            leads.Add(new ScoutLeadState(ScoutLeadKind.FactionSignature, ScoutLeadScope.Directional, mission.Direction, reliability,
+                $"Im {DirectionText(mission.Direction)} beginnt {owner}. Grenzzeichen und Spuren sind zu sehen.", symbolId));
+        }
+
+        if (leads.Count == 0)
+        {
+            leads.Add(new ScoutLeadState(LeadKindFor(mission.Focus), ScoutLeadScope.Directional, mission.Direction, reliability, HintFor(mission)));
+        }
+
+        return leads;
     }
 
     private static IReadOnlyList<HexCoord> BuildRelatedCoords(GameState game, ScoutMissionState mission)
@@ -290,7 +624,7 @@ public sealed class ScoutMissionResolutionService
     private static int ReliabilityFor(GameState game, ScoutMissionState mission, ScoutMissionStatus outcome)
     {
         var starLevel = mission.ScoutMemberIds
-            .Select(id => game.Expedition.FindMember(id)?.StarLevel ?? 0)
+            .Select(id => ScoutStars(game, mission, id))
             .DefaultIfEmpty(0)
             .Average();
         var reliability = 58 + (int)Math.Round(starLevel * 11) + (mission.Behavior == ScoutMissionBehavior.Cautious ? 8 : 0) - Math.Max(0, mission.DurationDays - 1) * 4;
@@ -313,6 +647,10 @@ public sealed class ScoutMissionResolutionService
                 return "The scouts found signs that may mark faction presence or territorial warnings.";
             case ScoutMissionFocus.Ruins:
                 return "The scouts describe old stonework and sealed structures, but details are uncertain.";
+            case ScoutMissionFocus.Hazards:
+                return "Die Kundschafter achteten auf Wetter, Hänge und Sümpfe entlang des Weges.";
+            case ScoutMissionFocus.MissingPersons:
+                return "Die Kundschafter suchten entlang des Weges nach Spuren von Vermissten.";
             default:
                 return "The scouts sketched terrain and visibility from the route.";
         }
@@ -326,6 +664,7 @@ public sealed class ScoutMissionResolutionService
             ScoutMissionFocus.FactionSigns => ScoutLeadKind.FactionSignature,
             ScoutMissionFocus.Ruins => ScoutLeadKind.LocationSighting,
             ScoutMissionFocus.Resources => ScoutLeadKind.EnvironmentalChange,
+            ScoutMissionFocus.Hazards => ScoutLeadKind.HazardIndication,
             _ => ScoutLeadKind.WitnessTrace
         };
     }
@@ -337,9 +676,9 @@ public sealed class ScoutMissionResolutionService
             ScoutDirection.North => "Norden",
             ScoutDirection.NorthEast => "Nordosten",
             ScoutDirection.East => "Osten",
-            ScoutDirection.SouthEast => "Suedosten",
-            ScoutDirection.South => "Sueden",
-            ScoutDirection.SouthWest => "Suedwesten",
+            ScoutDirection.SouthEast => "Südosten",
+            ScoutDirection.South => "Süden",
+            ScoutDirection.SouthWest => "Südwesten",
             ScoutDirection.West => "Westen",
             ScoutDirection.NorthWest => "Nordwesten",
             _ => "gewählten Sektor"

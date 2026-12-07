@@ -493,6 +493,11 @@ public sealed class HazardService
             if (effect.SupplyLoss > 0) game.Expedition.ConsumeSupplies(effect.SupplyLoss);
             var injured = effect.InjuresMember ? ExpeditionHardship.WeakenFirstMember(game.Expedition) : null;
             if (effect.HaltsTravel && game.Expedition.MovementPoints > 0) game.Expedition.SpendMovementPoints(game.Expedition.MovementPoints);
+            // Coming through a danger is experience (core concept 6.1).
+            foreach (var member in game.Expedition.Members.Where(LocationInteractionService.CanContributeRole))
+            {
+                member.GainExperience(MemberExperience.DangerPoints);
+            }
             outcomes.Add(new HazardOutcome(real.Id, real.DefinitionId, suppliesBefore - game.Expedition.Supplies, injured?.Id, effect.HaltsTravel, effect.ExtraMovementCost));
         }
 
@@ -508,30 +513,7 @@ public sealed class HazardService
     }
 
     /// <summary>Reproducible choice in [0, exclusiveMaximum) from the world seed, a hazard type, a day and a slot.</summary>
-    private static int Pick(WorldState world, string definitionId, int day, int slot, int exclusiveMaximum)
-    {
-        if (exclusiveMaximum <= 1) return 0;
-        unchecked
-        {
-            uint hash = 2166136261;
-            void Mix(uint value)
-            {
-                for (var i = 0; i < 4; i++)
-                {
-                    hash ^= (value >> (8 * i)) & 0xFF;
-                    hash *= 16777619;
-                }
-            }
-
-            Mix(world.Random.Seed);
-            foreach (var character in definitionId) Mix(character);
-            Mix((uint)day);
-            Mix((uint)slot);
-            hash ^= hash >> 15;
-            hash *= 0x2C1B3C6D;
-            hash ^= hash >> 12;
-            return (int)(hash % (uint)exclusiveMaximum);
-        }
-    }
+    private static int Pick(WorldState world, string definitionId, int day, int slot, int exclusiveMaximum) =>
+        SeededChance.Pick(world.Random.Seed, exclusiveMaximum, definitionId, day, slot);
 }
 }

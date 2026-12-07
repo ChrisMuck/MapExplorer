@@ -8,7 +8,7 @@
       "minDurationDays": 1,
       "maxDurationDays": 5,
       "maxScouts": 2,
-      "allowedFocuses": [ "Survey", "Route", "Resources", "FactionSigns", "Ruins" ]
+      "allowedFocuses": [ "Survey", "Route", "Resources", "FactionSigns", "Ruins", "Hazards", "MissingPersons" ]
     },
     {
       "id": "location-surroundings",

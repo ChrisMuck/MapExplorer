@@ -91,10 +91,13 @@ public sealed class BaseRosterState
             if (existing != null)
             {
                 existing.SetStatus(member.Status);
+                existing.SetExperience(member.StarLevel, member.Experience);
             }
             else
             {
-                members.Add(new BaseMemberState(member.Id, member.Name, member.Role, member.Status));
+                var added = new BaseMemberState(member.Id, member.Name, member.Role, member.Status, stars: member.StarLevel);
+                added.SetExperience(member.StarLevel, member.Experience);
+                members.Add(added);
             }
         }
     }

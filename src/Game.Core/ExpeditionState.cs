@@ -9,7 +9,6 @@ namespace Game.Core
 public sealed class ExpeditionState
 {
     private readonly List<ExpeditionMemberState> members;
-    private readonly List<ScoutMissionState> scoutMissions = new();
     private readonly List<FieldFindingState> fieldFindings = new();
 
     public ExpeditionState(
@@ -90,11 +89,6 @@ public sealed class ExpeditionState
         get { return members; }
     }
 
-    public IReadOnlyList<ScoutMissionState> ScoutMissions
-    {
-        get { return scoutMissions; }
-    }
-
     /// <summary>Unsecured concrete finds that must survive the return trip before base analysis can begin.</summary>
     public IReadOnlyList<FieldFindingState> FieldFindings => fieldFindings;
 
@@ -103,9 +97,12 @@ public sealed class ExpeditionState
         return members.FirstOrDefault(member => member.Id == memberId);
     }
 
-    public void AddScoutMission(ScoutMissionState mission)
+    /// <summary>Someone joins on the way, such as a missing scout the expedition found (core concept 6.3).</summary>
+    public void AddMember(ExpeditionMemberState member)
     {
-        scoutMissions.Add(mission ?? throw new ArgumentNullException(nameof(mission)));
+        if (member == null) throw new ArgumentNullException(nameof(member));
+        if (FindMember(member.Id) != null) throw new InvalidOperationException($"Member '{member.Id}' is already with the expedition.");
+        members.Add(member);
     }
 
     public void AddFieldFinding(FieldFindingState finding)

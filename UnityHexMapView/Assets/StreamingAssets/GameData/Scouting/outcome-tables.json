@@ -1,12 +1,13 @@
 {
   "documentType": "scout-outcome-rules",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "missingScouts": { "holdOutDays": 15, "selfReturnZeroStars": 25, "selfReturnFiveStars": 75 },
   "items": [
-    { "behavior": "Cautious", "whenStatus": "Active", "outcome": "Returned", "missionTypeId": "location-surroundings" },
-    { "behavior": "Cautious", "whenStatus": "Active", "outcome": "Returned", "missionTypeId": "directional-recon" },
-    { "behavior": "Balanced", "whenStatus": "Active", "outcome": "Overdue" },
-    { "behavior": "Balanced", "whenStatus": "Overdue", "outcome": "Returned" },
-    { "behavior": "Bold", "whenStatus": "Active", "focus": "Ruins", "outcome": "Missing" },
-    { "behavior": "Bold", "whenStatus": "Active", "outcome": "ReturnedInjured" }
+    { "behavior": "Cautious", "severity": "Light",  "zeroStars": { "late": 50 }, "fiveStars": { "late": 10 } },
+    { "behavior": "Cautious", "severity": "Severe", "zeroStars": { "late": 80 }, "fiveStars": { "late": 30 } },
+    { "behavior": "Balanced", "severity": "Light",  "zeroStars": { "late": 35, "injured": 10 }, "fiveStars": { "late": 5 } },
+    { "behavior": "Balanced", "severity": "Severe", "zeroStars": { "late": 45, "injured": 25 }, "fiveStars": { "late": 10, "injured": 5 } },
+    { "behavior": "Bold",     "severity": "Light",  "zeroStars": { "injured": 30 }, "fiveStars": { "injured": 5 } },
+    { "behavior": "Bold",     "severity": "Severe", "zeroStars": { "injured": 45, "missing": 10 }, "fiveStars": { "injured": 10, "missing": 1 } }
   ]
 }

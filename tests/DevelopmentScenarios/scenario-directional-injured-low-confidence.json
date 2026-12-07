@@ -1,15 +1,16 @@
 {
-  "id": "scenario-directional-injured-low-confidence", "seed": 41041, "worldKind": "fixture",
+  "id": "scenario-directional-injured-low-confidence", "seed": 41043, "worldKind": "fixture",
   "metadata": {
     "purpose": "Directional scouting consequence proof: a bold route mission returns injured with a lower-confidence approximate report.",
     "selectedTeamMemberIds": ["scout-1"],
     "startingKnowledge": ["The eastern sector is mostly unknown and no exact target coordinate is known."],
-    "expectedWorldProcess": "Normal day advancement applies ReturnedInjured, preserves the report and makes the scout unavailable.",
+    "expectedWorldProcess": "A scree slope lies on the route; with this seed the inexperienced bold scout goes through and returns injured, the report is preserved and the scout unavailable.",
     "outstandingDecisionPoint": "Use the uncertain lead, mark it doubtful or defer travel while the scout is injured."
   },
   "width": 6, "height": 5,
   "initialState": {
     "expeditionQ": 1, "expeditionR": 1,
+    "hazards": [{ "id": "hazard-scree-east", "definitionId": "hazard-scree-pass", "q": 2, "r": 1 }],
     "members": [{ "id": "scout-1", "name": "Tovin", "role": "Scout", "starLevel": 0 }],
     "locations": [{ "id": "location-risky-route", "name": "Unknown Crossing", "kind": "BrokenRavine", "q": 4, "r": 1, "archetypeId": "route-obstacle", "variantId": "broken-bridge", "operationalStateId": "blocked" }]
   },

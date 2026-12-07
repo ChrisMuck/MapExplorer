@@ -20,11 +20,13 @@ public sealed class AdvanceBaseTimeCommand
     };
 
     private readonly HazardService? hazardService;
+    private readonly ScoutMissionResolutionService scoutMissionResolutionService;
 
-    public AdvanceBaseTimeCommand(WorldPhaseService? worldPhaseService = null, HazardService? hazardService = null)
+    public AdvanceBaseTimeCommand(WorldPhaseService? worldPhaseService = null, HazardService? hazardService = null, ScoutMissionResolutionService? scoutMissionResolutionService = null)
     {
         this.worldPhaseService = worldPhaseService ?? new WorldPhaseService();
         this.hazardService = hazardService;
+        this.scoutMissionResolutionService = scoutMissionResolutionService ?? new ScoutMissionResolutionService();
     }
 
     public AdvanceBaseTimeResult Execute(GameState game, int days = 1)
@@ -48,6 +50,15 @@ public sealed class AdvanceBaseTimeCommand
         game.Base.EvaluationQueue.AdvanceDays(days);
         worldPhaseService.Resolve(game);
         hazardService?.DevelopWeather(game.World);
+
+        // Scouts sent from the base come back while base time passes (core concept 6.3).
+        foreach (var resolution in scoutMissionResolutionService.ResolveDueMissions(game))
+        {
+            var text = resolution.Report != null
+                ? $"{resolution.Report.Title}: {resolution.Report.Body}"
+                : resolution.Status == ScoutMissionStatus.Missing ? resolution.Summary ?? "Ein Kundschafter ist nicht zurückgekehrt." : "Ein Kundschafter ist überfällig.";
+            game.Base.AddArchiveEntry($"Welttag {game.World.WorldDay}: {text}");
+        }
 
         var reaction = WorldReactions[game.World.WorldDay % WorldReactions.Length];
         var reactionEntry = $"World day {game.World.WorldDay}: {reaction}";

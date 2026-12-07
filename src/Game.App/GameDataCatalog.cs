@@ -227,6 +227,7 @@ public sealed class GameDataCatalog
         Tutorial = tutorial ?? throw new ArgumentNullException(nameof(tutorial));
         Hazards = hazards ?? HazardDefinitionSet.Empty;
         HazardTexts = new HazardTextResolver(textId => scenes.Texts.Resolve(textId));
+        ScoutTexts = new ScoutTextResolver(textId => scenes.Texts.Resolve(textId));
         this.documents = (documents ?? throw new ArgumentNullException(nameof(documents))).ToList();
     }
 
@@ -256,6 +257,9 @@ public sealed class GameDataCatalog
     public HazardDefinitionSet Hazards { get; }
     /// <summary>Localized hazard notices and warnings.</summary>
     public HazardTextResolver HazardTexts { get; }
+
+    /// <summary>Scout texts with name placeholders (missing scouts and their markers).</summary>
+    public ScoutTextResolver ScoutTexts { get; }
     public IReadOnlyList<GameDataDocumentInfo> Documents => documents;
 
     /// <summary>

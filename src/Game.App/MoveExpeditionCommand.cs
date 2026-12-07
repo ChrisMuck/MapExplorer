@@ -16,6 +16,7 @@ public sealed class MoveExpeditionCommand
     private readonly LocationInspectionPresentationResolver? locationPresentationResolver;
     private readonly HazardService? hazardService;
     private readonly HazardTextResolver? hazardTexts;
+    private readonly ScoutMissionResolutionService? scoutResolution;
 
     public MoveExpeditionCommand(MovementCostService movementCostService)
         : this(movementCostService, new KnowledgeService())
@@ -33,8 +34,10 @@ public sealed class MoveExpeditionCommand
         FactionTerritoryEntryResolver? factionTerritoryEntryResolver,
         LocationInspectionPresentationResolver? locationPresentationResolver = null,
         HazardService? hazardService = null,
-        HazardTextResolver? hazardTexts = null)
+        HazardTextResolver? hazardTexts = null,
+        ScoutMissionResolutionService? scoutResolution = null)
     {
+        this.scoutResolution = scoutResolution;
         this.hazardService = hazardService;
         this.hazardTexts = hazardTexts;
         this.movementCostService = movementCostService ?? throw new ArgumentNullException(nameof(movementCostService));
@@ -125,8 +128,9 @@ public sealed class MoveExpeditionCommand
 
         var arrivalScenes = ObserveArrivedLocations(game, destination);
         var noticed = hazardService?.Observe(game) ?? Array.Empty<KnownHazardState>();
+        var foundScouts = scoutResolution?.FindMissingScoutsNear(game) ?? Array.Empty<string>();
 
-        return MoveExpeditionResult.Moved(from, destination, totalCost, arrivalScenes, hazardOutcomes, noticed);
+        return MoveExpeditionResult.Moved(from, destination, totalCost, arrivalScenes, hazardOutcomes, noticed, foundScouts);
     }
 
     private IReadOnlyList<SceneDescriptionResult> ObserveArrivedLocations(GameState game, HexCoord destination)
