@@ -92,6 +92,8 @@ public sealed class GameApplication
 
         findItemService = dataCatalog == null || dataCatalog.FindItems.All.Count == 0 ? null
             : new FindItemService(dataCatalog.FindItems, dataCatalog.FindItemTexts, textId => dataCatalog.Scenes.Texts.Resolve(textId));
+        mysteryService = dataCatalog == null || dataCatalog.Mysteries.All.Count == 0 ? null
+            : new MysteryService(dataCatalog.Mysteries, textId => dataCatalog.Scenes.Texts.ContainsInDefaultLocale(textId) ? dataCatalog.Scenes.Texts.Resolve(textId) : textId);
         worldGenBridge = new WorldGenBridge(crossSystemData?.FactionSignatures, crossSystemData?.FactionProfiles, dataCatalog?.Placement, dataCatalog?.VariantLabels, dataCatalog?.VariantInitialStates,
             dataCatalog?.FindItems.All.Count > 0 ? dataCatalog.FindItems : null);
         factionSceneResolver = dataCatalog == null ? null : new FactionContactSceneResolver(
@@ -123,7 +125,7 @@ public sealed class GameApplication
             ? new LocationScenarioActionResolver(dataCatalog.Authoring)
             : null;
         var findingAcquisitionService = dataCatalog?.Authoring.Findings.Count > 0
-            ? new LocationFindingAcquisitionService(dataCatalog.Authoring, findItemService)
+            ? new LocationFindingAcquisitionService(dataCatalog.Authoring, findItemService, mysteryService)
             : null;
         var findingAnalysisHandoffService = dataCatalog?.Authoring.Findings.Count > 0
             ? new FindingAnalysisHandoffService(dataCatalog.Authoring)
@@ -153,7 +155,8 @@ public sealed class GameApplication
             locationPresentationResolver,
             hazardService,
             dataCatalog?.HazardTexts,
-            scoutResolution);
+            scoutResolution,
+            mysteryService);
         endDayCommand = new EndDayCommand(
             scoutMissionResolutionService: scoutResolution,
             worldPhaseService: worldPhaseService,
@@ -166,6 +169,10 @@ public sealed class GameApplication
     private readonly ReputationRules reputationRules;
     private readonly HeldScoutService heldScoutService;
     private readonly FindItemService? findItemService;
+    private readonly MysteryService? mysteryService;
+
+    /// <summary>Leads and open questions of the mysteries (core concept 4.2); null when the game data has none.</summary>
+    public MysteryService? Mysteries => mysteryService;
 
     /// <summary>Find items (core concept 4.4); null when the game data has none.</summary>
     public FindItemService? FindItems => findItemService;

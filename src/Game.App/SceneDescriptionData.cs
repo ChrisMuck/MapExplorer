@@ -90,7 +90,8 @@ public sealed class SceneFragmentConditionDefinition
         "reportReliabilityAtLeast", "reportReliabilityBelow", "hasFindings", "hasLeads",
         "wasOverdue", "hasLostEquipment", "hasCompanion", "isSecondHandAccount", "isUrgent",
         "hasOwnArchiveEntryForLocation", "currentObservationDiffersFromStored",
-        "hasLostExpeditionRecordForLocation", "rolePresentAny", "roleAbsentAll", "knowledgeKnownAny", "reputationAtLeast"
+        "hasLostExpeditionRecordForLocation", "rolePresentAny", "roleAbsentAll", "knowledgeKnownAny", "reputationAtLeast",
+        "flagsSetAny", "flagsNotSetAll"
     }, StringComparer.Ordinal);
 
     public SceneFragmentConditionDefinition(JObject source)
@@ -129,6 +130,10 @@ public sealed class SceneFragmentConditionDefinition
         RolePresentAny = Strings(source, "rolePresentAny");
         RoleAbsentAll = Strings(source, "roleAbsentAll");
         KnowledgeKnownAny = Strings(source, "knowledgeKnownAny");
+        FlagsSetAny = Strings(source, "flagsSetAny");
+        FlagsNotSetAll = Strings(source, "flagsNotSetAll");
+        if (FlagsSetAny.Intersect(FlagsNotSetAll, StringComparer.Ordinal).Any())
+            throw new LocationDataException("A scene condition cannot require a flag to be set and not set at once.");
         if (source["reputationAtLeast"] is JObject reputation)
         {
             ReputationFactionId = OptionalText(reputation, "faction") ?? throw new LocationDataException("reputationAtLeast needs a faction.");
@@ -195,8 +200,15 @@ public sealed class SceneFragmentConditionDefinition
 
     public ReputationLevel? ReputationAtLeast { get; }
 
-    /// <summary>Whether the condition depends on the current group or its knowledge (location scenes only).</summary>
-    public bool UsesGroupConditions => RolePresentAny.Count > 0 || RoleAbsentAll.Count > 0 || KnowledgeKnownAny.Count > 0 || ReputationAtLeast.HasValue;
+    /// <summary>At least one of these flags is set in the world (core concept 4.2).</summary>
+    public IReadOnlyList<string> FlagsSetAny { get; }
+
+    /// <summary>None of these flags is set in the world.</summary>
+    public IReadOnlyList<string> FlagsNotSetAll { get; }
+
+    /// <summary>Whether the condition depends on the current group, its knowledge or the flags (location scenes only).</summary>
+    public bool UsesGroupConditions => RolePresentAny.Count > 0 || RoleAbsentAll.Count > 0 || KnowledgeKnownAny.Count > 0 || ReputationAtLeast.HasValue ||
+        FlagsSetAny.Count > 0 || FlagsNotSetAll.Count > 0;
 
     private static IReadOnlyList<string> Strings(JObject item, string field) =>
         SceneFragmentScopeDefinition.Normalize((item[field] as JArray)?.Values<string>());
@@ -680,7 +692,7 @@ public static class SceneDescriptionContentValidator
     private static void ValidateGroupConditions(SceneDescriptionCatalog catalog, SceneFragmentDefinition fragment)
     {
         if (fragment.When.UsesGroupConditions && fragment.SubjectKind != "location")
-            throw new LocationDataException($"Scene fragment '{fragment.Id}' uses role or knowledge conditions outside a location scene.");
+            throw new LocationDataException($"Scene fragment '{fragment.Id}' uses role, knowledge or flag conditions outside a location scene.");
         if (fragment.AnnouncesActionId != null && fragment.SubjectKind != "location")
             throw new LocationDataException($"Scene fragment '{fragment.Id}' announces an action outside a location scene.");
         if (catalog.Texts.Resolve(fragment.TextId).Contains("{noticer}", StringComparison.Ordinal) && fragment.When.RolePresentAny.Count == 0)

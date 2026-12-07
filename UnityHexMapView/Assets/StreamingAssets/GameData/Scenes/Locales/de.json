@@ -578,6 +578,10 @@
     {"id": "location.instance.tutorial-collapsed-shelter.name", "text": "Eingestürzter Unterstand"},
     {"id": "location.instance.tutorial-disturbed-earth.name", "text": "Unscheinbare Stelle"},
     {"id": "location.instance.tutorial-rock-niche.name", "text": "Felsnische"},
-    {"id": "scene.fragment.find-site.operational.holds-item", "text": "Niemand scheint seit langer Zeit hier gewesen zu sein."}
+    {"id": "scene.fragment.find-site.operational.holds-item", "text": "Niemand scheint seit langer Zeit hier gewesen zu sein."},
+    {"id": "mystery.lead.learned", "text": "Eine Spur: {lead}"},
+    {"id": "mystery.lead.followed", "text": "Der Spur gefolgt: {location} liegt vor der Expedition."},
+    {"id": "mystery.question.raised", "text": "Eine offene Frage: {question}"},
+    {"id": "mystery.archive.source", "text": "Spur"}
   ]
 }

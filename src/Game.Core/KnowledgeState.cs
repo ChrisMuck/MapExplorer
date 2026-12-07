@@ -11,6 +11,8 @@ public sealed class KnowledgeState
     private readonly Dictionary<string, KnownHazardState> knownHazards = new(StringComparer.Ordinal);
     private readonly Dictionary<string, KnownMissingScoutState> knownMissingScouts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, KnownItemOriginState> knownItemOrigins = new(StringComparer.Ordinal);
+    private readonly List<KnownLeadState> knownLeads = new();
+    private readonly List<OpenQuestionState> openQuestions = new();
     private readonly List<ScoutReportState> scoutReports = new();
     private readonly List<DeliveredMissionOutcomeState> deliveredMissionOutcomes = new();
     private readonly List<EvidenceState> evidence = new();
@@ -59,6 +61,34 @@ public sealed class KnowledgeState
     {
         if (known == null) throw new ArgumentNullException(nameof(known));
         knownItemOrigins[known.ItemId] = known;
+    }
+
+    /// <summary>Leads the expedition has heard of, in the order they came up (core concept 4.2).</summary>
+    public IReadOnlyList<KnownLeadState> KnownLeads => knownLeads;
+
+    public KnownLeadState? FindLead(string id) => knownLeads.FirstOrDefault(lead => string.Equals(lead.Id, id, StringComparison.Ordinal));
+
+    /// <summary>Records a new lead or replaces what is known about it, keeping its place in the list.</summary>
+    public void LearnLead(KnownLeadState lead)
+    {
+        if (lead == null) throw new ArgumentNullException(nameof(lead));
+        var index = knownLeads.FindIndex(item => string.Equals(item.Id, lead.Id, StringComparison.Ordinal));
+        if (index >= 0) knownLeads[index] = lead;
+        else knownLeads.Add(lead);
+    }
+
+    /// <summary>Questions the expedition has raised, in the order they came up (core concept 4.2).</summary>
+    public IReadOnlyList<OpenQuestionState> OpenQuestions => openQuestions;
+
+    public OpenQuestionState? FindQuestion(string id) => openQuestions.FirstOrDefault(question => string.Equals(question.Id, id, StringComparison.Ordinal));
+
+    /// <summary>Raises a question; false when it was already raised.</summary>
+    public bool RaiseQuestion(OpenQuestionState question)
+    {
+        if (question == null) throw new ArgumentNullException(nameof(question));
+        if (FindQuestion(question.Id) != null) return false;
+        openQuestions.Add(question);
+        return true;
     }
 
     public KnowledgeLevel GetTileKnowledge(HexCoord coord)

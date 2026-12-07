@@ -139,6 +139,12 @@ public sealed class GameDataCatalog
         FindItemDataLoader.DocumentType
     };
 
+    // Optional: without the documents the game has no mysteries, and no content may use flags or leads.
+    private static readonly HashSet<string> MysteryDocumentTypes = new(StringComparer.Ordinal)
+    {
+        MysteryDataLoader.DocumentType
+    };
+
     private static readonly HashSet<string> TutorialDocumentTypes = new(StringComparer.Ordinal)
     {
         "tutorial-campaign"
@@ -198,7 +204,8 @@ public sealed class GameDataCatalog
         TutorialCampaignDefinition tutorial,
         IEnumerable<GameDataDocumentInfo> documents,
         HazardDefinitionSet? hazards = null,
-        FindItemDefinitionSet? findItems = null)
+        FindItemDefinitionSet? findItems = null,
+        MysteryDefinitionSet? mysteries = null)
     {
         RootPath = RequireText(rootPath, nameof(rootPath));
         UsesManifest = usesManifest;
@@ -237,6 +244,7 @@ public sealed class GameDataCatalog
         HazardTexts = new HazardTextResolver(textId => scenes.Texts.Resolve(textId));
         ScoutTexts = new ScoutTextResolver(textId => scenes.Texts.Resolve(textId));
         FindItems = findItems ?? FindItemDefinitionSet.Empty;
+        Mysteries = mysteries ?? MysteryDefinitionSet.Empty;
         FindItemTexts = new FindItemTextResolver(textId => scenes.Texts.ContainsInDefaultLocale(textId) ? scenes.Texts.Resolve(textId) : textId);
         this.documents = (documents ?? throw new ArgumentNullException(nameof(documents))).ToList();
     }
@@ -272,6 +280,9 @@ public sealed class GameDataCatalog
     public FindItemDefinitionSet FindItems { get; }
 
     public FindItemTextResolver FindItemTexts { get; }
+
+    /// <summary>Mysteries with their flags, open questions and leads (core concept 4.2).</summary>
+    public MysteryDefinitionSet Mysteries { get; }
 
     /// <summary>Scout texts with name placeholders (missing scouts and their markers).</summary>
     public ScoutTextResolver ScoutTexts { get; }
@@ -320,6 +331,7 @@ public sealed class GameDataCatalog
         var tutorialDocuments = sources.Where(source => TutorialDocumentTypes.Contains(source.DocumentType)).Select(source => source.Json).ToList();
         var hazardDocuments = sources.Where(source => HazardDocumentTypes.Contains(source.DocumentType)).Select(source => source.Json).ToList();
         var findItemDocuments = sources.Where(source => FindItemDocumentTypes.Contains(source.DocumentType)).Select(source => source.Json).ToList();
+        var mysteryDocuments = sources.Where(source => MysteryDocumentTypes.Contains(source.DocumentType)).Select(source => source.Json).ToList();
 
         var unsupported = sources
             .Where(source => !LocationDocumentTypes.Contains(source.DocumentType)
@@ -332,7 +344,8 @@ public sealed class GameDataCatalog
                 && !LocationPlacementDocumentTypes.Contains(source.DocumentType)
                 && !TutorialDocumentTypes.Contains(source.DocumentType)
                 && !HazardDocumentTypes.Contains(source.DocumentType)
-                && !FindItemDocumentTypes.Contains(source.DocumentType))
+                && !FindItemDocumentTypes.Contains(source.DocumentType)
+                && !MysteryDocumentTypes.Contains(source.DocumentType))
             .Select(source => $"{source.RelativePath} ({source.DocumentType})")
             .ToList();
         if (unsupported.Count > 0)
@@ -369,6 +382,8 @@ public sealed class GameDataCatalog
             {
                 FindItemDataLoader.Validate(findItems, variantExists: variant => authoring.ScenarioProfiles.Values.Any(scenario => scenario.VariantId == variant));
             }
+            var mysteries = mysteryDocuments.Count == 0 ? MysteryDefinitionSet.Empty : MysteryDataLoader.LoadFromJson(mysteryDocuments, scenes.Texts.ContainsInDefaultLocale);
+            MysteryDataLoader.ValidateAgainstContent(mysteries, locations, crossSystem, scenes);
             return new GameDataCatalog(
                 rootPath,
                 usesManifest,
@@ -384,7 +399,8 @@ public sealed class GameDataCatalog
                 tutorial,
                 sources.Select(source => new GameDataDocumentInfo(source.RelativePath, source.DocumentType, source.SchemaVersion)),
                 hazards,
-                findItems);
+                findItems,
+                mysteries);
         }
         catch (LocationDataException)
         {

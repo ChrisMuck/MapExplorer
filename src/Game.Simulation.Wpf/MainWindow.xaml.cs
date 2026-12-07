@@ -186,7 +186,7 @@ public partial class MainWindow : Window
             transientSceneFacts = null;
         }
 
-        PlayerStateList.ItemsSource = BuildPlayerState(game);
+        PlayerStateList.ItemsSource = BuildPlayerState(game, playback.Session.Application.Mysteries);
         var selectedReportId = (PlayerReportsList.SelectedItem as PlayerReportEntry)?.Id;
         var playerReports = BuildPlayerReports(game);
         PlayerReportsList.ItemsSource = playerReports;
@@ -206,6 +206,9 @@ public partial class MainWindow : Window
         WorldLocationsList.ItemsSource = BuildWorldLocations(game);
         WorldFactionsList.ItemsSource = BuildWorldFactions(game);
         WorldFindItemsList.ItemsSource = BuildWorldFindItems(game);
+        WorldFlagsList.ItemsSource = game.World.Flags.Count == 0
+            ? new[] { "Keine Merker gesetzt." }
+            : game.World.Flags.Select(flag => $"{flag.Id} | Tag {flag.SetOnDay}" + (flag.SourceId == null ? "" : $" | durch {flag.SourceId}")).ToList();
         WorldProcessesList.ItemsSource = BuildWorldProcesses(game);
         CausalityList.ItemsSource = BuildCausality(game);
         RefreshTestTeam(game);
@@ -240,6 +243,7 @@ public partial class MainWindow : Window
                 ? result.ArrivalScenes[0].Message
                 : $"Bewegt: {direction}. Normale Bewegungskosten: {result.Cost}."
             : $"Bewegung {direction} abgelehnt: {result.Error}";
+        if (result.FollowedLeads.Count > 0) MovementResultText.Text += " " + string.Join(" ", result.FollowedLeads);
         SessionStatus.Text = result.Success
             ? $"Expedition über den gemeinsamen Bewegungsbefehl nach {direction} bewegt. Kosten: {result.Cost}."
             : result.Error ?? "Bewegung abgelehnt.";
@@ -523,7 +527,7 @@ public partial class MainWindow : Window
         RefreshInspector();
     }
 
-    private static IReadOnlyList<string> BuildPlayerState(GameState game)
+    private static IReadOnlyList<string> BuildPlayerState(GameState game, MysteryService? mysteries)
     {
         var expedition = game.Expedition;
         var lines = new List<string>
@@ -534,6 +538,12 @@ public partial class MainWindow : Window
             $"Bekannte Felder: {game.Knowledge.KnownTiles.Count}; Belege: {game.Knowledge.Evidence.Count}; Berichte: {game.Knowledge.ScoutReports.Count}"
         };
         lines.AddRange(game.Knowledge.Evidence.Select(item => $"Beleg [{item.KnowledgeState}, {item.Confidence}%]: {item.PlayerText}"));
+        lines.AddRange(game.Knowledge.KnownLeads.Select(lead =>
+            $"Spur ({mysteries?.DescribeMystery(lead.MysteryId) ?? lead.MysteryId}): {mysteries?.DescribeLead(lead) ?? lead.Id} | Bereich um {lead.AreaCenter}, Radius {lead.AreaRadius}" +
+            (lead.Followed ? $" | gefolgt an Tag {lead.FollowedOnDay}" : "")));
+        lines.AddRange(game.Knowledge.OpenQuestions.Select(question =>
+            $"Frage ({mysteries?.DescribeMystery(question.MysteryId) ?? question.MysteryId}): {mysteries?.DescribeQuestion(question) ?? question.Id}" +
+            (mysteries?.IsAnswered(game, question.Id) == true ? " | beantwortet" : " | offen")));
         return lines;
     }
 

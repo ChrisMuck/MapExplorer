@@ -94,7 +94,7 @@ erkennbaren Zuständen der Welt mit festen Folgen (Abschnitt 3.6).
 **Stand Schritt 1 (Branch `rebuild/regeln-statt-wuerfel`):** Ortsaktionen und Rettung sind fest;
 Voraussetzungen „Wissen bekannt“ und „Gegenstand dabei“ gibt es; fehlende Rollen, fehlendes Wissen,
 fehlende Gegenstände, unpassende Zustände und erledigte Aktionen blenden Optionen aus. „Ruf mindestens“
-kam mit den Ruf-Stufen (Schritt 5), „Merker gesetzt“ folgt mit dem Geheimnis-Format (Schritt 7).
+kam mit den Ruf-Stufen (Schritt 5), „Merker gesetzt“ und „Merker nicht gesetzt“ mit Schritt 7a.
 
 Zufall darf die Entwicklung der Welt bestimmen, aber nie das Vorankommen der Expedition (Kernkonzept
 3.2, präzisiert am 6. Dezember 2026). Weitere Zufallsstellen außerhalb der Ortsaktionen:
@@ -143,6 +143,29 @@ für ihr Fehlen. Kontakt-, Kundschafter- und Basisszenen nutzen die neuen Beding
   Das ersetzt ein Questlog.
 - **Spuren:** Heute gibt es Hinweise (`ScoutLeadState`) nur aus Kundschafter-Missionen. Künftig sind
   Spuren ein allgemeiner Effekt: „Ort X wird bekannt“, ausgelöst durch Gespräche, Funde, Auswertung.
+
+**Stand Schritt 7a (Branch `rebuild/merker-spuren`):** Owner-Entscheidungen vom 7. Dezember 2026:
+Schritt 7 wird in 7a (Bausteine), 7b (Geheimnis-Format mit Validator und Halven-Kette), 7c (das
+Mädchen im Moor) und 7d (Platzierung als Gruppe im Generator) geteilt.
+
+- **Merker** sind Weltwahrheit (`WorldFlagState` in `WorldState`, mit Tag und Quelle). Die Wirkungen
+  `SetFlag` und `ClearFlag` setzen und löschen sie; die Voraussetzungen `FlagSetAny` und `FlagNotSet`
+  blenden Optionen aus (Grund `FlagMismatch`); Ortsszenen kennen `flagsSetAny` und `flagsNotSetAll`.
+- **Spuren** sind Wissen (`KnownLeadState` in `KnowledgeState`): ein Text im Archiv und ein vager
+  Kartenbereich wie bei verschollenen Kundschaftern. Der Ort liegt im Bereich, nicht unbedingt in der
+  Mitte; der Startwert legt den Versatz fest. Steht die Expedition am Ort oder daneben, ist die Spur
+  verfolgt und der Ort bekannt. Wirkung `AddLead`.
+- **Offene Fragen** sind Wissen (`OpenQuestionState`). Beantwortet ist eine Frage, sobald die
+  Expedition einen der Beweise kennt, die das Geheimnis dafür nennt. Wirkung `RaiseQuestion`.
+- Neue optionale Dokumentart `mystery` (Ordner `Mysteries/`) mit Merkern, Fragen und Spuren. Der
+  Validator prüft: jeder benutzte Merker, jede Spur und jede Frage ist erklärt; jeder Merker wird von
+  einer Wirkung gesetzt; Fragen werden von vorhandenen Beweisen beantwortet; Spuren zeigen auf
+  vorhandene Orte. Ohne Geheimnis-Dokument darf kein Inhalt Merker, Spuren oder Fragen benutzen.
+- Wissens-Momentaufnahme ist jetzt Schema 6.
+- Für 7b entschieden: Ortsoptionen eines Geheimnisses stehen im Geheimnis-Dokument und werden beim
+  Laden zu normalen Ortsaktionen. Ein Geheimnis nennt Rollen („Hüter der Höhle“, „Brückenwache“);
+  der Generator besetzt sie mit ausgewürfelten Völkern, Texte nutzen Platzhalter. Auf der ersten Insel
+  sind die Rollen fest besetzt.
 
 ### 3.5 Fraktionen und Ruf: passt im Kern, Ruf-Stufen neu
 
@@ -459,7 +482,8 @@ Jeder Schritt ist für sich testbar und lässt das Spiel lauffähig.
    Weg mit Erfahrung und etwas Glück, Sterne 0 bis 5, Orte und Gefahren als Wissen.
 5. **Ruf-Stufen:** Berechnung, Schwellen in den Fraktionsdaten, Angebote umstellen.
 6. **Fundorte und Fundstücke:** Generator, Rückgabe, Archiv.
-7. **Geheimnis-Format:** Halven-Kette und Moor-Geheimnis als Daten, Platzierung als Gruppe.
+7. **Geheimnis-Format:** Merker, Spuren und offene Fragen (7a), Format mit Validator und Halven-Kette
+   (7b), Moor-Geheimnis (7c), Platzierung als Gruppe (7d).
 8. **Hauptziel und Rückschau.**
 9. **Oberfläche:** Optionsliste, Panels, Kartenbedienung, Basis-Bildschirm.
 10. **Speichern.**

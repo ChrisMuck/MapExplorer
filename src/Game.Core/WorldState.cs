@@ -22,6 +22,7 @@ public sealed class WorldState
     private readonly List<HazardState> hazards;
     private readonly List<MissingScoutState> missingScouts;
     private readonly List<FindItemState> findItems;
+    private readonly List<WorldFlagState> flags;
 
     public WorldState(
         HexMapState map,
@@ -41,7 +42,8 @@ public sealed class WorldState
         IEnumerable<FindingTableRollState>? findingTableRolls = null,
         IEnumerable<HazardState>? hazards = null,
         IEnumerable<MissingScoutState>? missingScouts = null,
-        IEnumerable<FindItemState>? findItems = null)
+        IEnumerable<FindItemState>? findItems = null,
+        IEnumerable<WorldFlagState>? flags = null)
     {
         if (worldDay < 1)
         {
@@ -67,6 +69,11 @@ public sealed class WorldState
         foreach (var missing in missingScouts ?? Enumerable.Empty<MissingScoutState>()) AddMissingScout(missing);
         this.findItems = new List<FindItemState>();
         foreach (var item in findItems ?? Enumerable.Empty<FindItemState>()) AddFindItem(item);
+        this.flags = new List<WorldFlagState>();
+        foreach (var flag in flags ?? Enumerable.Empty<WorldFlagState>())
+        {
+            if (!SetFlag(flag)) throw new InvalidOperationException($"Flag '{flag.Id}' occurs more than once.");
+        }
         RuntimeIds = runtimeIds ?? new RuntimeIdAllocatorState();
         Random = random ?? new DeterministicRandomState();
         WorldDay = worldDay;
@@ -158,6 +165,24 @@ public sealed class WorldState
         if (FindFindItem(item.Id) != null) throw new InvalidOperationException($"Find item '{item.Id}' already exists.");
         findItems.Add(item);
     }
+
+    /// <summary>Flags set by decisions and events (core concept 4.2), in the order they were set.</summary>
+    public IReadOnlyList<WorldFlagState> Flags => flags;
+
+    public bool HasFlag(string id) => FindFlag(id) != null;
+
+    public WorldFlagState? FindFlag(string id) => flags.FirstOrDefault(flag => string.Equals(flag.Id, id, StringComparison.Ordinal));
+
+    /// <summary>Sets a flag; false when it was already set, which keeps the first day and source.</summary>
+    public bool SetFlag(WorldFlagState flag)
+    {
+        if (flag == null) throw new ArgumentNullException(nameof(flag));
+        if (HasFlag(flag.Id)) return false;
+        flags.Add(flag);
+        return true;
+    }
+
+    public bool ClearFlag(string id) => flags.RemoveAll(flag => string.Equals(flag.Id, id, StringComparison.Ordinal)) > 0;
 
     public IReadOnlyList<FindingTableRollState> FindingTableRolls => findingTableRolls;
 
