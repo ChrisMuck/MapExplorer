@@ -187,34 +187,9 @@
 .stars-big { font-size: 16px; color: rgb(240, 207, 122); margin-top: 12px; letter-spacing: 1px; }
 .detail-level { font-size: 11px; color: rgb(143, 137, 124); margin-top: 12px; margin-left: 11px; }
 .bio { font-size: 14px; color: rgb(196, 191, 176); -unity-font-style: italic; white-space: normal; margin-bottom: 16px; }
-.detail-cols { flex-direction: row; margin-top: 16px; }
-.detail-col { flex-grow: 1; width: 50%; }
-.detail-col--r { padding-left: 26px; }
 .col-title { font-size: 9px; letter-spacing: 1.6px; color: rgb(143, 137, 124); margin-bottom: 12px; }
 
-.skill { margin-bottom: 11px; }
-.skill-top { flex-direction: row; justify-content: space-between; margin-bottom: 5px; }
-.skill-name { font-size: 12px; color: rgb(201, 195, 180); }
-.skill-val { font-size: 12px; color: rgb(143, 137, 124); }
-.skill-bar { height: 6px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.08); overflow: hidden; }
-.skill-fill { height: 6px; border-radius: 3px; background-color: rgb(160, 175, 120); }
-
-.trait-wrap { flex-direction: row; flex-wrap: wrap; }
-.trait {
-    font-size: 11px; padding: 4px 11px; border-radius: 6px; margin-right: 7px; margin-bottom: 7px;
-    border-width: 1px;
-}
-.trait--good { background-color: rgba(143, 174, 116, 0.1); color: rgb(167, 196, 143); border-color: rgba(143, 174, 116, 0.3); }
-.trait--bad  { background-color: rgba(217, 122, 95, 0.1);  color: rgb(224, 165, 143); border-color: rgba(217, 122, 95, 0.3); }
-
-.gear-row {
-    flex-direction: row; align-items: center; padding: 8px 11px; margin-bottom: 7px;
-    border-radius: 7px; background-color: rgba(255, 255, 255, 0.02);
-    border-width: 1px; border-color: rgba(255, 255, 255, 0.09);
-}
-.gear-ico { font-size: 13px; margin-right: 10px; }
-.gear-item { font-size: 12px; color: rgb(216, 210, 196); flex-grow: 1; }
-.gear-slot { font-size: 9px; color: rgb(111, 106, 95); }
+.detail-ability { font-size: 13px; color: rgb(216, 210, 196); white-space: normal; }
 
 .detail-foot {
     flex-shrink: 0; flex-direction: row; align-items: center;
@@ -250,30 +225,21 @@
     border-radius: 8px; color: rgb(111, 106, 95); font-size: 12px;
     border-width: 1px; border-color: rgba(255, 255, 255, 0.12);
 }
-.agg-block { flex-shrink: 0; padding: 15px 18px; border-top-width: 1px; border-top-color: rgba(255, 255, 255, 0.07); }
-.agg-row { flex-direction: row; justify-content: space-between; margin-bottom: 8px; }
-.agg-name { font-size: 12px; color: rgb(201, 195, 180); }
-.agg-val { font-size: 12px; color: rgb(143, 174, 116); }
 
-/* ---------- Aufbruch: Einheiten ---------- */
+/* ---------- Aufbruch: Tragkraft ---------- */
 .units-center { flex-grow: 1; padding: 22px 26px; }
 .units-head { flex-direction: row; align-items: baseline; margin-bottom: 4px; }
 .units-head .section-label { margin-right: 11px; }
 .units-count { font-size: 11px; color: rgb(200, 181, 122); }
-.units-count .muted { color: rgb(143, 137, 124); }
-.units-grid { flex-direction: row; flex-wrap: wrap; margin-top: 14px; }
-.unit { align-items: center; margin-right: 12px; margin-bottom: 12px; }
-.unit-tile {
-    width: 52px; height: 62px; border-radius: 6px; position: relative;
-    border-width: 2px; border-color: rgba(255, 255, 255, 0.1);
+.carry-hint { font-size: 12px; color: rgb(164, 157, 142); white-space: normal; margin-top: 8px; margin-bottom: 16px; }
+.carry-row {
+    flex-direction: row; align-items: center; padding: 8px 11px; margin-bottom: 7px;
+    border-radius: 7px; background-color: rgba(255, 255, 255, 0.02);
+    border-width: 1px; border-color: rgba(255, 255, 255, 0.09);
 }
-.unit.sel .unit-tile { border-color: rgba(240, 207, 122, 0.65); }
-.unit.tired { opacity: 0.55; }
-.unit.tired.sel { opacity: 1; }
-.unit-tile--porter { background-color: rgb(80, 70, 56); }
-.unit-tile--soldier { background-color: rgb(68, 71, 78); }
-.unit-dot { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 5px; }
-.unit-cond { font-size: 9px; margin-top: 6px; }
+.carry-name { font-size: 12px; color: rgb(216, 210, 196); flex-grow: 1; }
+.carry-role { font-size: 10px; color: rgb(143, 137, 124); margin-right: 14px; }
+.carry-val { font-size: 12px; color: rgb(143, 174, 116); }
 
 .auf-core-list { flex-grow: 1; padding: 14px 12px; }
 

@@ -11,12 +11,11 @@ public sealed class BaseState
     private readonly List<LostExpeditionRecord> lostExpeditions = new();
     private int expeditionArchiveStartIndex;
 
-    public BaseState(HexCoord location, BaseUpgradesState? upgrades = null, EvaluationQueueState? evaluationQueue = null, BaseUnitStockState? unitStock = null)
+    public BaseState(HexCoord location, BaseUpgradesState? upgrades = null, EvaluationQueueState? evaluationQueue = null)
     {
         Location = location;
         Upgrades = upgrades ?? new BaseUpgradesState();
         EvaluationQueue = evaluationQueue ?? new EvaluationQueueState();
-        UnitStock = unitStock ?? new BaseUnitStockState();
     }
 
     public HexCoord Location { get; }
@@ -25,15 +24,14 @@ public sealed class BaseState
 
     public EvaluationQueueState EvaluationQueue { get; }
 
-    public BaseUnitStockState UnitStock { get; }
-
     public ExpeditionStatus? LastExpeditionOutcome { get; private set; }
 
     public int NextExpeditionAvailableWorldDay { get; private set; } = 1;
 
     public int KnowledgePoints { get; private set; }
 
-    public int PendingSupplyBonus { get; private set; }
+    /// <summary>Medicine bought with knowledge points for the next departure, on top of the starting medicine.</summary>
+    public int PendingExtraMedicine { get; private set; }
 
     public bool HasRequestedEngineer { get; private set; }
 
@@ -41,6 +39,24 @@ public sealed class BaseState
     public IReadOnlyList<ArchiveEntryState> Archive
     {
         get { return archive; }
+    }
+
+    /// <summary>Places in an expedition at the start (core concept 7.1); more people wait than there are places.</summary>
+    public const int StartingExpeditionSlots = 5;
+
+    /// <summary>How many people an expedition can take along. A base upgrade adds a place.</summary>
+    public int ExpeditionSlots => StartingExpeditionSlots + (Upgrades.HasEffect(BaseUpgradeEffect.ExtraExpeditionSlot) ? 1 : 0);
+
+    /// <summary>What the base has secured: the entries recorded before the current expedition left.</summary>
+    public IReadOnlyList<ArchiveEntryState> SecuredArchive
+    {
+        get { return archive.Take(Math.Min(expeditionArchiveStartIndex, archive.Count)).ToList(); }
+    }
+
+    /// <summary>The current expedition's journal: entries recorded since it left, not yet secured at the base.</summary>
+    public IReadOnlyList<ArchiveEntryState> CurrentExpeditionArchive
+    {
+        get { return archive.Skip(Math.Min(expeditionArchiveStartIndex, archive.Count)).ToList(); }
     }
 
     /// <summary>Back-compat flat view of the archive as strings.</summary>
@@ -100,21 +116,21 @@ public sealed class BaseState
         return true;
     }
 
-    public void AddPendingSupplyBonus(int amount)
+    public void AddPendingExtraMedicine(int amount)
     {
         if (amount < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(amount), amount, "Supply bonus must not be negative.");
+            throw new ArgumentOutOfRangeException(nameof(amount), amount, "Extra medicine must not be negative.");
         }
 
-        PendingSupplyBonus += amount;
+        PendingExtraMedicine += amount;
     }
 
-    public int ConsumePendingSupplyBonus()
+    public int ConsumePendingExtraMedicine()
     {
-        var bonus = PendingSupplyBonus;
-        PendingSupplyBonus = 0;
-        return bonus;
+        var extra = PendingExtraMedicine;
+        PendingExtraMedicine = 0;
+        return extra;
     }
 
     public void MarkEngineerRequested()

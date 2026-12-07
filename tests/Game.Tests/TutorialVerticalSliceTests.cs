@@ -32,8 +32,12 @@ internal sealed class TutorialVerticalSliceTests
 
         AssertEqual(0, session.Game.Expedition.ExpeditionNumber,
             "The curated player session begins at base preparation before Expedition 1 is assembled");
-        AssertTrue(session.StartNewExpedition(new[] { "scout-1", "scout-2", "guard-1", "guard-2", "carrier-1", "carrier-2", "medic-1", "scholar-1" }).Success,
+        AssertFalse(session.StartNewExpedition(new[] { "scout-1", "scout-2", "guard-1", "carrier-1", "medic-1", "scholar-1" }).Success,
+            "Six people do not fit into the five places of an expedition");
+        AssertTrue(session.StartNewExpedition(new[] { "scout-1", "carrier-1", "guard-1", "medic-1", "scholar-1" }).Success,
             "The first tutorial expedition starts through the normal selected-team command");
+        AssertEqual(8, session.Game.Expedition.Supplies,
+            "Four people carry one supply each and the carrier four, enough for the round trip to the camp");
         AssertEqual(1, session.Game.Expedition.ExpeditionNumber,
             "The first departure creates Expedition 1 after the base tutorial");
 
@@ -58,8 +62,9 @@ internal sealed class TutorialVerticalSliceTests
         AssertTrue(session.StartBaseAction(BaseActionKind.RequestEngineer).Success,
             "The normal base preparation action adds the requested engineer");
         var engineer = session.Game.Roster.Available().Single(member => member.Role == ExpeditionMemberRole.Engineer);
-        AssertTrue(session.StartNewExpedition(new[] { "scout-1", "guard-1", engineer.Id }).Success,
-            "Second expedition can include the persistent roster engineer through the normal loadout command");
+        var secondStart = session.StartNewExpedition(new[] { "scout-1", "guard-1", engineer.Id });
+        AssertTrue(secondStart.Success,
+            "Second expedition can include the persistent roster engineer through the normal loadout command: " + secondStart.Error);
 
         var crossing = session.Game.World.Locations.Single(location => location.Id == "broken-ravine");
         MoveAlongRoute(session, OldSurveyRoute);
@@ -78,8 +83,14 @@ internal sealed class TutorialVerticalSliceTests
         }
 
         AssertEqual("repaired", crossing.OperationalStateId, "Bridge repair persists its normal location state");
-        AssertTrue(session.MoveExpedition(crossing.Anchor.Coords[1]).Success,
-            "OpenRoute from the completed project makes the opposite ravine edge traversable");
+        if (session.Game.Expedition.MovementPoints == 0)
+        {
+            AssertTrue(session.EndDay().Success, "The repair took the rest of the day; the crossing waits for the next morning");
+        }
+
+        var crossed = session.MoveExpedition(crossing.Anchor.Coords[1]);
+        AssertTrue(crossed.Success,
+            "OpenRoute from the completed project makes the opposite ravine edge traversable: " + crossed.Error + " (MP " + session.Game.Expedition.MovementPoints + ")");
     }
 
     private static void MoveAlongRoute(SimulationSession session, IEnumerable<HexCoord> destinations)
@@ -105,6 +116,8 @@ internal sealed class TutorialVerticalSliceTests
             throw new InvalidOperationException($"{message}: expected {expected}, got {actual}.");
         }
     }
+
+    private static void AssertFalse(bool value, string message) => AssertTrue(!value, message);
 
     private static void AssertTrue(bool value, string message)
     {

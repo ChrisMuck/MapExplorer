@@ -8,6 +8,13 @@ namespace Game.Core
 
 public sealed class ExpeditionState
 {
+    /// <summary>
+    /// Movement points of a day on the road. Grassland and coast cost 1 per field, forest and hills 2,
+    /// mountains and swamp 3. On the first island this puts Halven two days from the base, the camp at the
+    /// Grey Water three and Brenn's descent three to four (balancing, 7 December 2026).
+    /// </summary>
+    public const int MovementPointsPerDay = 6;
+
     private readonly List<ExpeditionMemberState> members;
     private readonly List<FieldFindingState> fieldFindings = new();
 

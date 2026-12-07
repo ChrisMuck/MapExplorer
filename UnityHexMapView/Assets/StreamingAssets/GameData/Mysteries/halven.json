@@ -179,6 +179,10 @@
               "factionRole": "coast",
               "amount": 5,
               "text": "Das Küstenvolk sieht, dass ihr seine Regel achtet."
+            },
+            {
+              "kind": "EstablishRelatedFactionContact",
+              "text": "Das Küstenvolk kennt euch jetzt."
             }
           ]
         },
@@ -221,6 +225,10 @@
               "factionRole": "coast",
               "amount": 10,
               "text": "Das Küstenvolk ist verärgert."
+            },
+            {
+              "kind": "EstablishRelatedFactionContact",
+              "text": "Das Küstenvolk kennt euch jetzt."
             }
           ]
         },
@@ -317,7 +325,7 @@
         {
           "id": "action-halven-help-fever",
           "label": "Den Fieberkranken helfen",
-          "description": "Jorek versorgt die Kranken in der Hütte am Strand. Das kostet Medizin und den Tag.",
+          "description": "Ihr versorgt die Kranken in der Hütte am Strand. Das kostet Medizin und den Tag.",
           "hardRequirements": [
             {
               "kind": "FlagSetAny",
@@ -353,7 +361,7 @@
           "effects": [
             {
               "kind": "Narrate",
-              "text": "Jorek bleibt bis in den Abend. Das Fieber sinkt. Lio, der Sohn eines Kranken, redet danach frei: Der Bärtige ging flussaufwärts zum Grauen Wasser, und Großmutter Ama bewacht die Höhle. Gaben für die Ertrunkenen öffnen ihr Herz, und in die Höhle kommt man nur bei Ebbe."
+              "text": "Ihr bleibt bis in den Abend. Das Fieber sinkt. Lio, der Sohn eines Kranken, redet danach frei: Der Bärtige ging flussaufwärts zum Grauen Wasser, und Großmutter Ama bewacht die Höhle. Gaben für die Ertrunkenen öffnen ihr Herz, und in die Höhle kommt man nur bei Ebbe."
             },
             {
               "kind": "SetFlag",
@@ -701,7 +709,7 @@
           "effects": [
             {
               "kind": "Narrate",
-              "text": "Mara widerspricht, aber ihr grabt. Bei Selma liegt ein Ring mit eingeritzten Wellen."
+              "text": "Nicht alle sind einverstanden, aber ihr grabt. Bei Selma liegt ein Ring mit eingeritzten Wellen."
             },
             {
               "kind": "SetFlag",
@@ -830,6 +838,10 @@
               "kind": "AddEvidence",
               "referenceId": "knowledge-halven-take-nothing",
               "text": "Aus der Höhle der Ertrunkenen nimmt man nichts mit."
+            },
+            {
+              "kind": "EstablishRelatedFactionContact",
+              "text": "Ama hat euch gesehen."
             }
           ]
         },
@@ -893,6 +905,10 @@
               "factionRole": "coast",
               "amount": 10,
               "text": "Das Küstenvolk achtet eure Gabe."
+            },
+            {
+              "kind": "EstablishRelatedFactionContact",
+              "text": "Ama hat euch gesehen."
             }
           ]
         },
@@ -974,13 +990,17 @@
               "factionRole": "coast",
               "amount": 40,
               "text": "Das Küstenvolk ist euch feindlich."
+            },
+            {
+              "kind": "EstablishRelatedFactionContact",
+              "text": "Ama hat euch gesehen."
             }
           ]
         },
         {
           "id": "action-halven-cave-copy-sign",
           "label": "Das Zeichen abzeichnen",
-          "description": "Edda zeichnet das Zeichen über den Wandbildern ab.",
+          "description": "Ihr zeichnet das Zeichen über den Wandbildern ab.",
           "hardRequirements": [
             {
               "kind": "FlagSetAny",
@@ -1001,7 +1021,7 @@
           "effects": [
             {
               "kind": "Narrate",
-              "text": "Edda zeichnet sorgfältig: ein Kreis mit drei Strichen. „Dasselbe Zeichen steht um das Tor auf dem Bild und an der Brücke davor.“"
+              "text": "Ihr zeichnet sorgfältig ab: ein Kreis mit drei Strichen. „Dasselbe Zeichen steht um das Tor auf dem Bild und an der Brücke davor.“"
             },
             {
               "kind": "AddEvidence",
@@ -1018,7 +1038,7 @@
         {
           "id": "action-halven-cave-read-paintings",
           "label": "Die Bilder deuten",
-          "description": "Edda nimmt sich Zeit für die Wandbilder.",
+          "description": "Ihr nehmt euch Zeit für die Wandbilder.",
           "hardRequirements": [
             {
               "kind": "FlagSetAny",
@@ -1045,7 +1065,7 @@
           "effects": [
             {
               "kind": "Narrate",
-              "text": "Edda: „Drei Völker um ein Tor. Sie sehen nicht aus wie Feinde, eher wie Wachen.“"
+              "text": "Drei Völker um ein Tor. Sie sehen nicht aus wie Feinde, eher wie Wachen."
             },
             {
               "kind": "RaiseQuestion",
@@ -1505,7 +1525,7 @@
         {
           "id": "action-halven-post-tend-wound",
           "label": "Die Wunde des Wächters versorgen",
-          "description": "Jorek sieht sich das entzündete Bein des jungen Wächters an.",
+          "description": "Ihr seht euch das entzündete Bein des jungen Wächters an.",
           "hardRequirements": [
             {
               "kind": "RolePresent",
@@ -1532,7 +1552,7 @@
           "effects": [
             {
               "kind": "Narrate",
-              "text": "Jorek reinigt die Wunde und legt einen Verband an. Seren sieht zu und sagt nichts, aber ihr Blick ist ein anderer."
+              "text": "Ihr reinigt die Wunde und legt einen Verband an. Seren sieht zu und sagt nichts, aber ihr Blick ist ein anderer."
             },
             {
               "kind": "SetFlag",
@@ -1720,7 +1740,7 @@
           "effects": [
             {
               "kind": "Narrate",
-              "text": "Auf dem Felsband liegen Gebeine und eine Tasche aus Leder. Edda hält alles fest. Mit einem langen Seil käme man hinunter."
+              "text": "Auf dem Felsband liegen Gebeine und eine Tasche aus Leder. Ihr haltet alles in einer Zeichnung fest. Mit einem langen Seil käme man hinunter."
             },
             {
               "kind": "SetFlag",

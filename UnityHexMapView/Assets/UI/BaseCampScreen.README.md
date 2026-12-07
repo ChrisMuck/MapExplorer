@@ -20,13 +20,13 @@ existing `Request*FromUi` seam — it never mutates world state.
 - The title-bar **✕** (`btn-close`) or a successful "Expedition aufbrechen →" hides it again.
 
 ## Current wiring
-- **Team** - pool, person detail (level/skills/traits/gear/bio from the roster), selected team and
-  healing/recruiting base actions.
-- **Base actions** - recruit, request engineer, prepare supplies, heal selected member and advance
+- **Team** - pool, person detail (experience stars, bio and what the role can do), selected team
+  (limited to `BaseState.ExpeditionSlots`) and healing/recruiting base actions.
+- **Base actions** - recruit, request engineer, buy medicine, heal selected member and advance
   base time through real commands. These actions spend Knowledge Points and/or advance world day.
-- **Aufbruch** - starts the next expedition from the selected team. Porter/soldier unit stock,
-  rations, medicine and readiness are backed by `BaseUnitStockState`, `ExpeditionReadiness` and the
-  loadout overload of `StartNewExpeditionCommand`.
+- **Aufbruch** - starts the next expedition from the selected team. Carry capacity (1 supply per
+  person, 4 per carrier), packed supplies, medicine and travel days come from `ExpeditionReadiness`;
+  the player may leave supplies behind. Departure goes through `StartNewExpeditionCommand`.
 - **Basis ausbauen** - persistent upgrade cards backed by `BaseUpgradeState` /
   `StartUpgradeCommand`.
 - **Wissen auswerten** - evaluation queue backed by `EvaluationQueueState`, `AdvanceBaseTimeCommand`

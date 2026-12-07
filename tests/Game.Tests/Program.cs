@@ -115,6 +115,8 @@ var mysteryBuildingBlockTests = new MysteryBuildingBlockTests();
 mysteryBuildingBlockTests.RunAll();
 var halvenChainTests = new HalvenChainTests();
 halvenChainTests.RunAll();
+var archiveJournalTests = new ArchiveJournalTests();
+archiveJournalTests.RunAll();
 var factionContactSceneTests = new FactionContactSceneTests();
 factionContactSceneTests.RunAll();
 var scoutReturnSceneTests = new ScoutReturnSceneTests();
@@ -741,9 +743,8 @@ internal sealed class GameStateTests
         AssertTrue(game.World.Paths.SelectMany(path => path.Coords).All(coord => game.World.Map.Bounds.Contains(coord)), "All tutorial path coords are in bounds");
 
         AssertTrue(game.World.Locations.Any(location => location.Kind == LocationKind.BaseCamp), "Tutorial has base camp location");
-        AssertTrue(game.World.Locations.Count(location => location.Kind == LocationKind.Settlement) >= 5, "Tutorial has settlements");
-        AssertTrue(game.World.Locations.Any(location => location.Kind == LocationKind.Watchtower), "Tutorial has watchtower");
-        AssertTrue(game.World.Locations.Any(location => location.Kind == LocationKind.Mine), "Tutorial has mine");
+        AssertTrue(game.World.Locations.Where(location => location.Kind != LocationKind.BaseCamp).All(location => location.ArchetypeId != null),
+            "Every tutorial place besides the base has content; no empty markers");
         AssertTrue(game.World.Locations.All(location => game.World.Map.Bounds.Contains(location.Coord)), "All tutorial locations are in bounds");
     }
 
@@ -1548,21 +1549,22 @@ internal sealed class ExpeditionLifecycleCommandTests
         game.Expedition.AddUnsecuredKnowledge(12);
 
         var complete = new CompleteExpeditionCommand().Execute(game);
-        var prepare = new PrepareSuppliesWithKnowledgeCommand().Execute(game);
+        var prepare = new BuyMedicineWithKnowledgeCommand().Execute(game);
         var earlyStart = new StartNewExpeditionCommand().Execute(game);
         var baseTime = new AdvanceBaseTimeCommand().Execute(game, CompleteExpeditionCommand.NormalPreparationDays);
         var start = new StartNewExpeditionCommand().Execute(game);
 
         AssertTrue(complete.Success, "Return completes");
-        AssertTrue(prepare.Success, "Knowledge can buy supply preparation after return");
-        AssertEqual(2, game.Base.KnowledgePoints, "Knowledge spending leaves remaining points");
+        AssertTrue(prepare.Success, "Knowledge can buy medicine after return");
+        AssertEqual(12 - BuyMedicineWithKnowledgeCommand.KnowledgeCost, game.Base.KnowledgePoints, "Knowledge spending leaves remaining points");
         AssertFalse(earlyStart.Success, "Next expedition waits for base preparation");
         AssertTrue(baseTime.Success, "Base time advances");
         AssertTrue(start.Success, "Next expedition starts after short base time");
         AssertEqual(2, game.Expedition.ExpeditionNumber, "Second expedition number");
         AssertEqual(game.Base.Location, game.Expedition.Position, "Second expedition starts at base");
-        AssertEqual(40, game.Expedition.Supplies, "Second expedition starts with prepared supplies");
-        AssertEqual(0, game.Base.PendingSupplyBonus, "Supply preparation is consumed on expedition start");
+        AssertEqual(14, game.Expedition.Supplies, "Six people carry one supply each, two carriers four each");
+        AssertEqual(ExpeditionReadiness.StartingMedicine + BuyMedicineWithKnowledgeCommand.MedicinePerPurchase, game.Expedition.Medicine, "Bought medicine goes along");
+        AssertEqual(0, game.Base.PendingExtraMedicine, "Bought medicine is consumed on expedition start");
         AssertEqual(1, game.Knowledge.ScoutReports.Count, "Returned scout reports persist");
         AssertEqual(1, game.PlayerNotes.Notes.Count, "Returned notes persist");
         AssertTrue(game.Base.ArchiveEntries.Any(entry => entry.Contains("useful faction notes")), "Returned field archive entries persist");
@@ -2445,9 +2447,10 @@ internal sealed class FactionPresenceTests
         AssertTrue(coastal != null, "Coastal People exist");
         AssertTrue(wardens != null, "Border Wardens exist");
         AssertTrue(hidden != null, "Hidden Ones exist");
-        AssertEqual(FactionContactStatus.Contacted, coastal!.ContactStatus, "Coastal contact status");
+        AssertEqual(FactionContactStatus.Rumored, coastal!.ContactStatus, "The coastal people are known only by rumour until the expedition meets them");
         AssertEqual(FactionContactStatus.Rumored, hidden!.ContactStatus, "Hidden Ones contact status");
-        AssertTrue(coastal.Memories.Any(memory => memory.Contains("warned")), "Coastal faction has partial warning memory");
+        AssertTrue(new[] { coastal, wardens!, hidden }.All(faction => !faction.HasBeenMet), "No people has been met before the first expedition");
+        AssertTrue(coastal.Memories.Any(memory => memory.Contains("Halven")), "The base knows Brenn's last report came from Halven");
         AssertTrue(wardens!.WarningZones.Count > 0, "Border Wardens have warning zones");
         AssertTrue(hidden.WarningZones.Count > 0, "Hidden Ones have warning zones");
         AssertTrue(game.World.Map.Tiles.Count(tile => tile.OwnerId == "coastal-people") >= 20, "Coastal People own a visible starting territory");
@@ -2786,7 +2789,7 @@ internal sealed class BaseGameplayCommandTests
         RequestEngineerUnlocksEngineerOnceAndAddsItToRoster();
         ComposedExpeditionUsesSelectedRosterMembersIncludingEngineer();
         BaseTimeProducesDeterministicWorldReaction();
-        RosterCarriesRichProfileData();
+        RosterCarriesProfileData();
         ComposingWithUnavailableMemberIsRejected();
     }
 
@@ -2876,14 +2879,12 @@ internal sealed class BaseGameplayCommandTests
         AssertTrue(game.Base.ArchiveEntries.Count > entriesBefore, "World reaction is archived");
     }
 
-    private static void RosterCarriesRichProfileData()
+    private static void RosterCarriesProfileData()
     {
         var game = TutorialGameFactory.Create();
         var sela = game.Roster.FindMember("medic-1")!;
 
         AssertEqual(2, sela.Stars, "Roster member carries stars");
-        AssertTrue(sela.Skills.Count > 0, "Roster member carries skills");
-        AssertTrue(sela.Gear.Count > 0, "Roster member carries gear");
         AssertTrue(!string.IsNullOrWhiteSpace(sela.Bio), "Roster member carries a bio");
     }
 
@@ -2961,21 +2962,22 @@ internal sealed class BaseUpgradeCommandTests
     {
         var game = ReturnedGameAtBase();
 
-        var locked = new StartUpgradeCommand().Execute(game, "ausbildungsplatz");
+        var locked = new StartUpgradeCommand().Execute(game, "quarantaenezelt");
         AssertFalse(locked.Success, "Upgrade with unmet prerequisites is rejected");
 
-        var prerequisite = new StartUpgradeCommand().Execute(game, "baracken");
+        var prerequisite = new StartUpgradeCommand().Execute(game, "feldlazarett");
         AssertTrue(prerequisite.Success, "Prerequisite upgrade can be built");
 
-        var unlocked = new StartUpgradeCommand().Execute(game, "ausbildungsplatz");
+        var unlocked = new StartUpgradeCommand().Execute(game, "quarantaenezelt");
         AssertTrue(unlocked.Success, "Upgrade builds once prerequisites are met");
     }
 
     private static void AlreadyBuiltAndInsufficientKnowledgeAreRejected()
     {
-        var game = ReturnedGameAtBase(0);
+        var game = ReturnedGameAtBase(3);
+        AssertTrue(new StartUpgradeCommand().Execute(game, "gerberei").Success, "The tannery is built for three knowledge");
 
-        var alreadyBuilt = new StartUpgradeCommand().Execute(game, "schmiede");
+        var alreadyBuilt = new StartUpgradeCommand().Execute(game, "gerberei");
         AssertFalse(alreadyBuilt.Success, "Already-built upgrade is rejected");
 
         var tooExpensive = new StartUpgradeCommand().Execute(game, "signalturm");
@@ -3027,11 +3029,12 @@ internal sealed class BaseLoadoutCommandTests
 {
     public void RunAll()
     {
-        LoadoutStartUsesSelectedUnitsAndResources();
-        OverloadedLoadoutIsRejected();
-        RationsAreClampedToBudget();
-        ComputeReadinessReflectsPortersAndExhaustion();
-        BaracksUpgradeGrowsSoldierStock();
+        FullPacksFollowCarryCapacity();
+        PackedSuppliesBecomeExpeditionSupplies();
+        MoreSuppliesThanTheGroupCarriesIsRejected();
+        ReadinessCountsPersonsAndCarriers();
+        BoughtMedicineIsCappedAndCarriedOutsideTheLoad();
+        TheExtraTentAddsAPlace();
     }
 
     private static GameState ReturnedGameAtBase(int knowledgePoints = 50)
@@ -3044,68 +3047,76 @@ internal sealed class BaseLoadoutCommandTests
         return game;
     }
 
-    private static void LoadoutStartUsesSelectedUnitsAndResources()
+    private static void FullPacksFollowCarryCapacity()
     {
         var game = ReturnedGameAtBase();
-        var porter = game.Base.UnitStock.Porters.First(p => !p.IsExhausted);
-        var soldier = game.Base.UnitStock.Soldiers.First(s => !s.IsExhausted);
-        var members = new[] { "scout-1", "guard-1" };
-        var units = new[] { porter.Id, soldier.Id };
-        var expectedCapacity = ExpeditionReadiness.Compute(members.Length, new[] { porter, soldier }, 8, 2).CarryCapacity;
+        var start = new StartNewExpeditionCommand().Execute(game, new[] { "scout-1", "guard-1", "carrier-1", "medic-1", "scholar-1" });
 
-        var start = new StartNewExpeditionCommand().Execute(game, members, units, 8, 2);
-
-        AssertTrue(start.Success, "Valid loadout departs");
-        AssertEqual(2, game.Expedition.Members.Count, "Loadout uses the selected members");
-        AssertEqual(8, game.Expedition.Supplies, "Rations become expedition supplies");
-        AssertEqual(2, game.Expedition.Medicine, "Medicine is carried");
-        AssertEqual(expectedCapacity, game.Expedition.Capacity, "Capacity comes from readiness");
+        AssertTrue(start.Success, "Five people depart");
+        AssertEqual(8, game.Expedition.Supplies, "Four people carry one supply each, the carrier four");
+        AssertEqual(8, game.Expedition.Capacity, "Capacity is the carry capacity");
+        AssertEqual(ExpeditionReadiness.StartingMedicine, game.Expedition.Medicine, "Every expedition takes the starting medicine");
+        AssertEqual(ExpeditionState.MovementPointsPerDay, game.Expedition.MovementPoints, "A departure starts with a full day of movement");
+        AssertEqual(ExpeditionState.MovementPointsPerDay, game.Expedition.MaxMovementPoints, "Every day on the road has the same movement");
     }
 
-    private static void OverloadedLoadoutIsRejected()
+    private static void PackedSuppliesBecomeExpeditionSupplies()
     {
         var game = ReturnedGameAtBase();
-        var members = new[] { "scout-1", "guard-1" };
+        var start = new StartNewExpeditionCommand().Execute(game, new[] { "scout-1", "guard-1" }, 1);
 
-        var overloaded = new StartNewExpeditionCommand().Execute(game, members, System.Array.Empty<string>(), 40, 4);
-        AssertFalse(overloaded.Success, "A loadout that exceeds carry capacity is rejected");
+        AssertTrue(start.Success, "A group may pack fewer supplies than it can carry");
+        AssertEqual(1, game.Expedition.Supplies, "Packed supplies become expedition supplies");
+        AssertEqual(2, game.Expedition.Capacity, "Two people carry two supplies");
     }
 
-    private static void RationsAreClampedToBudget()
+    private static void MoreSuppliesThanTheGroupCarriesIsRejected()
     {
         var game = ReturnedGameAtBase();
-        var members = new[] { "scout-1", "guard-1" };
-        var allUnits = game.Base.UnitStock.Units.Select(u => u.Id).ToArray();
+        var overloaded = new StartNewExpeditionCommand().Execute(game, new[] { "scout-1", "guard-1" }, 3);
 
-        var start = new StartNewExpeditionCommand().Execute(game, members, allUnits, 100, 0);
-
-        AssertTrue(start.Success, "Loadout with full porter support departs");
-        AssertEqual(StartNewExpeditionCommand.RationBudget, game.Expedition.Supplies, "Rations are clamped to the base budget");
+        AssertFalse(overloaded.Success, "Three supplies are too many for two people");
+        AssertEqual(ExpeditionStatus.Returned, game.Expedition.Status, "The rejected group stays at the base");
     }
 
-    private static void ComputeReadinessReflectsPortersAndExhaustion()
+    private static void ReadinessCountsPersonsAndCarriers()
     {
-        var fresh = new BaseUnitState("p-fresh", BaseUnitKind.Porter);
-        var tired = new BaseUnitState("p-tired", BaseUnitKind.Porter, isExhausted: true);
+        var specialists = ExpeditionReadiness.Compute(new[] { ExpeditionMemberRole.Scout, ExpeditionMemberRole.Medic, ExpeditionMemberRole.Scholar }, 3);
+        AssertEqual(3, specialists.CarryCapacity, "Specialists carry one supply each");
+        AssertEqual(3, specialists.TravelDays, "One supply lasts one travel day for the whole group");
+        AssertFalse(specialists.Overload, "A full pack is no overload");
 
-        var freshReadiness = ExpeditionReadiness.Compute(1, new[] { fresh }, 0, 0);
-        AssertEqual(8, freshReadiness.CarryCapacity, "A fresh porter adds full carry capacity");
-        AssertFalse(freshReadiness.SlowMarch, "A fresh loadout marches at full speed");
-
-        var tiredReadiness = ExpeditionReadiness.Compute(1, new[] { tired }, 0, 0);
-        AssertEqual(6, tiredReadiness.CarryCapacity, "An exhausted porter adds less carry capacity");
-        AssertTrue(tiredReadiness.SlowMarch, "An exhausted unit slows the march");
+        var withCarrier = ExpeditionReadiness.Compute(new[] { ExpeditionMemberRole.Scout, ExpeditionMemberRole.Carrier }, 6);
+        AssertEqual(5, withCarrier.CarryCapacity, "A carrier carries four");
+        AssertTrue(withCarrier.Overload, "Six supplies overload a scout and a carrier");
     }
 
-    private static void BaracksUpgradeGrowsSoldierStock()
+    private static void BoughtMedicineIsCappedAndCarriedOutsideTheLoad()
+    {
+        var game = ReturnedGameAtBase(20);
+        var command = new BuyMedicineWithKnowledgeCommand();
+
+        AssertTrue(command.Execute(game).Success, "First medicine purchase");
+        AssertTrue(command.Execute(game).Success, "Second medicine purchase");
+        AssertFalse(command.Execute(game).Success, "More medicine than the cap is rejected");
+        AssertEqual(BuyMedicineWithKnowledgeCommand.MaxExtraMedicine, game.Base.PendingExtraMedicine, "Bought medicine waits for the departure");
+
+        var start = new StartNewExpeditionCommand().Execute(game, new[] { "scout-1", "guard-1" }, 2);
+        AssertTrue(start.Success, "Medicine does not count against the carry capacity");
+        AssertEqual(ExpeditionReadiness.StartingMedicine + BuyMedicineWithKnowledgeCommand.MaxExtraMedicine, game.Expedition.Medicine, "Starting and bought medicine go along");
+    }
+
+    private static void TheExtraTentAddsAPlace()
     {
         var game = ReturnedGameAtBase();
-        var soldiersBefore = game.Base.UnitStock.Soldiers.Count;
+        AssertEqual(BaseState.StartingExpeditionSlots, game.Base.ExpeditionSlots, "Five places at the start");
 
-        var built = new StartUpgradeCommand().Execute(game, "baracken");
+        var built = new StartUpgradeCommand().Execute(game, "zweites-zelt");
 
-        AssertTrue(built.Success, "Baracken builds");
-        AssertEqual(soldiersBefore + 2, game.Base.UnitStock.Soldiers.Count, "Baracken grows the soldier stock");
+        AssertTrue(built.Success, "The second tent is built");
+        AssertEqual(BaseState.StartingExpeditionSlots + 1, game.Base.ExpeditionSlots, "The second tent adds a place");
+        var six = new StartNewExpeditionCommand().Execute(game, new[] { "scout-1", "scout-2", "guard-1", "carrier-1", "medic-1", "scholar-1" });
+        AssertTrue(six.Success, "Six people depart with the extra place");
     }
 
     private static void AssertEqual<T>(T expected, T actual, string message)

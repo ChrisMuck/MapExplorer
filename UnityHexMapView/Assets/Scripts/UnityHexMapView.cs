@@ -39,8 +39,8 @@ public sealed class UnityHexMapView : MonoBehaviour
     [Tooltip("Location id the debug key jumps the expedition to, for example abandoned-camp or broken-ravine.")]
     [SerializeField] private string debugJumpLocationId = "abandoned-camp";
     [SerializeField] private KeyCode debugJumpKey = KeyCode.F9;
-    [Tooltip("Movement points every active expedition gets while testing (0 switches the aid off). The normal value is 4.")]
-    [Min(0)] [SerializeField] private int debugMovementPoints = 50;
+    [Tooltip("Movement points every active expedition gets while testing (0 switches the aid off). The normal value is ExpeditionState.MovementPointsPerDay (6).")]
+    [Min(0)] [SerializeField] private int debugMovementPoints;
     [Tooltip("Keys that move the debug location to the next presence, operational or interaction state and let the player observe it.")]
     [SerializeField] private KeyCode debugCyclePresenceKey = KeyCode.F8;
     [SerializeField] private KeyCode debugCycleOperationalKey = KeyCode.F7;
@@ -181,7 +181,7 @@ public sealed class UnityHexMapView : MonoBehaviour
         }
 
         return coreGameState.Factions
-            .Where(faction => faction.ContactStatus != FactionContactStatus.Unknown)
+            .Where(faction => faction.HasBeenMet)
             .ToList();
     }
 
@@ -424,29 +424,24 @@ public sealed class UnityHexMapView : MonoBehaviour
         RefreshToolkitHud();
     }
 
-    public BaseUnitStockState GetUnitStockForUi()
-    {
-        return coreGameState == null ? new BaseUnitStockState() : coreGameState.Base.UnitStock;
-    }
-
-    public ExpeditionReadiness ComputeReadinessForUi(int memberCount, IReadOnlyList<string> unitIds, int rations, int medicine)
+    public ExpeditionReadiness ComputeReadinessForUi(IReadOnlyList<string> memberIds, int supplies)
     {
         if (coreGameState == null)
         {
-            return ExpeditionReadiness.Compute(memberCount, System.Array.Empty<BaseUnitState>(), rations, medicine);
+            return ExpeditionReadiness.Compute(System.Array.Empty<ExpeditionMemberRole>(), supplies);
         }
 
-        return simulationSession.ComputeReadiness(memberCount, unitIds, rations, medicine);
+        return simulationSession.ComputeReadiness(memberIds, supplies);
     }
 
-    public void RequestStartLoadoutExpeditionFromUi(IReadOnlyList<string> memberIds, IReadOnlyList<string> unitIds, int rations, int medicine)
+    public void RequestStartLoadoutExpeditionFromUi(IReadOnlyList<string> memberIds, int supplies)
     {
         if (coreGameState == null)
         {
             return;
         }
 
-        var result = simulationSession.StartNewExpedition(memberIds, unitIds, rations, medicine);
+        var result = simulationSession.StartNewExpedition(memberIds, supplies);
         if (!result.Success)
         {
             interactionMessage = result.Error ?? "New expedition rejected.";
@@ -765,22 +760,22 @@ public sealed class UnityHexMapView : MonoBehaviour
         return result;
     }
 
-    public void RequestPrepareSuppliesWithKnowledgeFromUi()
+    public void RequestBuyMedicineWithKnowledgeFromUi()
     {
         if (coreGameState == null)
         {
             return;
         }
 
-        var result = simulationSession.PrepareSuppliesWithKnowledge();
+        var result = simulationSession.BuyMedicineWithKnowledge();
         if (!result.Success)
         {
-            interactionMessage = result.Error ?? "Preparation rejected.";
+            interactionMessage = result.Error ?? "Kauf abgelehnt.";
             RefreshToolkitHud();
             return;
         }
 
-        interactionMessage = $"Vorbereitung gekauft: +{result.SupplyBonus} Vorraete fuer die naechste Expedition. Wissen verbleibend: {result.RemainingKnowledgePoints}.";
+        interactionMessage = $"Medizin gekauft: +{result.Medicine} fuer die naechste Expedition. Wissen verbleibend: {result.RemainingKnowledgePoints}.";
         RefreshToolkitHud();
     }
 
@@ -2616,7 +2611,7 @@ public sealed class UnityHexMapView : MonoBehaviour
             return true;
         }
 
-        if (location.InteractionStateId != LocationStateIds.Interaction.Untouched)
+        if (!LocationStateIds.Interaction.IsInitial(location.InteractionStateId))
         {
             return false;
         }

@@ -46,14 +46,13 @@ public static class TutorialGameFactory
             morale: 70,
             capacity: 0,
             status: ExpeditionStatus.Returned));
-        game.Base.AddArchiveEntry("The coastal base is prepared for Expedition 1.");
         return game;
     }
 
     /// <summary>
     /// Builds the tutorial world. When <paramref name="interactionInstances"/> is supplied (from the
     /// JSON location data), those archetype-driven locations are used; otherwise the in-code fallback
-    /// instances are built. Plain map markers (settlements, base, watchtower, mine) are always in code.
+    /// instances are built. The base marker is always in code.
     /// </summary>
     public static GameState Create(IReadOnlyList<SpecialLocationState>? interactionInstances, TutorialCampaignDefinition? tutorial = null)
     {
@@ -105,9 +104,7 @@ public static class TutorialGameFactory
         var baseState = new BaseState(
             baseCoord,
             new BaseUpgradesState(CreateTutorialUpgrades()),
-            new EvaluationQueueState(),
-            CreateTutorialUnitStock());
-        baseState.AddArchiveEntry("First expedition prepared at the coastal base.");
+            new EvaluationQueueState());
         baseState.MarkExpeditionDepartureArchivePoint();
 
         // Seed the persistent roster with rich profiles (matching the active members' ids/status)
@@ -136,7 +133,8 @@ public static class TutorialGameFactory
             expeditionNumber: 1,
             position: generated.BaseLocation,
             members: CreateTutorialMembers().ToList(),
-            movementPoints: 4,
+            movementPoints: ExpeditionState.MovementPointsPerDay,
+            maxMovementPoints: ExpeditionState.MovementPointsPerDay,
             supplies: 20,
             medicine: 3,
             morale: 70,
@@ -144,9 +142,7 @@ public static class TutorialGameFactory
         var baseState = new BaseState(
             generated.BaseLocation,
             new BaseUpgradesState(CreateTutorialUpgrades()),
-            new EvaluationQueueState(),
-            CreateTutorialUnitStock());
-        baseState.AddArchiveEntry("First expedition prepared at the generated coastal base.");
+            new EvaluationQueueState());
         baseState.MarkExpeditionDepartureArchivePoint();
 
         return new GameState(
@@ -224,17 +220,10 @@ public static class TutorialGameFactory
 
     private static IEnumerable<SpecialLocationState> CreateTutorialLocations(IReadOnlyList<SpecialLocationState>? interactionInstances)
     {
-        // Plain map markers with no archetype-driven interaction stay in code.
+        // Only the base is a plain marker; every other place on the first island has content.
         var locations = new List<SpecialLocationState>
         {
-            new SpecialLocationState("base-camp", LocationKind.BaseCamp, BaseCoord(), "Coastal Base"),
-            new SpecialLocationState("settlement-west", LocationKind.Settlement, new HexCoord(5, 17), "Coastal Outpost"),
-            new SpecialLocationState("settlement-crossing", LocationKind.Settlement, ViewCoord(-1, 0), "River Crossing"),
-            new SpecialLocationState("settlement-east", LocationKind.Settlement, ViewCoord(3, -2), "Eastern Hamlet"),
-            new SpecialLocationState("settlement-north", LocationKind.Settlement, ViewCoord(4, 3), "Northern Village"),
-            new SpecialLocationState("settlement-south", LocationKind.Settlement, ViewCoord(-3, 5), "Foothill Camp"),
-            new SpecialLocationState("watchtower", LocationKind.Watchtower, ViewCoord(9, 2), "Old Watchtower"),
-            new SpecialLocationState("mine", LocationKind.Mine, ViewCoord(-10, -2), "Abandoned Mine")
+            new SpecialLocationState("base-camp", LocationKind.BaseCamp, BaseCoord(), "Basislager")
         };
 
         // Archetype-driven interaction locations. Placement is code-driven for the slice (until the
@@ -361,12 +350,12 @@ public static class TutorialGameFactory
             new FactionState(
                 "coastal-people",
                 "Coastal People",
-                FactionContactStatus.Contacted,
+                FactionContactStatus.Rumored,
                 trust: 18,
                 anger: 0,
                 fear: 12,
                 reactionProfileId: "welcoming",
-                memories: new[] { "Coastal People warned the expedition not to camp beyond the black stones." }),
+                memories: new[] { "Brenn's last report came from their village, Halven." }),
             new FactionState(
                 "border-wardens",
                 "Border Wardens",
@@ -725,16 +714,6 @@ public static class TutorialGameFactory
         };
     }
 
-    private static BaseUnitStockState CreateTutorialUnitStock()
-    {
-        // Porter stock reflects the pre-built Trägerunterkünfte; Soldaten grow when Baracken is built.
-        var stock = new BaseUnitStockState();
-        stock.Add(BaseUnitKind.Porter, 4);
-        stock.Add(BaseUnitKind.Porter, 2, exhausted: true);
-        stock.Add(BaseUnitKind.Soldier, 1);
-        stock.Add(BaseUnitKind.Soldier, 1, exhausted: true);
-        return stock;
-    }
 
     private static IEnumerable<EvaluationItemState> CreateTutorialEvaluationItems()
     {
@@ -762,25 +741,23 @@ public static class TutorialGameFactory
 
         return new[]
         {
-            new BaseUpgradeState("feldlazarett", medicine, "Feldlazarett", "Verwundete erholen sich zwischen den Expeditionen deutlich schneller.", 0, BaseUpgradeEffect.None, isBuilt: true),
+            new BaseUpgradeState("feldlazarett", medicine, "Feldlazarett", "Verwundete erholen sich zwischen den Expeditionen deutlich schneller.", 0, BaseUpgradeEffect.None),
             new BaseUpgradeState("kraeuterkunde", medicine, "Kräuterkunde", "Heilmittel aus lokal gesammelten Pflanzen — Heilen im Lager kostet weniger Wissen.", 4, BaseUpgradeEffect.CheaperHealing),
             new BaseUpgradeState("quarantaenezelt", medicine, "Quarantänezelt", "Verhindert die Ausbreitung von Krankheiten im Lager.", 5, BaseUpgradeEffect.None, new[] { "feldlazarett" }),
 
-            new BaseUpgradeState("schmiede", workshop, "Schmiede", "Reparatur und Aufwertung von Ausrüstung im Lager.", 0, BaseUpgradeEffect.None, isBuilt: true),
+            new BaseUpgradeState("schmiede", workshop, "Schmiede", "Reparatur und Aufwertung von Ausrüstung im Lager.", 0, BaseUpgradeEffect.None),
             new BaseUpgradeState("gerberei", workshop, "Gerberei", "Fertigt Rüstungen und Behälter aus erbeuteten Häuten.", 3),
             new BaseUpgradeState("praezisionswerkbank", workshop, "Präzisionswerkbank", "Feinmechanik — schaltet fortgeschrittene Werkzeuge frei.", 6, BaseUpgradeEffect.None, new[] { "schmiede" }),
 
-            new BaseUpgradeState("kartentisch", cartography, "Kartentisch", "Späher-Berichte werden genauer und decken mehr Felder auf.", 0, BaseUpgradeEffect.None, isBuilt: true),
+            new BaseUpgradeState("kartentisch", cartography, "Kartentisch", "Späher-Berichte werden genauer und decken mehr Felder auf.", 0, BaseUpgradeEffect.None),
             new BaseUpgradeState("signalturm", cartography, "Signalturm", "Erhöht die Reichweite ausgesandter Späher um ein Feld.", 5, BaseUpgradeEffect.ScoutRangePlus),
             new BaseUpgradeState("sternkarten", cartography, "Sternkarten", "Ermöglicht Nachtmärsche ohne Moralverlust.", 4),
 
-            new BaseUpgradeState("vorratskeller", supplies, "Vorratskeller", "Erhöht die maximale Lagerkapazität für Rationen.", 0, BaseUpgradeEffect.HigherSupplyCap, isBuilt: true),
+            new BaseUpgradeState("vorratskeller", supplies, "Vorratskeller", "Erhöht die maximale Lagerkapazität für Rationen.", 0, BaseUpgradeEffect.HigherSupplyCap),
             new BaseUpgradeState("raeucherei", supplies, "Räucherei", "Konserviert Nahrung — Vorräte verderben langsamer.", 4, BaseUpgradeEffect.SlowerSpoilage),
             new BaseUpgradeState("brunnen", supplies, "Brunnen", "Sichere Wasserversorgung senkt das Krankheitsrisiko.", 5, BaseUpgradeEffect.None, new[] { "vorratskeller" }),
 
-            new BaseUpgradeState("traegerunterkuenfte", housing, "Trägerunterkünfte", "Vergrößert den Pool verfügbarer Träger für Expeditionen.", 0, BaseUpgradeEffect.GrowPorterStock, isBuilt: true),
-            new BaseUpgradeState("baracken", housing, "Baracken", "Erhöht die Zahl ausgebildeter Soldaten im Bestand.", 4, BaseUpgradeEffect.GrowSoldierStock),
-            new BaseUpgradeState("ausbildungsplatz", housing, "Ausbildungsplatz", "Erschöpfte Einheiten erholen sich schneller zwischen den Zügen.", 5, BaseUpgradeEffect.None, new[] { "baracken" })
+            new BaseUpgradeState("zweites-zelt", housing, "Zweites Mannschaftszelt", "Ein weiterer Platz in der Expeditionsgruppe.", 6, BaseUpgradeEffect.ExtraExpeditionSlot)
         };
     }
 
@@ -789,45 +766,21 @@ public static class TutorialGameFactory
         return new[]
         {
             new BaseMemberState("scout-1", "Mira", ExpeditionMemberRole.Scout, ExpeditionMemberStatus.Available, stars: 2,
-                bio: "Kennt das Kammland wie ihre Westentasche. Läuft voraus, wo andere zögern.",
-                skills: new[] { new MemberSkill("Wahrnehmung", 5), new MemberSkill("Ausdauer", 4), new MemberSkill("Tarnung", 4), new MemberSkill("Medizin", 2) },
-                traits: new[] { "Ortskundig", "Nachtsichtig" },
-                gear: new[] { new MemberGear("Werkzeug", "Fernglas"), new MemberGear("Waffe", "Leichter Bogen"), new MemberGear("Ausrüstung", "Kletterseil") }),
+                bio: "Kennt das Kammland wie ihre Westentasche. Läuft voraus, wo andere zögern."),
             new BaseMemberState("scout-2", "Tovin", ExpeditionMemberRole.Scout, ExpeditionMemberStatus.Available, stars: 0,
-                bio: "Jung und ungeduldig — aber niemand liest Spuren so schnell wie er.",
-                skills: new[] { new MemberSkill("Wahrnehmung", 4), new MemberSkill("Ausdauer", 4), new MemberSkill("Tarnung", 3), new MemberSkill("Verhandlung", 2) },
-                traits: new[] { "Flink", "Übermütig" },
-                gear: new[] { new MemberGear("Waffe", "Wurfmesser"), new MemberGear("Werkzeug", "Kompass") }),
+                bio: "Jung und ungeduldig — aber niemand liest Spuren so schnell wie er."),
             new BaseMemberState("guard-1", "Bram", ExpeditionMemberRole.Guard, ExpeditionMemberStatus.Available, stars: 1,
-                bio: "Steht die erste und die letzte Wache. Schläft, sagt man, mit offenen Augen.",
-                skills: new[] { new MemberSkill("Stärke", 4), new MemberSkill("Ausdauer", 4), new MemberSkill("Wahrnehmung", 3), new MemberSkill("Handwerk", 2) },
-                traits: new[] { "Wachsam", "Sturköpfig" },
-                gear: new[] { new MemberGear("Waffe", "Speer"), new MemberGear("Rüstung", "Lederharnisch") }),
+                bio: "Steht die erste und die letzte Wache. Schläft, sagt man, mit offenen Augen."),
             new BaseMemberState("guard-2", "Ilyra", ExpeditionMemberRole.Guard, ExpeditionMemberStatus.Injured, stars: 1,
-                bio: "Ruhig im Gefecht, unerschütterlich im Rückzug. Zahlt jeden Sieg mit einer Narbe.",
-                skills: new[] { new MemberSkill("Stärke", 4), new MemberSkill("Ausdauer", 3), new MemberSkill("Wahrnehmung", 3), new MemberSkill("Handwerk", 1) },
-                traits: new[] { "Entschlossen", "Narbig" },
-                gear: new[] { new MemberGear("Waffe", "Kurzschwert"), new MemberGear("Rüstung", "Rundschild") }),
+                bio: "Ruhig im Gefecht, unerschütterlich im Rückzug. Zahlt jeden Sieg mit einer Narbe."),
             new BaseMemberState("carrier-1", "Nessa", ExpeditionMemberRole.Carrier, ExpeditionMemberStatus.Available, stars: 0,
-                bio: "Trägt die doppelte Last ohne Klage — solange die Rationen stimmen.",
-                skills: new[] { new MemberSkill("Stärke", 5), new MemberSkill("Ausdauer", 5), new MemberSkill("Handwerk", 2), new MemberSkill("Wahrnehmung", 1) },
-                traits: new[] { "Bärenkraft", "Langsam" },
-                gear: new[] { new MemberGear("Ausrüstung", "Großer Rucksack") }),
+                bio: "Trägt die doppelte Last ohne Klage — solange die Rationen stimmen."),
             new BaseMemberState("carrier-2", "Oren", ExpeditionMemberRole.Carrier, ExpeditionMemberStatus.Exhausted, stars: 0,
-                bio: "Verlässlich bis zum Umfallen — und im Moment nah dran.",
-                skills: new[] { new MemberSkill("Stärke", 4), new MemberSkill("Ausdauer", 4), new MemberSkill("Handwerk", 2), new MemberSkill("Wahrnehmung", 1) },
-                traits: new[] { "Zäh", "Wortkarg" },
-                gear: new[] { new MemberGear("Ausrüstung", "Traggestell") }),
+                bio: "Verlässlich bis zum Umfallen — und im Moment nah dran."),
             new BaseMemberState("medic-1", "Sela", ExpeditionMemberRole.Medic, ExpeditionMemberStatus.Available, stars: 2,
-                bio: "Ruhige Hände, nüchterner Blick. Hat mehr Wunden genäht, als sie zählen mag.",
-                skills: new[] { new MemberSkill("Medizin", 5), new MemberSkill("Wissen", 4), new MemberSkill("Wahrnehmung", 3), new MemberSkill("Ausdauer", 2) },
-                traits: new[] { "Gelehrt", "Fürsorglich" },
-                gear: new[] { new MemberGear("Werkzeug", "Arzttasche"), new MemberGear("Ausrüstung", "Kräuterbeutel") }),
+                bio: "Ruhige Hände, nüchterner Blick. Hat mehr Wunden genäht, als sie zählen mag."),
             new BaseMemberState("scholar-1", "Rook", ExpeditionMemberRole.Scholar, ExpeditionMemberStatus.Available, stars: 1,
-                bio: "Liest jede Ruine wie ein offenes Buch — und vergisst darüber das Abendessen.",
-                skills: new[] { new MemberSkill("Wissen", 5), new MemberSkill("Verhandlung", 3), new MemberSkill("Wahrnehmung", 3), new MemberSkill("Ausdauer", 2) },
-                traits: new[] { "Belesen", "Zerstreut" },
-                gear: new[] { new MemberGear("Werkzeug", "Feldbuch"), new MemberGear("Werkzeug", "Lupe") })
+                bio: "Liest jede Ruine wie ein offenes Buch — und vergisst darüber das Abendessen.")
         };
     }
 }

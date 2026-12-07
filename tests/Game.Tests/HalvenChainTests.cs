@@ -28,6 +28,19 @@ internal sealed class HalvenChainTests
         PlaceTextReplacesTheGeneralText();
         TheThoroughSearchFindsSuppliesAndTheWayDown();
         LayingDownArmsAtTheStakesBringsDaro();
+        EveryPlaceOfTheIslandOpensOnFirstArrival();
+    }
+
+    // Unity opens a place's window on the first arrival only while nobody has dealt with it yet.
+    // Halven starts "unapproached" as a contact site; that has to count as well.
+    private static void EveryPlaceOfTheIslandOpensOnFirstArrival()
+    {
+        var (_, game) = At(Halven);
+        foreach (var location in game.World.Locations.Where(location => location.ArchetypeId != null))
+        {
+            AssertTrue(LocationStateIds.Interaction.IsInitial(location.InteractionStateId),
+                $"{location.Id} starts in a state that opens its window on arrival ({location.InteractionStateId})");
+        }
     }
 
     private static void TheChainLoadsWithItsSixPlaces()
@@ -74,6 +87,7 @@ internal sealed class HalvenChainTests
         AssertTrue(game.World.HasFlag("flag-halven-weapons-left"), "The world remembers it");
         AssertTrue(game.Knowledge.Evidence.Any(item => item.DefinitionId == "knowledge-halven-weapons"), "The weapon rule is known (W1)");
         AssertTrue(game.FindFaction("coastal-people")!.Trust > trustBefore, "The coastal people trust the expedition more");
+        AssertTrue(game.FindFaction("coastal-people")!.HasBeenMet, "Walking into Halven means meeting the coastal people");
         AssertFalse(result.EffectTexts.Any(text => text.Contains("merkt sich", StringComparison.Ordinal)), "A flag is not read out to the player");
 
         var inside = app.GetLocationInteraction(game, Halven).Interaction!;
@@ -137,6 +151,10 @@ internal sealed class HalvenChainTests
         var fragments = scene.Paragraphs.SelectMany(paragraph => paragraph.FragmentIds).ToList();
         AssertTrue(fragments.Contains("frag-halven-a-opening"), "Halven opens with its own words");
         AssertTrue(fragments.Contains("frag-halven-a-mara-spears"), "The scout notices the spears");
+        var scout = game.Expedition.Members.First(member => member.Role == ExpeditionMemberRole.Scout).Name;
+        AssertTrue(scene.Message.Contains(scout + ": „Ihre eigenen Jäger", StringComparison.Ordinal),
+            "The scout who notices the spears is named after the expedition's own scout: " + scene.Message);
+        AssertFalse(scene.Message.Contains("Mara", StringComparison.Ordinal), "No name from the text prototype remains");
         AssertTrue(fragments.All(id => id.StartsWith("frag-halven-", StringComparison.Ordinal) || id.StartsWith("modifier:", StringComparison.Ordinal)),
             "No general text of contact sites is mixed in: " + string.Join(", ", fragments));
 

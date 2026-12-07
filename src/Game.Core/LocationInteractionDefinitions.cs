@@ -78,10 +78,14 @@ public static class LocationStateIds
     public static class Interaction
     {
         public const string Untouched = "untouched";
+        public const string Unapproached = "unapproached";
         public const string Observed = "observed";
         public const string Inspected = "inspected";
         public const string Investigated = "investigated";
         public const string Exhausted = "exhausted";
+
+        /// <summary>Nobody has dealt with the place yet: untouched, or a contact site not yet approached.</summary>
+        public static bool IsInitial(string? stateId) => stateId == Untouched || stateId == Unapproached;
     }
 
     public static class Operational

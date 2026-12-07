@@ -10,9 +10,9 @@ using UnityEngine.UIElements;
 /// real simulation via <see cref="UnityHexMapView"/> (roster, knowledge, factions, archive) and
 /// only sends commands through the existing Request*FromUi seam — it never mutates world state.
 ///
-/// Wires: Team (compose), base actions (heal/recruit/engineer/supplies/time), Aufbruch (unit
-/// stock + resource loadout with live readiness → start), Basis ausbauen (upgrade tree), Wissen
-/// auswerten (evaluation queue), Fraktionen and Archiv (read-only).
+/// Wires: Team (compose), base actions (heal/recruit/engineer/time), Aufbruch (packed supplies,
+/// medicine and live readiness → start), Basis ausbauen (upgrade tree), Wissen auswerten
+/// (evaluation queue), Fraktionen and Archiv (read-only).
 ///
 /// Setup: own GameObject with a UI Document (Source = BaseCampScreen.uxml) + Panel Settings whose
 /// sort order renders above the expedition screen. Starts hidden; opened via
@@ -28,25 +28,13 @@ public sealed class BaseCampScreenController : MonoBehaviour
     private static readonly Color Muted = new Color32(143, 137, 124, 255);
     private static readonly Color Neutral = new Color32(201, 195, 180, 255);
 
-    private static readonly HashSet<string> NegativeTraits = new HashSet<string>
-    {
-        "Übermütig", "Langsam", "Wortkarg", "Sturköpfig", "Berechnend", "Zerstreut", "Narbig", "Kränklich"
-    };
-
-    private const int DefaultTeamCap = 6;
-
-    // Mirror of StartNewExpeditionCommand's base budgets so the UI preview matches the command's clamping.
-    private const int RationBudget = 40;
-    private const int MedicineBudget = 4;
-
     private UnityHexMapView mapView;
     private VisualElement root;
     private string openTab = "team";
     private string selectedPersonId;
     private readonly HashSet<string> selectedTeam = new HashSet<string>();
-    private readonly HashSet<string> selectedUnits = new HashSet<string>();
-    private int rations = 20;
-    private int medicine = 2;
+    // Supplies the player chose to leave behind; the group packs the rest of its carry capacity.
+    private int suppliesLeftBehind;
     private ArchiveEntryKind? archiveKindFilter;
     private string archiveSearch = string.Empty;
     private bool isOpen;
@@ -98,14 +86,12 @@ public sealed class BaseCampScreenController : MonoBehaviour
         Click("detail-heal", HealSelected);
         Click("btn-recruit", () => SendBaseAction(BaseActionKind.RecruitMember));
         Click("btn-engineer", () => SendBaseAction(BaseActionKind.RequestEngineer));
-        Click("btn-prepare-supplies", PrepareSupplies);
         Click("btn-advance-time", AdvanceTime);
         Click("knowledge-advance-time", AdvanceTime);
         Click("btn-ready", StartExpedition);
-        Click("rations-dec", () => StepRations(-1));
-        Click("rations-inc", () => StepRations(1));
-        Click("medicine-dec", () => StepMedicine(-1));
-        Click("medicine-inc", () => StepMedicine(1));
+        Click("rations-dec", () => StepSupplies(-1));
+        Click("rations-inc", () => StepSupplies(1));
+        Click("medicine-buy", BuyMedicine);
 
         Click("filter-alle", () => SetArchiveFilter(null));
         Click("filter-bericht", () => SetArchiveFilter(ArchiveEntryKind.Bericht));
@@ -204,7 +190,7 @@ public sealed class BaseCampScreenController : MonoBehaviour
     private void SeedTeamSelection()
     {
         selectedTeam.Clear();
-        selectedUnits.Clear();
+        suppliesLeftBehind = 0;
         if (mapView == null)
         {
             return;
@@ -217,20 +203,6 @@ public sealed class BaseCampScreenController : MonoBehaviour
                 selectedTeam.Add(member.Id);
             }
         }
-
-        // Pre-select rested units so the first departure has support by default.
-        var stock = mapView.GetUnitStockForUi();
-        foreach (var unit in stock.Units)
-        {
-            if (!unit.IsExhausted)
-            {
-                selectedUnits.Add(unit.Id);
-            }
-        }
-
-        var supplyBonus = mapView.CurrentGameState?.Base.PendingSupplyBonus ?? 0;
-        rations = System.Math.Min(20 + supplyBonus, RationBudget);
-        medicine = System.Math.Min(2, MedicineBudget);
 
         var first = mapView.GetRosterForUi().FirstOrDefault();
         selectedPersonId = first?.Id;
@@ -274,8 +246,8 @@ public sealed class BaseCampScreenController : MonoBehaviour
 
         SetText("value-world-day", $"Welt · Tag {state.World.WorldDay}");
         SetText("value-knowledge", state.Base.KnowledgePoints.ToString());
-        SetText("value-supplies", (20 + state.Base.PendingSupplyBonus).ToString());
-        SetText("value-party", mapView.GetRosterForUi().Count(m => m.IsAvailable).ToString());
+        SetText("value-supplies", ComputeReadiness().Supplies.ToString());
+        SetText("value-party", $"{selectedTeam.Count}/{TeamCap}");
 
         BuildTeam(state);
         BuildAufbruch(state);
@@ -286,10 +258,8 @@ public sealed class BaseCampScreenController : MonoBehaviour
         RefreshTutorialBaseGuide(state);
     }
 
-    private int TeamCap => mapView != null && mapView.IsTutorialCampaign &&
-        mapView.CurrentGameState?.Expedition.ExpeditionNumber == 0
-            ? 8
-            : DefaultTeamCap;
+    // The places come from the base (core concept 7.1: five at the start, an upgrade may add one).
+    private int TeamCap => mapView?.CurrentGameState?.Base.ExpeditionSlots ?? BaseState.StartingExpeditionSlots;
 
     private void RefreshTutorialBaseGuide(GameState state)
     {
@@ -341,7 +311,6 @@ public sealed class BaseCampScreenController : MonoBehaviour
 
         SetBaseActionButton("btn-recruit", state.Base.KnowledgePoints >= StartBaseActionCommand.RecruitCost);
         SetBaseActionButton("btn-engineer", !state.Base.HasRequestedEngineer && state.Base.KnowledgePoints >= StartBaseActionCommand.EngineerCost);
-        SetBaseActionButton("btn-prepare-supplies", state.Base.KnowledgePoints >= PrepareSuppliesWithKnowledgeCommand.KnowledgeCost);
     }
 
     private VisualElement BuildPoolRow(BaseMemberState member)
@@ -394,49 +363,7 @@ public sealed class BaseCampScreenController : MonoBehaviour
             status.style.color = StatusColor(member.Status);
         }
 
-        var skills = root.Q<VisualElement>("detail-skills");
-        if (skills != null)
-        {
-            skills.Clear();
-            foreach (var skill in member.Skills)
-            {
-                var sk = Div("skill");
-                var top = Div("skill-top");
-                top.Add(Lbl(skill.Name, "skill-name"));
-                top.Add(Lbl($"{skill.Value}/5", "skill-val", "mono"));
-                sk.Add(top);
-                var bar = Div("skill-bar");
-                var fill = Div("skill-fill");
-                fill.style.width = Length.Percent(skill.Value / 5f * 100f);
-                bar.Add(fill);
-                sk.Add(bar);
-                skills.Add(sk);
-            }
-        }
-
-        var traits = root.Q<VisualElement>("detail-traits");
-        if (traits != null)
-        {
-            traits.Clear();
-            foreach (var trait in member.Traits)
-            {
-                traits.Add(Lbl(trait, "trait", NegativeTraits.Contains(trait) ? "trait--bad" : "trait--good"));
-            }
-        }
-
-        var gear = root.Q<VisualElement>("detail-gear");
-        if (gear != null)
-        {
-            gear.Clear();
-            foreach (var item in member.Gear)
-            {
-                var gr = Div("gear-row");
-                gr.Add(Lbl(string.IsNullOrEmpty(item.Icon) ? "◆" : item.Icon, "gear-ico"));
-                gr.Add(Lbl(item.Item, "gear-item"));
-                gr.Add(Lbl(item.Slot, "gear-slot", "mono"));
-                gear.Add(gr);
-            }
-        }
+        SetText("detail-ability", RoleAbilityText(member.Role));
 
         SetText("detail-avail", AvailNote(member.Status));
 
@@ -509,30 +436,6 @@ public sealed class BaseCampScreenController : MonoBehaviour
         {
             capFill.style.width = Length.Percent(teamMembers.Count / (float)TeamCap * 100f);
         }
-
-        var agg = new Dictionary<string, int>();
-        foreach (var member in teamMembers)
-        {
-            foreach (var skill in member.Skills)
-            {
-                agg[skill.Name] = (agg.TryGetValue(skill.Name, out var v) ? v : 0) + skill.Value;
-            }
-        }
-
-        var aggEl = root.Q<VisualElement>("team-agg");
-        if (aggEl != null)
-        {
-            aggEl.Clear();
-            foreach (var kv in agg.OrderByDescending(k => k.Value).Take(4))
-            {
-                var r = Div("agg-row");
-                r.Add(Lbl(kv.Key, "agg-name"));
-                var val = Lbl(kv.Value.ToString(), "agg-val", "mono");
-                val.style.color = kv.Value >= 8 ? Green : (kv.Value >= 5 ? Gold : Neutral);
-                r.Add(val);
-                aggEl.Add(r);
-            }
-        }
     }
 
     private void ToggleTeam(string memberId)
@@ -591,29 +494,49 @@ public sealed class BaseCampScreenController : MonoBehaviour
             }
         }
 
-        SetText("auf-core-count", $"aus Reiter »Team« · {teamMembers.Count} Personen");
+        SetText("auf-core-count", $"aus Reiter »Team« · {teamMembers.Count} von {TeamCap} Plätzen");
 
-        // Live Träger/Soldaten stock drawn from the base; each unit is a selectable chip.
-        var stock = mapView.GetUnitStockForUi();
-        BuildUnitGrid("porter-grid", stock.Porters);
-        BuildUnitGrid("soldier-grid", stock.Soldiers);
-        SetText("porter-count", $"{stock.Porters.Count(p => selectedUnits.Contains(p.Id))} / {stock.Porters.Count}");
-        SetText("soldier-count", $"{stock.Soldiers.Count(s => selectedUnits.Contains(s.Id))} / {stock.Soldiers.Count}");
+        var readiness = ComputeReadiness();
 
-        // Clamp resources to the base budgets (defensive; steppers already clamp).
-        rations = Clamp(rations, 0, RationBudget + state.Base.PendingSupplyBonus);
-        medicine = Clamp(medicine, 0, MedicineBudget);
-        SetText("rations-value", rations.ToString());
-        SetText("medicine-value", medicine.ToString());
+        // Who carries what: one supply per person, four per carrier (core concept 7.1).
+        var carry = root.Q<VisualElement>("carry-list");
+        if (carry != null)
+        {
+            carry.Clear();
+            foreach (var member in teamMembers)
+            {
+                var row = Div("carry-row");
+                row.Add(Lbl(member.Name, "carry-name", "serif"));
+                row.Add(Lbl(RoleText(member.Role), "carry-role", "mono"));
+                row.Add(Lbl($"{ExpeditionReadiness.CarryCapacityFor(new[] { member.Role })}", "carry-val", "mono"));
+                carry.Add(row);
+            }
+        }
+
+        SetText("carry-count", $"{readiness.CarryCapacity} Vorräte");
+        SetText("supplies-avail", $"bis zu {readiness.CarryCapacity} tragbar");
+        SetText("rations-value", readiness.Supplies.ToString());
+        SetText("medicine-value", readiness.Medicine.ToString());
+        SetText("medicine-avail", state.Base.PendingExtraMedicine > 0
+            ? $"{ExpeditionReadiness.StartingMedicine} je Expedition + {state.Base.PendingExtraMedicine} gekauft"
+            : $"{ExpeditionReadiness.StartingMedicine} je Expedition, zählt nicht zum Gepäck");
+
+        var buy = root.Q<Label>("medicine-buy");
+        if (buy != null)
+        {
+            var canBuy = state.Base.PendingExtraMedicine < BuyMedicineWithKnowledgeCommand.MaxExtraMedicine &&
+                state.Base.KnowledgePoints >= BuyMedicineWithKnowledgeCommand.KnowledgeCost;
+            buy.text = $"+{BuyMedicineWithKnowledgeCommand.MedicinePerPurchase} · {BuyMedicineWithKnowledgeCommand.KnowledgeCost} ◆";
+            buy.EnableInClassList("up-btn--go", canBuy);
+            buy.EnableInClassList("up-btn--locked", !canBuy);
+        }
 
         var isEnded = state.Expedition.Status == ExpeditionStatus.Returned || state.Expedition.Status == ExpeditionStatus.Lost;
         var nextReady = isEnded && state.Base.CanStartNextExpedition(state.World.WorldDay);
 
-        var readiness = mapView.ComputeReadinessForUi(teamMembers.Count, selectedUnits.ToList(), rations, medicine);
-        SetStat("stat-traglast", $"{readiness.Load} / {readiness.CarryCapacity}", readiness.Overload ? Danger : Green);
-        SetStat("stat-verpflegung", $"≈ {readiness.FoodDays} Tage", readiness.FoodDays >= 3 ? Green : Gold);
-        SetStat("stat-verteidigung", readiness.Defense.ToString(), readiness.Defense > 0 ? Neutral : Muted);
-        SetStat("stat-tempo", readiness.SlowMarch ? "Langsam" : "Normal", readiness.SlowMarch ? Gold : Green);
+        SetStat("stat-traglast", $"{readiness.Supplies} / {readiness.CarryCapacity}", readiness.Supplies < readiness.CarryCapacity ? Gold : Green);
+        SetStat("stat-verpflegung", readiness.TravelDays == 1 ? "1 Reisetag" : $"{readiness.TravelDays} Reisetage", readiness.TravelDays >= 5 ? Green : Gold);
+        SetStat("stat-medizin", readiness.Medicine.ToString(), Neutral);
 
         var advance = root.Q<Label>("btn-advance-time");
         if (advance != null)
@@ -624,7 +547,7 @@ public sealed class BaseCampScreenController : MonoBehaviour
         var ready = root.Q<Label>("btn-ready");
         if (ready != null)
         {
-            var canStart = nextReady && teamMembers.Count > 0 && !readiness.Overload;
+            var canStart = nextReady && teamMembers.Count > 0;
             ready.RemoveFromClassList("ready-btn--go");
             ready.RemoveFromClassList("ready-btn--off");
             ready.AddToClassList(canStart ? "ready-btn--go" : "ready-btn--off");
@@ -634,71 +557,28 @@ public sealed class BaseCampScreenController : MonoBehaviour
                     ? $"Bereit ab Tag {state.Base.NextExpeditionAvailableWorldDay}"
                     : teamMembers.Count == 0
                         ? "Kein Team gewählt"
-                        : readiness.Overload
-                            ? "Überladen – weniger mitnehmen"
-                            : "Expedition aufbrechen →";
+                        : "Expedition aufbrechen →";
         }
     }
 
-    private void BuildUnitGrid(string gridName, IReadOnlyList<BaseUnitState> units)
+    // Readiness comes from Core; the UI only remembers how many supplies stay behind.
+    private ExpeditionReadiness ComputeReadiness()
     {
-        var grid = root?.Q<VisualElement>(gridName);
-        if (grid == null)
-        {
-            return;
-        }
-
-        grid.Clear();
-        if (units.Count == 0)
-        {
-            grid.Add(Lbl("Kein Bestand", "hint", "mono"));
-            return;
-        }
-
-        foreach (var unit in units)
-        {
-            var selected = selectedUnits.Contains(unit.Id);
-            var chip = Div("unit");
-            if (selected) chip.AddToClassList("sel");
-            if (unit.IsExhausted) chip.AddToClassList("tired");
-
-            var tile = Div("unit-tile", unit.Kind == BaseUnitKind.Porter ? "unit-tile--porter" : "unit-tile--soldier");
-            var dot = Div("unit-dot");
-            dot.style.backgroundColor = unit.IsExhausted ? Gold : Green;
-            tile.Add(dot);
-            chip.Add(tile);
-            chip.Add(Lbl(unit.IsExhausted ? "Müde" : "Fit", "unit-cond", "mono"));
-
-            var id = unit.Id;
-            chip.RegisterCallback<ClickEvent>(_ => ToggleUnit(id));
-            grid.Add(chip);
-        }
+        var team = selectedTeam.ToList();
+        var capacity = mapView.ComputeReadinessForUi(team, 0).CarryCapacity;
+        suppliesLeftBehind = Clamp(suppliesLeftBehind, 0, capacity);
+        return mapView.ComputeReadinessForUi(team, capacity - suppliesLeftBehind);
     }
 
-    private void ToggleUnit(string unitId)
+    private void StepSupplies(int delta)
     {
-        if (selectedUnits.Contains(unitId))
-        {
-            selectedUnits.Remove(unitId);
-        }
-        else
-        {
-            selectedUnits.Add(unitId);
-        }
-
+        suppliesLeftBehind -= delta;
         Refresh();
     }
 
-    private void StepRations(int delta)
+    private void BuyMedicine()
     {
-        var max = RationBudget + (mapView?.CurrentGameState?.Base.PendingSupplyBonus ?? 0);
-        rations = Clamp(rations + delta, 0, max);
-        Refresh();
-    }
-
-    private void StepMedicine(int delta)
-    {
-        medicine = Clamp(medicine + delta, 0, MedicineBudget);
+        mapView?.RequestBuyMedicineWithKnowledgeFromUi();
         Refresh();
     }
 
@@ -1144,12 +1024,6 @@ public sealed class BaseCampScreenController : MonoBehaviour
         }
     }
 
-    private void PrepareSupplies()
-    {
-        mapView?.RequestPrepareSuppliesWithKnowledgeFromUi();
-        Refresh();
-    }
-
     private void AdvanceTime()
     {
         mapView?.RequestAdvanceBaseTimeFromUi();
@@ -1163,7 +1037,7 @@ public sealed class BaseCampScreenController : MonoBehaviour
             return;
         }
 
-        mapView.RequestStartLoadoutExpeditionFromUi(selectedTeam.ToList(), selectedUnits.ToList(), rations, medicine);
+        mapView.RequestStartLoadoutExpeditionFromUi(selectedTeam.ToList(), ComputeReadiness().Supplies);
         if (mapView.CurrentGameState != null && mapView.CurrentGameState.Expedition.Status == ExpeditionStatus.Active)
         {
             Close();
@@ -1281,6 +1155,21 @@ public sealed class BaseCampScreenController : MonoBehaviour
             case ExpeditionMemberRole.Scholar: return "Gelehrter";
             case ExpeditionMemberRole.Engineer: return "Ingenieur";
             default: return role.ToString();
+        }
+    }
+
+    // What a role can do, roughly (core concept 6.2 and 7.1: the cards do not say where it is needed).
+    private static string RoleAbilityText(ExpeditionMemberRole role)
+    {
+        switch (role)
+        {
+            case ExpeditionMemberRole.Scout: return "Sieht Spuren, Markierungen und Wasserstände; schleicht und klettert; kann vorausgeschickt werden.";
+            case ExpeditionMemberRole.Guard: return "Hält Wache, deckt Rückzüge, schützt bei Gefahr; schreckt manche ab und verschreckt andere.";
+            case ExpeditionMemberRole.Carrier: return $"Trägt mehr Vorräte ({ExpeditionReadiness.SuppliesPerCarrier} statt {ExpeditionReadiness.SuppliesPerPerson}).";
+            case ExpeditionMemberRole.Medic: return "Erkennt Krankheiten und Wunden, versorgt Verletzte, erkennt fremde Heilkunde.";
+            case ExpeditionMemberRole.Scholar: return "Liest Zeichen und Schriften, zeichnet genau ab, erkennt Herkunft, deutet Bilder.";
+            case ExpeditionMemberRole.Engineer: return "Versteht Stein, Holz und Seil: repariert, sichert, setzt Haken, baut.";
+            default: return string.Empty;
         }
     }
 

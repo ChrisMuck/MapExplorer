@@ -247,18 +247,7 @@
                         <!-- JOURNAL -->
                         <ui:VisualElement class="section" name="section-journal">
                             <ui:Label text="EXPEDITIONS-TAGEBUCH" class="section-label" style="margin-bottom: 14px;" />
-                            <ui:VisualElement style="border-left-width: 1px; border-left-color: rgba(240,207,122,0.25); padding-left: 16px; margin-left: 5px; margin-bottom: 16px;">
-                                <ui:Label text="TAG 5" class="mono" style="font-size: 12px; color: rgb(240,207,122);" />
-                                <ui:Label text="Mara kehrte mit einem Bericht über Rauch im Nordosten zurück." class="serif" style="font-size: 14px; color: rgb(232,227,214); white-space: normal; margin-top: 2px;" />
-                            </ui:VisualElement>
-                            <ui:VisualElement style="border-left-width: 1px; border-left-color: rgba(255,255,255,0.1); padding-left: 16px; margin-left: 5px; margin-bottom: 16px;">
-                                <ui:Label text="TAG 4" class="mono" style="font-size: 12px; color: rgb(190,184,169);" />
-                                <ui:Label text="Verlassenes Lager am Flussufer entdeckt. Keine Spuren." class="serif" style="font-size: 14px; color: rgb(201,195,180); white-space: normal; margin-top: 2px;" />
-                            </ui:VisualElement>
-                            <ui:VisualElement style="border-left-width: 1px; border-left-color: rgba(255,255,255,0.1); padding-left: 16px; margin-left: 5px;">
-                                <ui:Label text="TAG 3" class="mono" style="font-size: 12px; color: rgb(190,184,169);" />
-                                <ui:Label text="Jonas und Mara zu getrennten Aufklärungen ausgesandt." class="serif" style="font-size: 14px; color: rgb(201,195,180); white-space: normal; margin-top: 2px;" />
-                            </ui:VisualElement>
+                            <ui:VisualElement name="journal-list" />
                         </ui:VisualElement>
 
                         <!-- ARCHIV -->

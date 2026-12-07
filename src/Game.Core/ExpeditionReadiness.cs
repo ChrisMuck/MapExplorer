@@ -5,53 +5,51 @@ namespace Game.Core
 {
 
 /// <summary>
-/// Derived readiness of a planned departure loadout (members + units + rations + medicine).
-/// Computed here in Core so the UI only displays it and never re-derives the rules.
+/// Derived readiness of a planned departure: who goes and how many supplies they carry. Computed
+/// here in Core so the UI only displays it and never re-derives the rules (core concept 7.1, 8):
+/// every person carries one supply, a carrier four; the expedition eats one supply per travel day.
+/// Medicine is not part of the load.
 /// </summary>
 public sealed class ExpeditionReadiness
 {
-    private ExpeditionReadiness(int heads, int carryCapacity, int load, bool overload, int foodDays, int defense, bool slowMarch)
+    public const int SuppliesPerPerson = 1;
+    public const int SuppliesPerCarrier = 4;
+    public const int SuppliesPerTravelDay = 1;
+
+    /// <summary>Medicine every expedition takes along; more can be bought with knowledge points.</summary>
+    public const int StartingMedicine = 3;
+
+    private ExpeditionReadiness(int heads, int carryCapacity, int supplies, int medicine)
     {
         Heads = heads;
         CarryCapacity = carryCapacity;
-        Load = load;
-        Overload = overload;
-        FoodDays = foodDays;
-        Defense = defense;
-        SlowMarch = slowMarch;
+        Supplies = supplies;
+        Medicine = medicine;
     }
 
     public int Heads { get; }
 
     public int CarryCapacity { get; }
 
-    public int Load { get; }
+    public int Supplies { get; }
 
-    public bool Overload { get; }
+    public int Medicine { get; }
 
-    public int FoodDays { get; }
+    public bool Overload => Supplies > CarryCapacity;
 
-    public int Defense { get; }
+    /// <summary>How many travel days the packed supplies last.</summary>
+    public int TravelDays => Supplies / SuppliesPerTravelDay;
 
-    public bool SlowMarch { get; }
-
-    public static ExpeditionReadiness Compute(int memberCount, IReadOnlyList<BaseUnitState> selectedUnits, int rations, int medicine)
+    public static int CarryCapacityFor(IEnumerable<ExpeditionMemberRole> roles)
     {
-        var units = selectedUnits ?? new List<BaseUnitState>();
-        var porters = units.Where(u => u.Kind == BaseUnitKind.Porter).ToList();
-        var soldiers = units.Where(u => u.Kind == BaseUnitKind.Soldier).ToList();
+        return (roles ?? Enumerable.Empty<ExpeditionMemberRole>())
+            .Sum(role => role == ExpeditionMemberRole.Carrier ? SuppliesPerCarrier : SuppliesPerPerson);
+    }
 
-        var capacity = memberCount * 2;
-        capacity += porters.Sum(p => p.IsExhausted ? 4 : 6);
-        capacity += soldiers.Count * 2;
-
-        var load = rations + medicine;
-        var heads = memberCount + porters.Count + soldiers.Count;
-        var foodDays = heads > 0 ? rations / heads : 0;
-        var defense = soldiers.Sum(s => s.IsExhausted ? 2 : 3);
-        var slowMarch = units.Any(u => u.IsExhausted);
-
-        return new ExpeditionReadiness(heads, capacity, load, load > capacity, foodDays, defense, slowMarch);
+    public static ExpeditionReadiness Compute(IReadOnlyList<ExpeditionMemberRole> roles, int supplies, int medicine = StartingMedicine)
+    {
+        var list = roles ?? new List<ExpeditionMemberRole>();
+        return new ExpeditionReadiness(list.Count, CarryCapacityFor(list), supplies < 0 ? 0 : supplies, medicine < 0 ? 0 : medicine);
     }
 }
 }
