@@ -167,6 +167,33 @@ Mädchen im Moor) und 7d (Platzierung als Gruppe im Generator) geteilt.
   der Generator besetzt sie mit ausgewürfelten Völkern, Texte nutzen Platzhalter. Auf der ersten Insel
   sind die Rollen fest besetzt.
 
+**Stand Schritt 7b (Branch `rebuild/halven-kette`):** Owner-Entscheidungen vom 7. Dezember 2026: erste
+Reise A–F, bestehende Tutorial-Orte umbauen, an Geheimnis-Orten nur Geheimnis-Optionen, Gespräche als
+Ortsoptionen.
+
+- Ein Geheimnis-Dokument enthält jetzt auch Orte (`places`: Ort, Einstieg ja/nein, Optionen, Szenen),
+  Rollen (`roles`: Rolle → Volk) und Wissen (`knowledge`). Beim Laden wird jede Option zu einer
+  Ortsaktion mit eigener Ergebnistabelle (eine feste Folge, kein Würfel), jedes Wissen zu einer
+  Beweisdefinition und jede Szene zu einem Baustein nur für diesen Ort (`appliesTo.locationIds`).
+  Optionen nennen Völker nur über `factionRole`.
+- Der Validator prüft zusätzlich: jeder Ort ist ein vorhandener Ort und gehört zu höchstens einem
+  Geheimnis; jeder Ort außer einem Einstieg wird von einer Spur erreicht, die eine Wirkung gibt; jedes
+  Wissen wird irgendwo gelernt und irgendwo gebraucht (Voraussetzung, Szene oder Antwort auf eine Frage).
+- Die Regeln „jeder Ort gibt mindestens zwei Spuren“ und „jedes Wissen an mindestens zwei Stellen“ prüft
+  der Validator noch nicht; die erste Reise allein erfüllt sie nicht überall. Kommt mit Schritt 8.
+- Neue Wirkungen `Narrate` (nur Text) und `GainSupplies`. Merker-Wirkungen erscheinen nicht im
+  Ergebnistext.
+- `Mysteries/halven.json`: Orte A–F mit den Optionen der ersten Reise, W1–W10, 16 Merker, 5 Spuren,
+  3 offene Fragen. Rollen: Küste → Küstenvolk, Wächter → Grenzwächter.
+- Insel: `coastal-landing` ist Halven, `abandoned-camp` das Lager am Grauen Wasser, `border-warning`
+  die Pfahlreihe; neu sind `drowned-cave` (Höhle der Ertrunkenen), `stone-bridge-post` (Wachposten an
+  der Steinbrücke) und `brenn-descent` (Brenns Abstieg). Das markierte Grab ist weg. Die zerstörte
+  Brücke bleibt ein allgemeines Hindernis am alten Weg. Jeder Geheimnis-Ort hat ein eigenes
+  Inhaltsprofil mit Namen und Text; Bild und Zustände leihen sich die neuen Orte vorerst von
+  vorhandenen Varianten (`sealed-cave`, `border-stones`, `old-ruin`).
+- Zweite Besuche (Seil, Wenna), die Entscheidung über die Scheibe und das Tor folgen mit Schritt 8,
+  ebenso die Fragen, die erst dort beantwortet werden („Wen bewachen sie?“, „Ist das Brenn?“).
+
 ### 3.5 Fraktionen und Ruf: passt im Kern, Ruf-Stufen neu
 
 **Was passt:** Vertrauen, Zorn und Furcht, Kontaktstatus, Gedächtnis, Reaktionsregeln,

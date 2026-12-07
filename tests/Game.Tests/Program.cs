@@ -113,6 +113,8 @@ var findItemTests = new FindItemTests();
 findItemTests.RunAll();
 var mysteryBuildingBlockTests = new MysteryBuildingBlockTests();
 mysteryBuildingBlockTests.RunAll();
+var halvenChainTests = new HalvenChainTests();
+halvenChainTests.RunAll();
 var factionContactSceneTests = new FactionContactSceneTests();
 factionContactSceneTests.RunAll();
 var scoutReturnSceneTests = new ScoutReturnSceneTests();
@@ -762,7 +764,7 @@ internal sealed class GameStateTests
     private static void PlayerNotesAreSeparateFromKnowledgeAndWorldState()
     {
         var game = TutorialGameFactory.Create();
-        var coord = game.World.Locations.First(location => location.Id == "marked-grave").Coord;
+        var coord = game.World.Locations.First(location => location.Id == "abandoned-camp").Coord;
 
         game.PlayerNotes.AddMarker(new PlayerMapMarkerState("marker-1", coord, PlayerMapMarkerKind.Question, "Broken bridge?"));
         game.PlayerNotes.AddNote(new PlayerMapNoteState("note-1", coord, "Need an engineer later."));
@@ -770,7 +772,7 @@ internal sealed class GameStateTests
         AssertEqual(1, game.PlayerNotes.Markers.Count, "Marker count");
         AssertEqual(1, game.PlayerNotes.Notes.Count, "Note count");
         AssertEqual(KnowledgeLevel.Unknown, game.Knowledge.GetTileKnowledge(coord), "Note does not reveal knowledge");
-        AssertEqual("marked-grave", game.World.Map.GetTile(coord).LocationId, "Note does not mutate world location");
+        AssertEqual("abandoned-camp", game.World.Map.GetTile(coord).LocationId, "Note does not mutate world location");
     }
 
     private static void WorldDayCanAdvanceWithoutChangingExpeditionDay()
@@ -2017,9 +2019,9 @@ internal sealed class LocationInteractionFrameworkTests
 
     private static void MarkedGraveUsesSameInteractionFramework()
     {
-        var game = TutorialGameFactory.Create();
+        var game = TutorialTestLocations.GameWithGrave();
         var app = new GameApplication();
-        var grave = game.World.Locations.First(location => location.Id == "marked-grave");
+        var grave = game.World.Locations.First(location => location.Id == TutorialTestLocations.GraveId);
         new KnowledgeService().RevealFromExpedition(game.World.Map, game.Knowledge, grave.Coord);
 
         var result = app.GetLocationInteraction(game, grave.Id);
@@ -2240,8 +2242,8 @@ internal sealed class LocationDataJsonTests
     private static void SocialRiskRisesWithFactionAnger()
     {
         var app = new GameApplication();
-        var game = app.CreateTutorialGame();
-        var sign = game.World.Locations.First(location => location.Id == "border-warning");
+        var game = TutorialTestLocations.GameWithBorderSign();
+        var sign = game.World.Locations.First(location => location.Id == TutorialTestLocations.BorderSignId);
         new KnowledgeService().RevealFromExpedition(game.World.Map, game.Knowledge, sign.Coord);
 
         var before = app.GetLocationInteraction(game, sign.Id).Interaction!.FindOption("action-cross-boundary")!;
@@ -2343,7 +2345,7 @@ internal sealed class EventQueueCommandTests
 
     private static void InspectingSpecialLocationQueuesEvent()
     {
-        var game = TutorialGameFactory.Create();
+        var game = TutorialTestLocations.GameWithGrave();
         var command = new InspectLocationCommand();
         var grave = game.World.Locations.First(location => location.Kind == LocationKind.MarkedGrave);
         new KnowledgeService().RevealFromExpedition(game.World.Map, game.Knowledge, grave.Coord);

@@ -121,7 +121,7 @@ internal sealed class FactionReactionDataTests
     private static CrossSystemDataBundle LoadContent()
     {
         var gameData = Path.Combine(Directory.GetCurrentDirectory(), "UnityHexMapView", "Assets", "StreamingAssets", "GameData");
-        return CrossSystemDataLoader.LoadFromDirectories(new[] { Path.Combine(gameData, "World"), Path.Combine(gameData, "Factions") })
+        return CrossSystemDataLoader.LoadFromDirectories(new[] { Path.Combine(gameData, "World"), Path.Combine(gameData, "Factions"), Path.Combine(gameData, "Mysteries") })
             ?? throw new InvalidOperationException("Cross-system content was not loaded.");
     }
 

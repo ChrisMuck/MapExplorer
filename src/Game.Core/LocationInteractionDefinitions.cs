@@ -213,6 +213,10 @@ public enum LocationEffectKind
     AddLead,
     /// <summary>Raises the open question named by the reference id.</summary>
     RaiseQuestion,
+    /// <summary>Changes nothing; the text tells what happens, such as a refusal (core concept 3.4).</summary>
+    Narrate,
+    /// <summary>The expedition gains supplies, such as a found cache; the amount says how many.</summary>
+    GainSupplies,
     EstablishRelatedFactionContact,
     RaiseWorldTrigger,
     ScheduleConsequence

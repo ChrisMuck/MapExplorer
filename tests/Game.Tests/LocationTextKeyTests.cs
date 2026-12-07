@@ -71,6 +71,6 @@ public sealed class LocationTextKeyTests
     {
         var catalog = Catalog();
         var names = catalog.Locations.Instances.ToDictionary(instance => instance.Id, instance => instance.Name);
-        AssertTrue(names["broken-ravine"] == "Zerstörte Brücke" && names["coastal-landing"] == "Uferzeichen", "Tutorial instance names come from the localized texts");
+        AssertTrue(names["broken-ravine"] == "Zerstörte Brücke" && names["brenn-descent"] == "Brenns Abstieg" && names["coastal-landing"] == "Halven", "Tutorial instance names come from the localized texts");
     }
 }

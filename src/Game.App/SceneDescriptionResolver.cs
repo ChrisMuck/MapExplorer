@@ -387,11 +387,17 @@ public sealed class SceneDescriptionResolver
         var policy = catalog.Policies.Values.SingleOrDefault(item => item.SubjectKind == "location" && item.ArchetypeId == view.ArchetypeId)
             ?? throw new LocationDataException($"No location scene policy exists for archetype '{view.ArchetypeId}'.");
 
-        var eligible = catalog.Fragments.Values
+        var matching = catalog.Fragments.Values
             .Where(fragment => fragment.SubjectKind == "location")
             .Where(fragment => Applies(fragment, view))
             .Where(fragment => SourceAllowed(fragment.Source, view))
             .Where(fragment => Matches(fragment.When, view))
+            .ToList();
+        // A place with text of its own speaks only with that text: once one of its fragments fits, the
+        // general text of its kind falls away, so the two never contradict each other.
+        var placeSpeaks = matching.Any(fragment => fragment.AppliesTo.LocationIds.Count > 0);
+        var eligible = matching
+            .Where(fragment => !placeSpeaks || fragment.AppliesTo.LocationIds.Count > 0)
             .Select(fragment => new ResolvedFragment(fragment.Id, fragment.Group,
                 Interpolate(catalog.Texts.Resolve(fragment.TextId, view.Locale), view, fragment.When), fragment.Source.Kind, fragment.Priority,
                 fragment.SupersedesFragmentIds, fragment.ExclusiveTag))
@@ -508,7 +514,8 @@ public sealed class SceneDescriptionResolver
 
     private static bool Applies(SceneFragmentDefinition fragment, LocationSceneView view) =>
         (fragment.AppliesTo.ArchetypeIds.Count == 0 || fragment.AppliesTo.ArchetypeIds.Contains(view.ArchetypeId, StringComparer.Ordinal)) &&
-        (fragment.AppliesTo.VariantIds.Count == 0 || fragment.AppliesTo.VariantIds.Contains(view.VariantId, StringComparer.Ordinal));
+        (fragment.AppliesTo.VariantIds.Count == 0 || fragment.AppliesTo.VariantIds.Contains(view.VariantId, StringComparer.Ordinal)) &&
+        (fragment.AppliesTo.LocationIds.Count == 0 || fragment.AppliesTo.LocationIds.Contains(view.SubjectRef, StringComparer.Ordinal));
 
     private static bool SourceAllowed(SceneFragmentSourceDefinition source, LocationSceneView view)
     {

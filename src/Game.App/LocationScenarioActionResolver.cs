@@ -16,19 +16,24 @@ public sealed class LocationScenarioActionResolver
 {
     private readonly CrossSystemAuthoringBundle authoring;
     private readonly LocationArchetypeInteractionFlowRegistry archetypeFlows;
+    private readonly IReadOnlyDictionary<string, IReadOnlyList<string>> placeOptions;
 
+    /// <param name="placeOptions">Options of mystery places by location id; they replace the general actions there.</param>
     public LocationScenarioActionResolver(
         CrossSystemAuthoringBundle authoring,
-        LocationArchetypeInteractionFlowRegistry? archetypeFlows = null)
+        LocationArchetypeInteractionFlowRegistry? archetypeFlows = null,
+        IReadOnlyDictionary<string, IReadOnlyList<string>>? placeOptions = null)
     {
         this.authoring = authoring ?? throw new ArgumentNullException(nameof(authoring));
         this.archetypeFlows = archetypeFlows ?? LocationArchetypeInteractionFlowRegistry.CreateInitialSlice();
+        this.placeOptions = placeOptions ?? new Dictionary<string, IReadOnlyList<string>>();
     }
 
     public IReadOnlyList<string>? ResolveBaseActionIds(SpecialLocationState location, KnowledgeState knowledge)
     {
         if (location == null) throw new ArgumentNullException(nameof(location));
         if (knowledge == null) throw new ArgumentNullException(nameof(knowledge));
+        if (placeOptions.TryGetValue(location.Id, out var options)) return options;
         if (string.IsNullOrWhiteSpace(location.ArchetypeId) || string.IsNullOrWhiteSpace(location.VariantId)) return null;
 
         var profile = FindProfile(location);

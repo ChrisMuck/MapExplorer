@@ -829,24 +829,28 @@ public static class CrossSystemDataLoader
     public static CrossSystemDataBundle? LoadFromDirectories(IEnumerable<string> rootFolders)
     {
         if (rootFolders == null) throw new ArgumentNullException(nameof(rootFolders));
-        var documents = rootFolders
+        var files = rootFolders
             .Where(root => !string.IsNullOrWhiteSpace(root) && Directory.Exists(root))
             .SelectMany(root => Directory.EnumerateFiles(root, "*.json", SearchOption.AllDirectories))
             .OrderBy(path => path, StringComparer.Ordinal)
-            .Where(IsSupportedDocumentFile)
-            .Select(File.ReadAllText)
             .ToList();
+        var documents = files.Where(IsSupportedDocumentFile).Select(File.ReadAllText).ToList();
+        // The knowledge of a mystery is evidence like any other; a folder of mysteries contributes it.
+        var mysteries = files.Where(path => DocumentTypeOf(path) == MysteryDataLoader.DocumentType).Select(File.ReadAllText).ToList();
+        if (mysteries.Count > 0) documents.AddRange(MysteryDataLoader.ToContentDocuments(MysteryDataLoader.LoadFromJson(mysteries)).CrossSystemDocuments);
         return documents.Count == 0 ? null : LoadFromJson(documents);
     }
 
     // Direct directory loading remains available for tests and older callers. It must not consume
     // schema-v2 authoring documents that are owned by CrossSystemAuthoringDataLoader.
-    private static bool IsSupportedDocumentFile(string path)
+    private static bool IsSupportedDocumentFile(string path) => SupportedDocumentTypes.Contains(DocumentTypeOf(path));
+
+    private static string DocumentTypeOf(string path)
     {
         try
         {
             var document = JObject.Parse(File.ReadAllText(path));
-            return SupportedDocumentTypes.Contains((string?)document["documentType"] ?? string.Empty);
+            return (string?)document["documentType"] ?? string.Empty;
         }
         catch (JsonException ex)
         {

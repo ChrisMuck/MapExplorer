@@ -122,7 +122,7 @@ public sealed class GameApplication
 
         var locationInteractionService = new LocationInteractionService(locationInteractionDefinitions);
         var scenarioActionResolver = dataCatalog?.Authoring.ScenarioProfiles.Count > 0
-            ? new LocationScenarioActionResolver(dataCatalog.Authoring)
+            ? new LocationScenarioActionResolver(dataCatalog.Authoring, placeOptions: dataCatalog.Mysteries.OptionIdsByLocation)
             : null;
         var findingAcquisitionService = dataCatalog?.Authoring.Findings.Count > 0
             ? new LocationFindingAcquisitionService(dataCatalog.Authoring, findItemService, mysteryService)

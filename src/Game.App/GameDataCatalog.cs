@@ -360,10 +360,14 @@ public sealed class GameDataCatalog
 
         try
         {
-            // Scene texts load first: location content names its words by text id.
-            var scenes = SceneDescriptionDataLoader.LoadFromJson(sceneDocuments);
-            var locations = LocationDataLoader.LoadFromJson(locationDocuments, textId => scenes.Texts.Resolve(textId));
-            var crossSystem = CrossSystemDataLoader.LoadFromJson(crossSystemDocuments);
+            // Mysteries first: their places, options and knowledge become ordinary location, evidence and scene content.
+            var mysteries = mysteryDocuments.Count == 0 ? MysteryDefinitionSet.Empty : MysteryDataLoader.LoadFromJson(mysteryDocuments);
+            var mysteryContent = MysteryDataLoader.ToContentDocuments(mysteries);
+            // Scene texts load next: location content names its words by text id.
+            var scenes = SceneDescriptionDataLoader.LoadFromJson(sceneDocuments.Concat(mysteryContent.SceneDocuments));
+            MysteryDataLoader.ValidateTexts(mysteries, scenes.Texts.ContainsInDefaultLocale);
+            var locations = LocationDataLoader.LoadFromJson(locationDocuments.Concat(mysteryContent.LocationDocuments), textId => scenes.Texts.Resolve(textId));
+            var crossSystem = CrossSystemDataLoader.LoadFromJson(crossSystemDocuments.Concat(mysteryContent.CrossSystemDocuments));
             var authoring = CrossSystemAuthoringDataLoader.LoadFromJson(authoringDocuments);
             CrossSystemContentValidator.Validate(locations, crossSystem, authoring);
             var visualAssets = VisualAssetDataLoader.LoadFromJson(visualDocuments);
@@ -382,7 +386,6 @@ public sealed class GameDataCatalog
             {
                 FindItemDataLoader.Validate(findItems, variantExists: variant => authoring.ScenarioProfiles.Values.Any(scenario => scenario.VariantId == variant));
             }
-            var mysteries = mysteryDocuments.Count == 0 ? MysteryDefinitionSet.Empty : MysteryDataLoader.LoadFromJson(mysteryDocuments, scenes.Texts.ContainsInDefaultLocale);
             MysteryDataLoader.ValidateAgainstContent(mysteries, locations, crossSystem, scenes);
             return new GameDataCatalog(
                 rootPath,

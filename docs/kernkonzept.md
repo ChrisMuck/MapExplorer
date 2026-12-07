@@ -210,6 +210,12 @@ Ein Geheimnis ist ein eigenes Datendokument. Es enthält auch die Optionen seine
 Rollen wie „Hüter der Höhle“ oder „Brückenwache“. In erzeugten Welten besetzt der Generator diese
 Rollen mit ausgewürfelten Völkern, die Texte nutzen Platzhalter; auf der ersten Insel sind sie fest.
 
+An einem Ort eines Geheimnisses gelten nur dessen Optionen; die allgemeinen Aktionen seiner Ortsart
+fallen weg. Jede Option hat genau eine Folge, die aus Wissen, Rollen, Merkern und Ruf folgt. Gespräche
+mit Bewohnern stehen in den Folgetexten der Optionen; Ruf, Handel und Fundstücke bleiben beim
+Gespräch mit dem Volk. Hat ein Ort eigenen Text, beschreibt nur dieser Text den Ort, sobald einer
+seiner Bausteine passt.
+
 ### 4.3 Begegnungen
 
 Kurze, von Hand geschriebene Situationen ohne große Kette: eine Händlerin an der Furt, ein verletzter

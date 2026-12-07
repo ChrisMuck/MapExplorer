@@ -67,9 +67,11 @@ public static class TutorialGameFactory
         map.SetTile(new HexTileState(new HexCoord(8, 14), TerrainType.Mountain, elevation: 3));
         map.SetTile(new HexTileState(new HexCoord(9, 14), TerrainType.Mountain, elevation: 4, isBlocked: true));
         map.SetTile(new HexTileState(new HexCoord(6, 16), TerrainType.Swamp, riverId: "gray-river"));
-        // The optional grave sits beside the old route on open ground; the main-route landmarks
-        // are already normalized by ApplyTutorialRouteTerrain.
-        map.SetTile(map.GetTile(new HexCoord(12, 18)).WithTerrain(TerrainType.Grassland, elevation: 1, isBlocked: false));
+        // The cave of the drowned lies in the cliffs south of Halven; the guard post stands at the near end
+        // of the stone bridge over the ravine, and Brenn's descent lies on the ravine's rim between them. The main-route landmarks are normalized by ApplyTutorialRouteTerrain.
+        map.SetTile(map.GetTile(new HexCoord(7, 17)).WithTerrain(TerrainType.Coast, elevation: 1, isBlocked: false));
+        map.SetTile(map.GetTile(new HexCoord(17, 13)).WithTerrain(TerrainType.Grassland, elevation: 1, isBlocked: false));
+        map.SetTile(map.GetTile(new HexCoord(17, 15)).WithTerrain(TerrainType.Hills, elevation: 2, isBlocked: false));
         map.SetTile(new HexTileState(ViewCoord(5, -2), TerrainType.Hills));
 
         // Keep the ancient wall on open plains so it reads clearly instead of vanishing in the range.
@@ -253,12 +255,12 @@ public static class TutorialGameFactory
                 "coastal-landing",
                 LocationKind.Settlement,
                 new HexCoord(8, 15),
-                "Uferzeichen",
+                "Halven",
                 LocationAnchor.Point(new HexCoord(8, 15)),
                 "contact-site",
                 "first-contact",
                 new[] { "modifier-invitation", "modifier-guarded" },
-                contentProfileId: "content-first-contact",
+                contentProfileId: "content-halven",
                 interactionStateId: "unapproached",
                 operationalStateId: "available",
                 presenceStateId: "present"),
@@ -266,7 +268,7 @@ public static class TutorialGameFactory
                 "broken-ravine",
                 LocationKind.BrokenRavine,
                 new HexCoord(17, 17),
-                "Zerstoerte Bruecke",
+                "Zerstörte Brücke",
                 LocationAnchor.Edge(new HexCoord(16, 17), new HexCoord(17, 17)),
                 "route-obstacle",
                 "broken-bridge",
@@ -275,43 +277,68 @@ public static class TutorialGameFactory
                 operationalStateId: LocationStateIds.Operational.Blocked,
                 presenceStateId: LocationStateIds.Presence.Watched),
             new SpecialLocationState(
-                "marked-grave",
-                LocationKind.MarkedGrave,
-                new HexCoord(12, 18),
-                "Markiertes Grab",
-                LocationAnchor.Point(new HexCoord(12, 18)),
-                "investigation-site",
-                "marked-grave",
-                new[] { "modifier-sacred", "modifier-faction-owned" },
-                contentProfileId: "content-marked-grave",
-                operationalStateId: LocationStateIds.Operational.Sealed,
-                presenceStateId: LocationStateIds.Presence.Empty,
-                factionIds: new[] { "border-wardens" }),
-            new SpecialLocationState(
                 "abandoned-camp",
                 LocationKind.AbandonedCamp,
                 new HexCoord(14, 17),
-                "Verlassenes Lager",
+                "Lager am Grauen Wasser",
                 LocationAnchor.Point(new HexCoord(14, 17)),
                 "investigation-site",
                 "abandoned-camp",
                 new[] { "modifier-searchable", "modifier-campable" },
-                contentProfileId: "content-abandoned-camp",
+                contentProfileId: "content-grey-water-camp",
                 interactionStateId: LocationStateIds.Interaction.Untouched,
                 presenceStateId: LocationStateIds.Presence.Abandoned),
             new SpecialLocationState(
                 "border-warning",
                 LocationKind.Landmark,
                 new HexCoord(12, 16),
-                "Grenzwarnung",
+                "Die Pfahlreihe",
                 LocationAnchor.Point(new HexCoord(12, 16)),
                 "territorial-marker",
                 "border-warning-sign",
                 new[] { "modifier-faction-owned", "modifier-watched" },
-                contentProfileId: "content-border-warning",
+                contentProfileId: "content-stake-row",
                 operationalStateId: "standing",
                 presenceStateId: LocationStateIds.Presence.Watched,
                 factionIds: new[] { "border-wardens" }),
+            new SpecialLocationState(
+                "drowned-cave",
+                LocationKind.Ruin,
+                new HexCoord(7, 17),
+                "Höhle der Ertrunkenen",
+                LocationAnchor.Point(new HexCoord(7, 17)),
+                "containment-site",
+                "sealed-cave",
+                new[] { "modifier-sacred" },
+                contentProfileId: "content-drowned-cave",
+                operationalStateId: LocationStateIds.Operational.Sealed,
+                presenceStateId: "guarded",
+                factionIds: new[] { "coastal-people" }),
+            new SpecialLocationState(
+                "stone-bridge-post",
+                LocationKind.Watchtower,
+                new HexCoord(17, 13),
+                "Wachposten an der Steinbrücke",
+                LocationAnchor.Point(new HexCoord(17, 13)),
+                "territorial-marker",
+                "border-stones",
+                new[] { "modifier-guarded", "modifier-faction-owned" },
+                contentProfileId: "content-stone-bridge-post",
+                operationalStateId: "standing",
+                presenceStateId: "guarded",
+                factionIds: new[] { "border-wardens" }),
+            new SpecialLocationState(
+                "brenn-descent",
+                LocationKind.Ruin,
+                new HexCoord(17, 15),
+                "Brenns Abstieg",
+                LocationAnchor.Point(new HexCoord(17, 15)),
+                "investigation-site",
+                "old-ruin",
+                Array.Empty<string>(),
+                contentProfileId: "content-brenn-descent",
+                operationalStateId: "crumbling",
+                presenceStateId: LocationStateIds.Presence.Abandoned),
             new SpecialLocationState(
                 "sealed-gate",
                 LocationKind.Ruin,

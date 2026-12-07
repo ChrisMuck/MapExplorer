@@ -144,7 +144,8 @@ public static class LocationDataLoader
 
         var definitions = BuildDefinitions(archetypes, variants, modifiers, actions, outcomeTables, contentProfiles, resolveText);
         var builtInstances = instances.Select(instance => BuildInstance(instance, definitions, resolveText)).ToList();
-        Validate(definitions, builtInstances);
+        var factionBoundTables = new HashSet<string>(outcomeTables.Where(table => table.AllowsFactionEffects && table.Id != null).Select(table => table.Id!), StringComparer.Ordinal);
+        Validate(definitions, builtInstances, factionBoundTables);
         return new LocationDataBundle(definitions, builtInstances);
     }
 
@@ -409,7 +410,7 @@ public static class LocationDataLoader
         }
     }
 
-    private static void Validate(LocationInteractionDefinitionSet definitions, IReadOnlyList<SpecialLocationState> instances)
+    private static void Validate(LocationInteractionDefinitionSet definitions, IReadOnlyList<SpecialLocationState> instances, IReadOnlyCollection<string> factionBoundTables)
     {
         var errors = new List<string>();
 
@@ -445,7 +446,8 @@ public static class LocationDataLoader
                 }
             }
 
-            foreach (var bundle in table.EffectBundles)
+            // A mystery binds its roles to peoples; only its generated tables may name a faction (core concept 4.2).
+            foreach (var bundle in factionBoundTables.Contains(table.Id) ? Enumerable.Empty<IReadOnlyList<LocationEffectDefinition>>() : table.EffectBundles)
             {
                 foreach (var effect in bundle)
                 {
@@ -640,6 +642,9 @@ public static class LocationDataLoader
         public AppliesToDto? AppliesTo { get; set; }
         public Dictionary<string, List<TierWeightDto>>? Tiers { get; set; }
         public Dictionary<string, List<EffectDto>>? EffectBundles { get; set; }
+
+        /// <summary>Set only on tables generated from a mystery, whose roles are bound to peoples.</summary>
+        public bool AllowsFactionEffects { get; set; }
     }
 
     private sealed class AppliesToDto
