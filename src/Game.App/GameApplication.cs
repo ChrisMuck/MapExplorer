@@ -99,9 +99,10 @@ public sealed class GameApplication
         expeditionMemorialSceneResolver = dataCatalog == null ? null : new ExpeditionMemorialSceneResolver(dataCatalog.Scenes);
         var contactProfileService = dataCatalog == null || crossSystemData == null ? null
             : new FactionContactProfileService(dataCatalog.Scenes, crossSystemData.FactionProfiles);
+        heldScoutService = new HeldScoutService(dataCatalog?.ScoutTexts);
         openFactionInteractionCommand = crossSystemData != null && dataCatalog?.Authoring.FactionOffers.Count > 0
-            ? new OpenFactionInteractionCommand(new AuthoredFactionOfferService(crossSystemData, dataCatalog.Authoring), factionSceneResolver, contactProfileService)
-            : new OpenFactionInteractionCommand(sceneResolver: factionSceneResolver, contactProfileService: contactProfileService);
+            ? new OpenFactionInteractionCommand(new AuthoredFactionOfferService(crossSystemData, dataCatalog.Authoring), factionSceneResolver, contactProfileService, crossSystemData.FactionProfiles, heldScoutService)
+            : new OpenFactionInteractionCommand(sceneResolver: factionSceneResolver, contactProfileService: contactProfileService, profiles: crossSystemData?.FactionProfiles, heldScouts: heldScoutService);
         resolveEventCommand = new ResolveEventCommand(new AddMapMarkerCommand(), openFactionInteractionCommand);
         if (locationData != null)
         {
@@ -156,11 +157,25 @@ public sealed class GameApplication
             hazardService: hazardService,
             hazardTexts: dataCatalog?.HazardTexts);
         advanceBaseTimeCommand = new AdvanceBaseTimeCommand(worldPhaseService, hazardService, scoutResolution);
+        reputationRules = crossSystemData?.ReputationRules ?? ReputationRules.Default;
+    }
+
+    private readonly ReputationRules reputationRules;
+    private readonly HeldScoutService heldScoutService;
+
+    /// <summary>Asks the faction in the open conversation to let the expedition's scouts go (core concept 6.3).</summary>
+    public HeldScoutResult ReclaimHeldScouts(GameState game, string factionId) => heldScoutService.Reclaim(game, factionId);
+
+    /// <summary>The player-facing reputation level with a faction, such as "geduldet". The numbers stay hidden.</summary>
+    public string DescribeReputation(GameState game, string factionId)
+    {
+        var faction = game?.FindFaction(factionId) ?? throw new ArgumentException("Unknown faction.", nameof(factionId));
+        return ReputationRules.Word(game.ReputationOf(faction));
     }
 
     public GameState CreateTutorialGame()
     {
-        return TutorialGameFactory.Create(locationInstances, DataCatalog?.Tutorial);
+        return WithRules(TutorialGameFactory.Create(locationInstances, DataCatalog?.Tutorial));
     }
 
     /// <summary>
@@ -170,14 +185,21 @@ public sealed class GameApplication
     /// </summary>
     public GameState CreateTutorialBasePreparationGame()
     {
-        return TutorialGameFactory.CreateAtBasePreparation(locationInstances, DataCatalog?.Tutorial);
+        return WithRules(TutorialGameFactory.CreateAtBasePreparation(locationInstances, DataCatalog?.Tutorial));
     }
 
     /// <summary>Starts a campaign from an unseen generated world. Player-facing generation UI belongs in Unity.</summary>
     public GameState CreateGeneratedGame(WorldGenerationRequest request)
     {
-        var game = TutorialGameFactory.CreateGenerated(worldGenBridge.Generate(request));
+        var game = WithRules(TutorialGameFactory.CreateGenerated(worldGenBridge.Generate(request)));
         hazardService?.PlacePathHazards(game.World, game.Base.Location);
+        return game;
+    }
+
+    /// <summary>Reputation bands come from the game data (core concept 5.3).</summary>
+    private GameState WithRules(GameState game)
+    {
+        game.UseReputationRules(reputationRules);
         return game;
     }
 

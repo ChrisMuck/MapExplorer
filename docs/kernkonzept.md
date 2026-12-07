@@ -260,6 +260,16 @@ Jede Fraktion hat einen Ruf in fünf Stufen: **feindlich, fremd, geduldet, willk
 - Ruf ist **kein eigener Wert**. Taten ändern Vertrauen, Zorn und Furcht einer Fraktion; die
   Ruf-Stufe wird daraus berechnet. Furcht wirkt auf Reaktionen, nicht auf die Stufe. Die genauen
   Werte bleiben für den Spieler verborgen; er sieht die Stufe und das Verhalten der Leute.
+- **Berechnung** (Owner-Entscheidung vom 7. Dezember 2026): Vertrauen minus Zorn, mit festen Grenzen
+  in den Daten: bis −20 feindlich, bis 9 fremd, bis 29 geduldet, bis 59 willkommen, ab 60 befreundet.
+- **Dauerhaft feindlich:** Ein gebrochenes Versprechen oder ein Angriff kann ein Volk für immer
+  feindlich machen (Wirkung in den Daten). Dann bleibt die Stufe „feindlich“, egal wie viel Vertrauen
+  danach entsteht.
+- **Gespräch:** Jedes Volk legt in seinen Daten fest, ab welcher Stufe es redet. Darunter bleibt die
+  Begegnung verschlossen, und der Spieler erfährt den Grund. Mit „feindlich“ redet niemand.
+- **Angebote** verlangen eine Ruf-Stufe. Verpflegung gibt es ab „willkommen“ gegen Wissenspunkte und
+  ab „befreundet“ ohne Kosten; Tauschwaren kommen mit den Fundstücken dazu. Angebote über der
+  aktuellen Stufe werden gesperrt mit Grund gezeigt.
 - **Ausbauen:** Ruf soll mehr öffnen als Handel: Führer, die Wege abkürzen, Warnungen vor Gefahren,
   Spuren, die nur Freunde bekommen. Dann wird auch „zurückgeben oder behalten“ eine schwerere Wahl.
 
@@ -324,7 +334,9 @@ Kundschafter können **von der Basis oder von der Expedition aus** vorausgeschic
   - Ein Verschollener kann es **verletzt auch allein zurückschaffen**, zu dem, der ihn geschickt hat,
     oder in die Basis. Ob und wann, entscheidet der Zufall aus dem Startwert, gewichtet nach Erfahrung
     (Ausnahme aus Abschnitt 3.2). Bis dahin gilt er als vermisst.
-  - Festgehalten bei einem Volk zu sein, kommt später mit den Ruf-Stufen als eigene Variante dazu.
+  - Wer in einem **fremden Gebiet** verschwindet, ist bei diesem Volk **festgehalten** und stirbt
+    nicht. Ab Ruf „geduldet“ kann die Expedition ihn im Gespräch zurückfordern; darunter braucht es
+    zuerst Taten, die den Ruf heben.
 - Kundschafter kehren zu dem zurück, der sie geschickt hat. Wer aus der Basis schickt, kann warten
   (Zeit vergeht, die Welt verändert sich) oder ohne den Kundschafter aufbrechen.
 - Völker können Kundschafter entdecken. Das wirkt auf den Ruf.

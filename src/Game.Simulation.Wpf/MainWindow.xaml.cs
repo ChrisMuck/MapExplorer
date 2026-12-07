@@ -860,7 +860,7 @@ public partial class MainWindow : Window
     private static IReadOnlyList<string> BuildWorldFactions(GameState game)
     {
         var lines = game.Factions.Select(faction =>
-            $"{faction.Id} | Kontakt {faction.ContactStatus}; Vertrauen {faction.Trust}, Ärger {faction.Anger}, Furcht {faction.Fear}; Profil {faction.ReactionProfileId}; Zeichen {faction.SignatureProfileId}").ToList();
+            $"{faction.Id} | Ruf {ReputationRules.Word(game.ReputationOf(faction))}{(faction.PermanentlyHostile ? " (dauerhaft)" : string.Empty)}; Kontakt {faction.ContactStatus}; Vertrauen {faction.Trust}, Ärger {faction.Anger}, Furcht {faction.Fear}; Profil {faction.ReactionProfileId}; Zeichen {faction.SignatureProfileId}").ToList();
         lines.AddRange(game.World.FactionAwareness.Select(awareness => $"Beobachtung: {awareness.FactionId} in {awareness.RegionId} = {awareness.Level}"));
         return lines.Count == 0 ? new[] { "Keine Fraktionen oder Beobachtungszustände." } : lines;
     }

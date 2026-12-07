@@ -32,6 +32,7 @@
         }
       },
       "contactStyle": "open",
+      "talksFrom": "fremd",
       "leadershipStyle": "council",
       "observationRange": 1,
       "observationChannels": [ "territory", "route", "watch" ]
@@ -67,6 +68,8 @@
         }
       },
       "contactStyle": "guarded",
+      "talksFrom": "geduldet",
+      "refusalText": "Die Wächter antworten nicht. Mit Fremden reden sie nicht; erst wer sich als vertrauenswürdig erwiesen hat, bekommt ein Wort.",
       "leadershipStyle": "border-commander",
       "observationRange": 2,
       "observationChannels": [ "territory", "route", "watch" ]
@@ -102,6 +105,8 @@
         }
       },
       "contactStyle": "indirect",
+      "talksFrom": "geduldet",
+      "refusalText": "Niemand zeigt sich. Wer hier wohnt, bleibt verborgen, bis die Expedition etwas getan hat, das zählt.",
       "leadershipStyle": "hidden-command",
       "observationRange": 2,
       "observationChannels": [ "territory", "route", "watch" ]

@@ -1,0 +1,9 @@
+{
+  "documentType": "reputation-levels",
+  "schemaVersion": 1,
+  "description": "Reputation is trust minus anger (core concept 5.3). Each band ends at the given value; above welcomeUpTo the faction is friendly.",
+  "hostileUpTo": -20,
+  "strangerUpTo": 9,
+  "toleratedUpTo": 29,
+  "welcomeUpTo": 59
+}

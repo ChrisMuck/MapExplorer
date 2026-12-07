@@ -63,6 +63,11 @@ public sealed class FactionState
         get { return memories; }
     }
 
+    /// <summary>A broken promise or an attack made this faction hostile for good (core concept 5.3).</summary>
+    public bool PermanentlyHostile { get; private set; }
+
+    public void MarkPermanentlyHostile() => PermanentlyHostile = true;
+
     public void SetContactStatus(FactionContactStatus status)
     {
         ContactStatus = status;

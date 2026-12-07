@@ -67,9 +67,14 @@ public sealed class FactionProfileDefinition
         string? contactStyle = null,
         string? leadershipStyle = null,
         int observationRange = 0,
-        IEnumerable<string>? observationChannels = null)
+        IEnumerable<string>? observationChannels = null,
+        ReputationLevel talksFrom = ReputationLevel.Stranger,
+        string? refusalText = null)
     {
         if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Faction profile id must not be empty.", nameof(id));
+        if (talksFrom == ReputationLevel.Hostile) throw new ArgumentException("Nobody talks while hostile.", nameof(talksFrom));
+        TalksFrom = talksFrom;
+        RefusalText = string.IsNullOrWhiteSpace(refusalText) ? null : refusalText!.Trim();
         if (string.IsNullOrWhiteSpace(label)) throw new ArgumentException("Faction profile label must not be empty.", nameof(label));
         Id = id.Trim();
         Label = label.Trim();
@@ -104,6 +109,12 @@ public sealed class FactionProfileDefinition
     public string? LeadershipStyle { get; }
     public int ObservationRange { get; }
     public IReadOnlyList<string> ObservationChannels => observationChannels;
+
+    /// <summary>The lowest reputation at which people of this kind talk at all (core concept 5.3).</summary>
+    public ReputationLevel TalksFrom { get; }
+
+    /// <summary>What the player is told when they do not talk yet; null uses the general text.</summary>
+    public string? RefusalText { get; }
 }
 
 /// <summary>Discoverable conduct preferences. Concrete territories and locations remain generated runtime state.</summary>
@@ -741,8 +752,10 @@ public sealed class CrossSystemDataBundle
         IEnumerable<WorldTriggerDefinition>? triggers = null,
         IEnumerable<ConsequenceDefinition>? consequences = null,
         IEnumerable<FactionReactionRuleDefinition>? factionReactionRules = null,
-        IEnumerable<FactionTerritoryEntryRuleDefinition>? factionTerritoryEntryRules = null)
+        IEnumerable<FactionTerritoryEntryRuleDefinition>? factionTerritoryEntryRules = null,
+        ReputationRules? reputationRules = null)
     {
+        ReputationRules = reputationRules ?? ReputationRules.Default;
         Evidence = evidence ?? throw new ArgumentNullException(nameof(evidence));
         FactionSignatures = new FactionSignatureDefinitionSet(factionSignatures ?? Enumerable.Empty<FactionSignatureDefinition>());
         FactionProfiles = new FactionProfileDefinitionSet(factionProfiles ?? Enumerable.Empty<FactionProfileDefinition>());
@@ -761,6 +774,8 @@ public sealed class CrossSystemDataBundle
     public IReadOnlyDictionary<string, ConsequenceDefinition> Consequences { get; }
     public IReadOnlyList<FactionReactionRuleDefinition> FactionReactionRules { get; }
     public IReadOnlyList<FactionTerritoryEntryRuleDefinition> FactionTerritoryEntryRules { get; }
+    /// <summary>Bands that turn trust minus anger into reputation levels (core concept 5.3).</summary>
+    public ReputationRules ReputationRules { get; }
     public WorldTriggerDefinition? FindTrigger(string id) => Triggers.TryGetValue(id, out var trigger) ? trigger : null;
     public ConsequenceDefinition? FindConsequence(string id) => Consequences.TryGetValue(id, out var consequence) ? consequence : null;
 }
@@ -837,6 +852,7 @@ public static class CrossSystemDataLoader
         var scoutFocuses = new List<ScoutFocusDto>();
         var scoutOutcomeRules = new List<ScoutOutcomeRuleDto>();
         ScoutMissingRulesDto? scoutMissingRules = null;
+        ReputationRules? reputationRules = null;
         var scoutReportTemplates = new List<ScoutReportTemplateDto>();
 
         foreach (var json in jsonDocuments)
@@ -874,6 +890,10 @@ public static class CrossSystemDataLoader
                     if (envelope["missingScouts"] is JObject missingRules) scoutMissingRules = missingRules.ToObject<ScoutMissingRulesDto>();
                     break;
                 case "scout-report-templates": scoutReportTemplates.AddRange(items.ToObject<List<ScoutReportTemplateDto>>()!); break;
+                case "reputation-levels":
+                    if (reputationRules != null) throw new LocationDataException("Reputation levels are defined more than once.");
+                    reputationRules = ReadReputationRules(envelope);
+                    break;
                 case "world-generation-presets": break;
                 case "world-generation-option-presets": break;
                 default: throw new LocationDataException($"Unsupported cross-system documentType '{(string?)envelope["documentType"]}'.");
@@ -908,7 +928,9 @@ public static class CrossSystemDataLoader
                 item.ContactStyle,
                 item.LeadershipStyle,
                 item.ObservationRange,
-                item.ObservationChannels))
+                item.ObservationChannels,
+                item.TalksFrom == null ? ReputationLevel.Stranger : ParseReputationLevel(item.TalksFrom, "factionProfile.talksFrom"),
+                item.RefusalText))
             .ToList();
         if (builtFactionProfiles.GroupBy(item => item.Id, StringComparer.Ordinal).Any(group => group.Count() > 1))
         {
@@ -1059,7 +1081,7 @@ public static class CrossSystemDataLoader
             throw new LocationDataException("Scout content references an unknown scout mission type.");
         }
 
-        return new CrossSystemDataBundle(new EvidenceDefinitionSet(definitions), builtSignatures, builtFactionProfiles, new ScoutContentDefinitionSet(builtScoutOutcomes, builtScoutReports, builtScoutMissionTypes, builtScoutFocuses, builtMissingRules), builtTriggers, builtConsequences, builtReactionRules, builtTerritoryEntryRules);
+        return new CrossSystemDataBundle(new EvidenceDefinitionSet(definitions), builtSignatures, builtFactionProfiles, new ScoutContentDefinitionSet(builtScoutOutcomes, builtScoutReports, builtScoutMissionTypes, builtScoutFocuses, builtMissingRules), builtTriggers, builtConsequences, builtReactionRules, builtTerritoryEntryRules, reputationRules);
     }
 
     private static IReadOnlyList<ConsequenceBranchDefinition> BuildConsequenceBranches(ConsequenceDefinitionDto dto)
@@ -1227,8 +1249,26 @@ public static class CrossSystemDataLoader
         public string? Label { get; set; }
     }
 
+    private static ReputationRules ReadReputationRules(JObject envelope)
+    {
+        int Band(string field) => (int?)envelope[field] ?? throw new LocationDataException($"reputation-levels.{field} is required.");
+        try
+        {
+            return new ReputationRules(Band("hostileUpTo"), Band("strangerUpTo"), Band("toleratedUpTo"), Band("welcomeUpTo"));
+        }
+        catch (ArgumentException ex)
+        {
+            throw new LocationDataException(ex.Message);
+        }
+    }
+
+    internal static ReputationLevel ParseReputationLevel(string value, string field) =>
+        ReputationRules.TryParseLevel(value, out var level) ? level : throw new LocationDataException($"{field} '{value}' is no reputation level.");
+
     private sealed class FactionProfileDefinitionDto
     {
+        public string? TalksFrom { get; set; }
+        public string? RefusalText { get; set; }
         public string? Id { get; set; }
         public string? Label { get; set; }
         public List<string>? Values { get; set; }

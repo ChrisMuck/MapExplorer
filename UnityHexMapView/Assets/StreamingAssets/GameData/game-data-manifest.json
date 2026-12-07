@@ -15,6 +15,7 @@
     "Factions/factions.json",
     "Factions/memory-definitions.json",
     "Factions/offers.json",
+    "Factions/reputation-levels.json",
     "Factions/reaction-rules.json",
     "Factions/signatures.json",
     "Factions/territory-entry-rules.json",

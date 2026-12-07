@@ -56,6 +56,14 @@ public sealed class GameState
         get { return factions; }
     }
 
+    /// <summary>How trust and anger turn into reputation levels; authored in the game data.</summary>
+    public ReputationRules ReputationRules { get; private set; } = ReputationRules.Default;
+
+    public void UseReputationRules(ReputationRules rules) => ReputationRules = rules ?? throw new ArgumentNullException(nameof(rules));
+
+    /// <summary>The reputation level with a faction, computed from its trust and anger (core concept 5.3).</summary>
+    public ReputationLevel ReputationOf(FactionState faction) => ReputationRules.LevelOf(faction);
+
     public FactionState? FindFaction(string factionId)
     {
         foreach (var faction in factions)

@@ -53,7 +53,8 @@ public sealed class FactionContactSceneResolver
         var tags = new List<string>();
         if (faction != null)
         {
-            tags.Add(AttitudeTag(faction));
+            tags.Add(AttitudeTag(game, faction));
+            tags.AddRange(ReputationTags(game.ReputationOf(faction)));
             tags.AddRange(VisibleMemoryTags(faction));
         }
         var scene = resolver.ResolveContact(new ContactSceneView(subjectRef, title, subtitle,
@@ -82,11 +83,20 @@ public sealed class FactionContactSceneResolver
         return recognised ? "signature-recognised" : "anonymous";
     }
 
-    private static string AttitudeTag(FactionState faction)
+    /// <summary>How the people behave follows the reputation level (core concept 5.3).</summary>
+    public static string AttitudeTag(GameState game, FactionState faction) => game.ReputationOf(faction) switch
     {
-        if (faction.Anger >= 30 || faction.ContactStatus == FactionContactStatus.Hostile) return "attitude:tense";
-        if (faction.Trust >= 10 || faction.ContactStatus == FactionContactStatus.Open) return "attitude:open";
-        return "attitude:watchful";
+        ReputationLevel.Hostile => "attitude:tense",
+        ReputationLevel.Stranger when faction.Anger > faction.Trust => "attitude:tense",
+        ReputationLevel.Welcome or ReputationLevel.Friend => "attitude:open",
+        _ => "attitude:watchful"
+    };
+
+    /// <summary>"reputation:geduldet" plus "reputation-at-least:…" for this level and every one below, for scene texts.</summary>
+    public static IEnumerable<string> ReputationTags(ReputationLevel level)
+    {
+        yield return "reputation:" + ReputationRules.Word(level);
+        for (var current = ReputationLevel.Hostile; current <= level; current++) yield return "reputation-at-least:" + ReputationRules.Word(current);
     }
 }
 

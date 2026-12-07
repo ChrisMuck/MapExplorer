@@ -14,11 +14,21 @@ public sealed class LocationRequirementContext
 {
     public static readonly LocationRequirementContext Empty = new(Array.Empty<string>(), Array.Empty<string>());
 
-    public LocationRequirementContext(IEnumerable<string> knownEvidenceDefinitionIds, IEnumerable<string> carriedItemDefinitionIds)
+    public LocationRequirementContext(IEnumerable<string> knownEvidenceDefinitionIds, IEnumerable<string> carriedItemDefinitionIds,
+        IReadOnlyDictionary<string, ReputationLevel>? reputations = null)
     {
         KnownEvidenceDefinitionIds = new HashSet<string>(knownEvidenceDefinitionIds ?? Array.Empty<string>(), StringComparer.Ordinal);
         CarriedItemDefinitionIds = new HashSet<string>(carriedItemDefinitionIds ?? Array.Empty<string>(), StringComparer.Ordinal);
+        Reputations = new Dictionary<string, ReputationLevel>(
+            reputations ?? new Dictionary<string, ReputationLevel>(), StringComparer.Ordinal);
     }
+
+    /// <summary>Reputation level per faction id (core concept 5.3).</summary>
+    public IReadOnlyDictionary<string, ReputationLevel> Reputations { get; }
+
+    /// <summary>The level with a faction; a faction the game does not know counts as stranger.</summary>
+    public ReputationLevel ReputationWith(string? factionId) =>
+        factionId != null && Reputations.TryGetValue(factionId, out var level) ? level : ReputationLevel.Stranger;
 
     public IReadOnlyCollection<string> KnownEvidenceDefinitionIds { get; }
 
@@ -505,6 +515,8 @@ public sealed class LocationInteractionService
                 return requirement.Values.Any(context.KnownEvidenceDefinitionIds.Contains);
             case LocationRequirementKind.ItemCarriedAny:
                 return requirement.Values.Any(context.CarriedItemDefinitionIds.Contains);
+            case LocationRequirementKind.ReputationAtLeast:
+                return requirement.MinimumReputation.HasValue && context.ReputationWith(requirement.FactionId) >= requirement.MinimumReputation.Value;
             default:
                 return false;
         }

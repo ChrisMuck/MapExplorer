@@ -98,6 +98,7 @@ public sealed class KnownMissingScoutRuntimeSnapshot
     public RuntimeHexCoordSnapshot AreaCenter { get; set; } = new();
     public int AreaRadius { get; set; }
     public int LastKnownDay { get; set; }
+    public string? HeldByFactionId { get; set; }
 
     public static KnownMissingScoutRuntimeSnapshot FromState(KnownMissingScoutState state) => new()
     {
@@ -105,10 +106,11 @@ public sealed class KnownMissingScoutRuntimeSnapshot
         Names = state.Names.ToList(),
         AreaCenter = RuntimeHexCoordSnapshot.FromState(state.AreaCenter),
         AreaRadius = state.AreaRadius,
-        LastKnownDay = state.LastKnownDay
+        LastKnownDay = state.LastKnownDay,
+        HeldByFactionId = state.HeldByFactionId
     };
 
-    public KnownMissingScoutState ToState() => new(Id, Names ?? new List<string>(), (AreaCenter ?? new RuntimeHexCoordSnapshot()).ToState(), AreaRadius, LastKnownDay);
+    public KnownMissingScoutState ToState() => new(Id, Names ?? new List<string>(), (AreaCenter ?? new RuntimeHexCoordSnapshot()).ToState(), AreaRadius, LastKnownDay, HeldByFactionId);
 }
 
 public sealed class KnownHazardRuntimeSnapshot

@@ -367,13 +367,16 @@ public sealed class FactionOfferContentEffectDefinition
 /// </summary>
 public sealed class FactionOfferContentDefinition
 {
-    public FactionOfferContentDefinition(string id, string title, string description, IEnumerable<string> eligibleProfileTags, IEnumerable<string>? requiredContactStatuses, int knowledgePointCost, IEnumerable<FactionOfferContentEffectDefinition> effects, string repeatPolicy)
+    public FactionOfferContentDefinition(string id, string title, string description, IEnumerable<string> eligibleProfileTags, ReputationLevel requiredReputation, int knowledgePointCost, IEnumerable<FactionOfferContentEffectDefinition> effects, string repeatPolicy, ReputationLevel? freeFromReputation = null)
     {
+        if (requiredReputation == ReputationLevel.Hostile) throw new LocationDataException($"Faction offer '{id}' cannot be made to hostile visitors.");
+        if (freeFromReputation.HasValue && freeFromReputation.Value < requiredReputation) throw new LocationDataException($"Faction offer '{id}' cannot be free below the level it needs.");
+        RequiredReputation = requiredReputation;
+        FreeFromReputation = freeFromReputation;
         Id = LocationStateChannelDefinition.RequireText(id, nameof(id));
         Title = LocationStateChannelDefinition.RequireText(title, nameof(title));
         Description = LocationStateChannelDefinition.RequireText(description, nameof(description));
         EligibleProfileTags = LocationStateChannelDefinition.Normalize(eligibleProfileTags, nameof(eligibleProfileTags));
-        RequiredContactStatuses = LocationContextActionRuleDefinition.NormalizeOptional(requiredContactStatuses);
         if (knowledgePointCost < 0) throw new LocationDataException("Faction offer Knowledge cost must not be negative.");
         KnowledgePointCost = knowledgePointCost;
         Effects = (effects ?? throw new ArgumentNullException(nameof(effects))).ToList();
@@ -385,7 +388,11 @@ public sealed class FactionOfferContentDefinition
     public string Title { get; }
     public string Description { get; }
     public IReadOnlyList<string> EligibleProfileTags { get; }
-    public IReadOnlyList<string> RequiredContactStatuses { get; }
+    /// <summary>The lowest reputation at which the faction makes this offer (core concept 5.3).</summary>
+    public ReputationLevel RequiredReputation { get; }
+
+    /// <summary>From this reputation on the offer costs nothing; null keeps its cost.</summary>
+    public ReputationLevel? FreeFromReputation { get; }
     public int KnowledgePointCost { get; }
     public IReadOnlyList<FactionOfferContentEffectDefinition> Effects { get; }
     public string RepeatPolicy { get; }
@@ -565,7 +572,11 @@ public static class CrossSystemAuthoringDataLoader
             (string?)effect["referenceId"] ?? (string?)effect["reportTemplateId"],
             (int?)effect["supplies"] ?? 0,
             (int?)effect["medicine"] ?? 0));
-        return new FactionOfferContentDefinition(Text(item, "id"), Text(item, "title"), Text(item, "description"), Strings(item, "eligibleProfileTags"), Strings(item, "requiresContactStatusAny"), Int(item, "knowledgePointCost"), effects, Text(item, "repeatPolicy"));
+        if (item["requiresContactStatusAny"] != null) throw new LocationDataException("Faction offers need a reputation level (requiresReputation), not a contact status.");
+        var free = (string?)item["freeFromReputation"];
+        return new FactionOfferContentDefinition(Text(item, "id"), Text(item, "title"), Text(item, "description"), Strings(item, "eligibleProfileTags"),
+            (string?)item["requiresReputation"] is { } required ? CrossSystemDataLoader.ParseReputationLevel(required, "requiresReputation") : ReputationLevel.Stranger, Int(item, "knowledgePointCost"), effects, Text(item, "repeatPolicy"),
+            free == null ? null : CrossSystemDataLoader.ParseReputationLevel(free, "freeFromReputation"));
     }
 
     private static FactionMemoryDefinition ParseFactionMemory(JObject item) => new(Text(item, "id"), Text(item, "description"),

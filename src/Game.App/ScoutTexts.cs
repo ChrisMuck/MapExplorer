@@ -20,6 +20,11 @@ public sealed class ScoutTextResolver
     public const string MissingFoundDead = "scout.missing.found-dead";
     public const string MissingPinpointed = "scout.missing.pinpointed";
     public const string NamesAnd = "scout.names.and";
+    public const string MissingVanishedTerritory = "scout.missing.vanished-territory";
+    public const string MissingTracedToFaction = "scout.missing.traced-to-faction";
+    public const string HeldRevealed = "scout.held.revealed";
+    public const string HeldRefused = "scout.held.refused";
+    public const string HeldReleased = "scout.held.released";
     public const string DangerOpening = "scout.danger.opening";
     public const string DangerUnknown = "scout.danger.unknown";
     public const string DangerForeignTerritory = "scout.danger.foreign-territory";
@@ -34,14 +39,12 @@ public sealed class ScoutTextResolver
     public static IReadOnlyList<string> AllTextIds { get; } = new[]
         {
             MissingMarker, MissingVanished, MissingReturnedAlone, MissingFoundAlive, MissingFoundDead, MissingPinpointed,
-            DangerLate, DangerInjured, DangerThrough, RiskStars
+            DangerLate, DangerInjured, DangerThrough, RiskStars,
+            MissingVanishedTerritory, MissingTracedToFaction, HeldRevealed, HeldRefused, HeldReleased
         }
         .SelectMany(id => new[] { id + ".one", id + ".many" })
         .Concat(new[] { NamesAnd, DangerOpening, DangerUnknown, DangerForeignTerritory, DangerFactionTerritory, RiskExperience })
         .ToList();
-
-    /// <summary>Used when no game data is loaded, for example in tests of single systems.</summary>
-    public static ScoutTextResolver BuiltIn { get; } = new(id => BuiltInTexts.TryGetValue(id, out var text) ? text : id);
 
     private static readonly Dictionary<string, string> BuiltInTexts = new(StringComparer.Ordinal)
     {
@@ -58,6 +61,16 @@ public sealed class ScoutTextResolver
         [MissingPinpointed + ".one"] = "Im {direction} fanden die Kundschafter die Stelle, an der {names} liegt. Sie ist auf der Karte eingetragen.",
         [MissingPinpointed + ".many"] = "Im {direction} fanden die Kundschafter die Stelle, an der {names} liegen. Sie ist auf der Karte eingetragen.",
         [NamesAnd] = "und",
+        ["scout.missing.vanished-territory.one"] = "Von {names} fehlt seitdem jede Spur.",
+        ["scout.missing.vanished-territory.many"] = "Von {names} fehlt seitdem jede Spur.",
+        ["scout.missing.traced-to-faction.one"] = "Im {direction} führen die Spuren von {names} ins Gebiet von {faction}.",
+        ["scout.missing.traced-to-faction.many"] = "Im {direction} führen die Spuren von {names} ins Gebiet von {faction}.",
+        ["scout.held.revealed.one"] = "Bei {faction} ist {names}: festgehalten, aber unversehrt.",
+        ["scout.held.revealed.many"] = "Bei {faction} sind {names}: festgehalten, aber unversehrt.",
+        ["scout.held.refused.one"] = "{faction} lassen {names} erst gehen, wenn die Expedition bei ihnen geduldet ist.",
+        ["scout.held.refused.many"] = "{faction} lassen {names} erst gehen, wenn die Expedition bei ihnen geduldet ist.",
+        ["scout.held.released.one"] = "{names} darf gehen und schließt sich der Expedition wieder an.",
+        ["scout.held.released.many"] = "{names} dürfen gehen und schließen sich der Expedition wieder an.",
         ["scout.danger.opening"] = "Auf dem Weg nach {direction} drohte Gefahr: {danger}.",
         ["scout.danger.unknown"] = "eine Gefahr",
         ["scout.danger.foreign-territory"] = "fremdes Gebiet",
@@ -73,6 +86,9 @@ public sealed class ScoutTextResolver
         ["scout.risk.stars.many"] = "{count} Sterne"
     };
 
+    /// <summary>Used when no game data is loaded, for example in tests of single systems.</summary>
+    public static ScoutTextResolver BuiltIn { get; } = new(id => BuiltInTexts.TryGetValue(id, out var text) ? text : id);
+
     private readonly Func<string, string> text;
 
     public ScoutTextResolver(Func<string, string> text)
@@ -81,11 +97,12 @@ public sealed class ScoutTextResolver
     }
 
     /// <summary>The text <paramref name="textId"/> in the form for these scouts, with their names filled in.</summary>
-    public string Format(string textId, IReadOnlyList<string> names, string? direction = null)
+    public string Format(string textId, IReadOnlyList<string> names, string? direction = null, string? faction = null)
     {
         if (names == null || names.Count == 0) throw new ArgumentException("At least one name is required.", nameof(names));
         var result = Text(textId + (names.Count > 1 ? ".many" : ".one"), ("names", JoinNames(names)));
-        return direction == null ? result : result.Replace("{direction}", direction, StringComparison.Ordinal);
+        if (direction != null) result = result.Replace("{direction}", direction, StringComparison.Ordinal);
+        return faction == null ? result : result.Replace("{faction}", faction, StringComparison.Ordinal);
     }
 
     /// <summary>The text <paramref name="textId"/> with each <c>{key}</c> replaced by its value.</summary>

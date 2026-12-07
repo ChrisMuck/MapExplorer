@@ -140,7 +140,9 @@ public enum LocationRequirementKind
     /// <summary>The expedition knows at least one of the listed evidence definitions (core concept 3.1).</summary>
     KnowledgeKnownAny,
     /// <summary>The expedition carries at least one of the listed finding or leverage definitions.</summary>
-    ItemCarriedAny
+    ItemCarriedAny,
+    /// <summary>The reputation with a faction has reached a level; shown locked with its reason (core concept 5.3).</summary>
+    ReputationAtLeast
 }
 
 /// <summary>
@@ -190,6 +192,8 @@ public enum LocationEffectKind
     ChangeFactionTrust,
     ChangeFactionAnger,
     ChangeFactionFear,
+    /// <summary>A broken promise or an attack: the faction stays hostile for good (core concept 5.3).</summary>
+    MakeFactionPermanentlyHostile,
     AddEvidence,
     AddFinding,
     RollFindingTable,
@@ -324,8 +328,17 @@ public sealed class LocationRequirementDefinition
         ExpeditionMemberRole? requiredRole = null,
         LocationAnchorKind? requiredAnchorKind = null,
         string unmetReason = "Requirement is not met.",
-        LocationRequirementDisclosure disclosure = LocationRequirementDisclosure.Known)
+        LocationRequirementDisclosure disclosure = LocationRequirementDisclosure.Known,
+        string? factionId = null,
+        ReputationLevel? minimumReputation = null)
     {
+        if (kind == LocationRequirementKind.ReputationAtLeast && (string.IsNullOrWhiteSpace(factionId) || !minimumReputation.HasValue))
+        {
+            throw new ArgumentException("A reputation requirement needs a faction and a level.", nameof(factionId));
+        }
+
+        FactionId = string.IsNullOrWhiteSpace(factionId) ? null : factionId!.Trim();
+        MinimumReputation = minimumReputation;
         Id = RequireText(id, nameof(id));
         Kind = kind;
         Values = new List<string>(values ?? Enumerable.Empty<string>());
@@ -348,6 +361,12 @@ public sealed class LocationRequirementDefinition
     public string UnmetReason { get; }
 
     public LocationRequirementDisclosure Disclosure { get; }
+
+    /// <summary>For <see cref="LocationRequirementKind.ReputationAtLeast"/>: whose reputation counts.</summary>
+    public string? FactionId { get; }
+
+    /// <summary>For <see cref="LocationRequirementKind.ReputationAtLeast"/>: the lowest level that suffices.</summary>
+    public ReputationLevel? MinimumReputation { get; }
 
     private static string RequireText(string value, string name)
     {
