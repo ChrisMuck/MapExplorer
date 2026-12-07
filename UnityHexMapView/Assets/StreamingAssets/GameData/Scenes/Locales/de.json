@@ -249,7 +249,7 @@
     {"id": "location.marked-grave.title", "text": "Markiertes Grab"},
     {"id": "location.marked-grave.subtitle", "text": "Untersuchungsstelle"},
     {"id": "location.marked-grave.short", "text": "Ein sorgfältig markiertes Grab am Wegesrand."},
-    {"id": "location.marked-grave.desc", "text": "Zeichen und Steine deuten auf eine Grenzwächter-Bestattung hin."},
+    {"id": "location.marked-grave.desc", "text": "Zeichen und Steine deuten auf eine sorgfältige Bestattung hin; jemand pflegt diesen Ort."},
     {"id": "location.marked-grave.found", "text": "Ein markiertes Grab wurde entdeckt."},
     {"id": "location.marked-grave.done", "text": "Das markierte Grab wurde untersucht."},
     {"id": "location.abandoned-camp.title", "text": "Verlassenes Lager"},

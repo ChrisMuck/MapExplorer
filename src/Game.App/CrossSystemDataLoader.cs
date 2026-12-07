@@ -69,7 +69,8 @@ public sealed class FactionProfileDefinition
         int observationRange = 0,
         IEnumerable<string>? observationChannels = null,
         ReputationLevel talksFrom = ReputationLevel.Stranger,
-        string? refusalText = null)
+        string? refusalText = null,
+        string? disposition = null)
     {
         if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Faction profile id must not be empty.", nameof(id));
         if (talksFrom == ReputationLevel.Hostile) throw new ArgumentException("Nobody talks while hostile.", nameof(talksFrom));
@@ -78,6 +79,7 @@ public sealed class FactionProfileDefinition
         if (string.IsNullOrWhiteSpace(label)) throw new ArgumentException("Faction profile label must not be empty.", nameof(label));
         Id = id.Trim();
         Label = label.Trim();
+        Disposition = string.IsNullOrWhiteSpace(disposition) ? Id : disposition!.Trim();
         this.values = (values ?? Enumerable.Empty<string>())
             .Where(value => !string.IsNullOrWhiteSpace(value))
             .Select(value => value.Trim())
@@ -109,6 +111,13 @@ public sealed class FactionProfileDefinition
     public string? LeadershipStyle { get; }
     public int ObservationRange { get; }
     public IReadOnlyList<string> ObservationChannels => observationChannels;
+
+    /// <summary>
+    /// The attitude towards the expedition this profile stands for ("welcoming", "neutral-cautious",
+    /// "hostile", …). The generator rolls an attitude for each people and then picks one of the profiles
+    /// with that disposition, so more profiles per attitude can be added as data. Defaults to the id.
+    /// </summary>
+    public string Disposition { get; }
 
     /// <summary>The lowest reputation at which people of this kind talk at all (core concept 5.3).</summary>
     public ReputationLevel TalksFrom { get; }
@@ -202,6 +211,13 @@ public sealed class FactionProfileDefinitionSet
     }
 
     public IReadOnlyCollection<FactionProfileDefinition> All => definitions.Values;
+
+    /// <summary>All profiles for one attitude, in a stable order so a seeded pick is reproducible.</summary>
+    public IReadOnlyList<FactionProfileDefinition> WithDisposition(string? disposition) =>
+        definitions.Values
+            .Where(definition => string.Equals(definition.Disposition, disposition?.Trim(), StringComparison.Ordinal))
+            .OrderBy(definition => definition.Id, StringComparer.Ordinal)
+            .ToList();
 }
 
 public sealed class WorldTriggerDefinition
@@ -930,7 +946,8 @@ public static class CrossSystemDataLoader
                 item.ObservationRange,
                 item.ObservationChannels,
                 item.TalksFrom == null ? ReputationLevel.Stranger : ParseReputationLevel(item.TalksFrom, "factionProfile.talksFrom"),
-                item.RefusalText))
+                item.RefusalText,
+                item.Disposition))
             .ToList();
         if (builtFactionProfiles.GroupBy(item => item.Id, StringComparer.Ordinal).Any(group => group.Count() > 1))
         {
@@ -1269,6 +1286,7 @@ public static class CrossSystemDataLoader
     {
         public string? TalksFrom { get; set; }
         public string? RefusalText { get; set; }
+        public string? Disposition { get; set; }
         public string? Id { get; set; }
         public string? Label { get; set; }
         public List<string>? Values { get; set; }

@@ -31,6 +31,51 @@ internal sealed class ReputationTests
         SceneTextCanDependOnReputation();
         ScoutVanishingInTerritoryIsHeld();
         HeldScoutsComeFreeFromTolerated();
+        GeneratedPeoplesRollTheirAttitude();
+        ProfilesOfOneAttitudeArePickedBySeed();
+    }
+
+    /// <summary>In generated worlds no people is fixed as friend or foe: the seed decides.</summary>
+    private static void GeneratedPeoplesRollTheirAttitude()
+    {
+        var profiles = Catalog.CrossSystem.FactionProfiles;
+        AssertTrue(profiles.All.All(profile => profile.Disposition.Length > 0), "Every profile names its attitude");
+        var bridge = new WorldGenBridge(factionProfiles: profiles);
+        var firstPeople = new HashSet<string>(StringComparer.Ordinal);
+        for (uint seed = 1; seed <= 12; seed++)
+        {
+            var factions = bridge.Generate(new WorldGenerationRequest { Seed = seed, Width = 24, Height = 18, FactionCount = 3 }).Factions;
+            firstPeople.Add(factions.OrderBy(faction => faction.Id, StringComparer.Ordinal).First().ReactionProfileId);
+        }
+
+        AssertTrue(firstPeople.Count > 1, "The same people stands differently towards the expedition in different worlds");
+    }
+
+    /// <summary>More profiles per attitude can be added as data; the seed picks one, reproducibly.</summary>
+    private static void ProfilesOfOneAttitudeArePickedBySeed()
+    {
+        var profiles = new FactionProfileDefinitionSet(new[]
+        {
+            new FactionProfileDefinition("open-traders", "Händler", disposition: "welcoming"),
+            new FactionProfileDefinition("open-hosts", "Gastgeber", disposition: "welcoming"),
+            new FactionProfileDefinition("silent-watch", "Wache", disposition: "neutral-cautious"),
+            new FactionProfileDefinition("hidden-ones", "Verborgene", disposition: "hostile"),
+            new FactionProfileDefinition("raiders", "Plünderer", disposition: "hostile")
+        });
+        var bridge = new WorldGenBridge(factionProfiles: profiles);
+        var used = new HashSet<string>(StringComparer.Ordinal);
+        for (uint seed = 1; seed <= 16; seed++)
+        {
+            var request = new WorldGenerationRequest { Seed = seed, Width = 24, Height = 18, FactionCount = 3, FactionMood = "Gemischt" };
+            var first = bridge.Generate(request).Factions.Select(faction => faction.ReactionProfileId).ToList();
+            var again = bridge.Generate(request).Factions.Select(faction => faction.ReactionProfileId).ToList();
+            AssertTrue(first.SequenceEqual(again), "Same seed, same profiles");
+            AssertTrue(first.All(id => profiles.Find(id) != null), "Only profiles from the data are used");
+            foreach (var id in first) used.Add(id);
+        }
+
+        AssertTrue(used.Contains("open-traders") && used.Contains("open-hosts"), "Both welcoming profiles turn up");
+        AssertTrue(used.Contains("hidden-ones") && used.Contains("raiders"), "Both hostile profiles turn up");
     }
 
     private static void TrustMinusAngerFallsIntoBands()
@@ -90,7 +135,7 @@ internal sealed class ReputationTests
         var game = app.CreateTutorialGame();
         var refused = app.OpenFactionInteraction(game, "border-wardens", game.Expedition.Position);
         AssertFalse(refused.Success, "Wardens do not talk to strangers");
-        AssertTrue(refused.Error!.Contains("Mit Fremden reden sie nicht", StringComparison.Ordinal), "The player learns why");
+        AssertTrue(refused.Error!.Contains("Mit Fremden wird hier nicht gesprochen", StringComparison.Ordinal), "The player learns why");
 
         game.FindFaction("border-wardens")!.Adjust(trustDelta: 20);
         AssertTrue(app.OpenFactionInteraction(game, "border-wardens", game.Expedition.Position).Success, "Once tolerated, the wardens talk");

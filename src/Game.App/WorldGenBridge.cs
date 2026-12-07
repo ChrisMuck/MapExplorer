@@ -137,7 +137,7 @@ public sealed class WorldGenBridge
             .Select(faction => new FactionState(
                 factionIds[faction.Id],
                 faction.Name ?? factionIds[faction.Id],
-                reactionProfileId: ResolveReactionProfileId(faction.Attitude),
+                reactionProfileId: ResolveReactionProfileId(faction.Attitude, generated.Params.Seed, factionIds[faction.Id]),
                 signatureProfileId: signatureProfiles.TryGetValue(faction.Id, out var profileId) ? profileId : "unassigned"))
             .ToList();
         return new WorldGenerationBridgeResult(world, ToCore(generated.Base), factions);
@@ -167,9 +167,21 @@ public sealed class WorldGenBridge
         }
     }
 
-    private string ResolveReactionProfileId(string? generatedProfileId)
+    /// <summary>
+    /// The generator rolls each people's attitude with the world seed; here one of the profiles with that
+    /// disposition is picked, again by seed. Which people is open or hostile is therefore no fixed fact
+    /// of the content, and new profiles per attitude only need to be added to the data.
+    /// </summary>
+    private string ResolveReactionProfileId(string? generatedAttitude, uint seed, string factionId)
     {
-        var profileId = string.IsNullOrWhiteSpace(generatedProfileId) ? "neutral-cautious" : generatedProfileId.Trim();
+        var attitude = string.IsNullOrWhiteSpace(generatedAttitude) ? "neutral-cautious" : generatedAttitude!.Trim();
+        var candidates = factionProfiles?.WithDisposition(attitude) ?? Array.Empty<FactionProfileDefinition>();
+        if (candidates.Count > 0)
+        {
+            return candidates[SeededChance.Pick(seed, candidates.Count, "faction-profile", factionId)].Id;
+        }
+
+        var profileId = attitude;
         if (factionProfiles != null && factionProfiles.All.Count > 0 && factionProfiles.Find(profileId) == null)
         {
             throw new InvalidOperationException($"Generated faction references unknown reaction profile '{profileId}'.");
