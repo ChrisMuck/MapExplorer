@@ -15,9 +15,11 @@ public sealed class MoveExpeditionResult
         IEnumerable<string>? hazardWarningTexts = null,
         IEnumerable<HazardOutcome>? hazardOutcomes = null,
         IEnumerable<KnownHazardState>? noticedHazards = null,
-        bool needsHazardConfirmation = false)
+        bool needsHazardConfirmation = false,
+        IEnumerable<string>? foundMissingScouts = null)
     {
         Success = success;
+        FoundMissingScouts = (foundMissingScouts ?? Enumerable.Empty<string>()).ToList();
         HazardWarnings = (hazardWarnings ?? Enumerable.Empty<HazardWarning>()).ToList();
         HazardWarningTexts = (hazardWarningTexts ?? Enumerable.Empty<string>()).ToList();
         HazardOutcomes = (hazardOutcomes ?? Enumerable.Empty<HazardOutcome>()).ToList();
@@ -60,13 +62,17 @@ public sealed class MoveExpeditionResult
     /// <summary>Hazards the expedition noticed for the first time after this step.</summary>
     public IReadOnlyList<KnownHazardState> NoticedHazards { get; }
 
+    /// <summary>Missing scouts the expedition found next to this step, in words (core concept 6.3).</summary>
+    public IReadOnlyList<string> FoundMissingScouts { get; }
+
     public static MoveExpeditionResult Moved(HexCoord from, HexCoord to, int cost,
         IEnumerable<SceneDescriptionResult>? arrivalScenes = null,
         IEnumerable<HazardOutcome>? hazardOutcomes = null,
-        IEnumerable<KnownHazardState>? noticedHazards = null)
+        IEnumerable<KnownHazardState>? noticedHazards = null,
+        IEnumerable<string>? foundMissingScouts = null)
     {
         return new MoveExpeditionResult(true, from, to, cost, arrivalScenes, null,
-            hazardOutcomes: hazardOutcomes, noticedHazards: noticedHazards);
+            hazardOutcomes: hazardOutcomes, noticedHazards: noticedHazards, foundMissingScouts: foundMissingScouts);
     }
 
     public static MoveExpeditionResult ConfirmHazards(HexCoord from, HexCoord to, IReadOnlyList<HazardWarning> warnings, IEnumerable<string> warningTexts)

@@ -270,9 +270,23 @@ Anzupassen:
   Gebiete erscheinen als Spur.
 - **Risiko in Worten:** `GameApplication.DescribeScoutRisk` beschreibt vor dem Aussenden die
   Erfahrung, das Verhalten und bekannte Gefahren auf dem Weg, ohne Prozentzahlen.
-- **Noch offen:** Verschollene Kundschafter kehren noch nicht später zurück und werden nicht von
-  Fraktionen festgehalten. WPF und Unity haben noch keine Oberfläche für das Aussenden aus der Basis
-  und für die Risikobeschreibung; sie kommt mit Schritt 9.
+- **Verschollene** (Owner-Entscheidung vom 7. Dezember 2026):
+  - Verschollene Kundschafter bleiben verletzt an der Stelle der Gefahr (`WorldState.MissingScouts`).
+  - Das Wissen erhält eine Markierung auf der ungefähren Gegend, 2 Felder um einen Punkt nahe der
+    Stelle (`KnowledgeState.KnownMissingScouts`, Wissens-Schnappschuss Schema 4).
+  - Sie halten 15 Tage durch. Bis dahin nimmt eine Expedition, die neben die Stelle kommt, sie
+    verletzt mit; danach findet sie sie tot.
+  - Mit 25 % (0 Sterne) bis 75 % (5 Sterne) schaffen sie es allein zurück: zur Expedition, die sie
+    geschickt hat, solange sie unterwegs ist, sonst in die Basis.
+  - Ein Kundschafter mit dem neuen Schwerpunkt „Vermisste“ trägt die genaue Stelle ein.
+  - Die Werte stehen in `Scouting/outcome-tables.json` unter `missingScouts`.
+  - Texte mit Namen (Markierung „{Name} verschollen“, Meldungen, Berichte, Risikobeschreibung) stehen
+    als Vorlagen mit Platzhalter `{names}` in `Scenes/Locales/de.json`, mit einer Form für einen und
+    einer für mehrere Kundschafter (`ScoutTextResolver`).
+- **Noch offen:**
+  - Festgehalten bei einem Volk zu sein, kommt mit den Ruf-Stufen (Schritt 5).
+  - WPF und Unity haben noch keine Oberfläche für das Aussenden aus der Basis, die
+    Risikobeschreibung und die Markierung Verschollener; sie kommt mit Schritt 9.
 
 ### 3.9 Funde und Auswertung: passt, Fundstücke neu
 

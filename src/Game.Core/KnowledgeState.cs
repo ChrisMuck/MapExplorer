@@ -9,6 +9,7 @@ public sealed class KnowledgeState
 {
     private readonly Dictionary<HexCoord, KnowledgeLevel> tileKnowledge = new();
     private readonly Dictionary<string, KnownHazardState> knownHazards = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, KnownMissingScoutState> knownMissingScouts = new(StringComparer.Ordinal);
     private readonly List<ScoutReportState> scoutReports = new();
     private readonly List<DeliveredMissionOutcomeState> deliveredMissionOutcomes = new();
     private readonly List<EvidenceState> evidence = new();
@@ -34,6 +35,19 @@ public sealed class KnowledgeState
         foreach (var id in forgotten) knownHazards.Remove(id);
         return forgotten.Count;
     }
+
+    /// <summary>Markers for missing scouts: the rough area, or the exact spot once someone found it (core concept 6.3).</summary>
+    public IReadOnlyCollection<KnownMissingScoutState> KnownMissingScouts => knownMissingScouts.Values;
+
+    public KnownMissingScoutState? FindMissingScout(string id) => id != null && knownMissingScouts.TryGetValue(id, out var known) ? known : null;
+
+    public void LearnMissingScout(KnownMissingScoutState known)
+    {
+        if (known == null) throw new ArgumentNullException(nameof(known));
+        knownMissingScouts[known.Id] = known;
+    }
+
+    public bool ForgetMissingScout(string id) => id != null && knownMissingScouts.Remove(id);
 
     public KnowledgeLevel GetTileKnowledge(HexCoord coord)
     {

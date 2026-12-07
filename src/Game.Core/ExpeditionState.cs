@@ -97,6 +97,14 @@ public sealed class ExpeditionState
         return members.FirstOrDefault(member => member.Id == memberId);
     }
 
+    /// <summary>Someone joins on the way, such as a missing scout the expedition found (core concept 6.3).</summary>
+    public void AddMember(ExpeditionMemberState member)
+    {
+        if (member == null) throw new ArgumentNullException(nameof(member));
+        if (FindMember(member.Id) != null) throw new InvalidOperationException($"Member '{member.Id}' is already with the expedition.");
+        members.Add(member);
+    }
+
     public void AddFieldFinding(FieldFindingState finding)
     {
         if (finding == null) throw new ArgumentNullException(nameof(finding));

@@ -184,7 +184,7 @@ public sealed class EndDayCommand
                     EventKind.ScoutOverdue,
                     "Scout Missing",
                     "Scouts",
-                    "A scout did not return. Their last route is now a dangerous unknown.",
+                    resolution.Summary ?? "A scout did not return. Their last route is now a dangerous unknown.",
                     new[]
                     {
                         new EventOptionState("archive", "Archive loss", "A missing scout has been added to the expedition archive.", EventOptionEffectKind.Archive),

@@ -27,6 +27,7 @@ public sealed class WorldRuntimeSnapshot
     public List<string> AcquiredFindingKeys { get; set; } = new();
     public List<FindingTableRollRuntimeSnapshot> FindingTableRolls { get; set; } = new();
     public List<HazardRuntimeSnapshot> Hazards { get; set; } = new();
+    public List<MissingScoutRuntimeSnapshot> MissingScouts { get; set; } = new();
 
     public static WorldRuntimeSnapshot Capture(WorldState world)
     {
@@ -46,7 +47,8 @@ public sealed class WorldRuntimeSnapshot
             Traces = world.Traces.Select(SimulationTraceRuntimeSnapshot.FromState).ToList(),
             AcquiredFindingKeys = world.AcquiredFindingKeys.OrderBy(key => key, StringComparer.Ordinal).ToList(),
             FindingTableRolls = world.FindingTableRolls.Select(FindingTableRollRuntimeSnapshot.FromState).ToList(),
-            Hazards = world.Hazards.Select(HazardRuntimeSnapshot.FromState).ToList()
+            Hazards = world.Hazards.Select(HazardRuntimeSnapshot.FromState).ToList(),
+            MissingScouts = world.MissingScouts.Select(MissingScoutRuntimeSnapshot.FromState).ToList()
         };
     }
 
@@ -86,8 +88,62 @@ public sealed class WorldRuntimeSnapshot
             AcquiredFindingKeys,
             connections,
             (FindingTableRolls ?? new List<FindingTableRollRuntimeSnapshot>()).Select(roll => roll.ToState()),
-            (Hazards ?? new List<HazardRuntimeSnapshot>()).Select(hazard => hazard.ToState()));
+            (Hazards ?? new List<HazardRuntimeSnapshot>()).Select(hazard => hazard.ToState()),
+            (MissingScouts ?? new List<MissingScoutRuntimeSnapshot>()).Select(missing => missing.ToState()));
     }
+}
+
+public sealed class MissingScoutMemberRuntimeSnapshot
+{
+    public string Id { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public ExpeditionMemberRole Role { get; set; }
+    public int Stars { get; set; }
+    public int Experience { get; set; }
+
+    public static MissingScoutMemberRuntimeSnapshot FromState(MissingScoutMember member) => new()
+    {
+        Id = member.Id, Name = member.Name, Role = member.Role, Stars = member.Stars, Experience = member.Experience
+    };
+
+    public MissingScoutMember ToState() => new(Id, Name, Role, Stars, Experience);
+}
+
+public sealed class MissingScoutRuntimeSnapshot
+{
+    public string Id { get; set; } = string.Empty;
+    public string MissionId { get; set; } = string.Empty;
+    public List<MissingScoutMemberRuntimeSnapshot> Members { get; set; } = new();
+    public RuntimeHexCoordSnapshot Coord { get; set; } = new();
+    public int VanishedOnDay { get; set; }
+    public int HoldsOutUntilDay { get; set; }
+    public int? SelfReturnDay { get; set; }
+    public bool SentFromBase { get; set; }
+    public int ExpeditionNumber { get; set; }
+
+    public static MissingScoutRuntimeSnapshot FromState(MissingScoutState state) => new()
+    {
+        Id = state.Id,
+        MissionId = state.MissionId,
+        Members = state.Members.Select(MissingScoutMemberRuntimeSnapshot.FromState).ToList(),
+        Coord = RuntimeHexCoordSnapshot.FromState(state.Coord),
+        VanishedOnDay = state.VanishedOnDay,
+        HoldsOutUntilDay = state.HoldsOutUntilDay,
+        SelfReturnDay = state.SelfReturnDay,
+        SentFromBase = state.SentFromBase,
+        ExpeditionNumber = state.ExpeditionNumber
+    };
+
+    public MissingScoutState ToState() => new(
+        Id,
+        MissionId,
+        (Members ?? new List<MissingScoutMemberRuntimeSnapshot>()).Select(member => member.ToState()),
+        (Coord ?? new RuntimeHexCoordSnapshot()).ToState(),
+        VanishedOnDay,
+        HoldsOutUntilDay,
+        SelfReturnDay,
+        SentFromBase,
+        ExpeditionNumber);
 }
 
 public sealed class HazardFootprintRuntimeSnapshot

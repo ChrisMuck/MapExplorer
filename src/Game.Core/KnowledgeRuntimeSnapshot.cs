@@ -9,7 +9,7 @@ namespace Game.Core
 /// <summary>Serialization-safe player knowledge. It contains no objective WorldState references.</summary>
 public sealed class KnowledgeRuntimeSnapshot
 {
-    public const int CurrentSchemaVersion = 3;
+    public const int CurrentSchemaVersion = 4;
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public List<TileKnowledgeRuntimeSnapshot> Tiles { get; set; } = new();
     public List<ScoutReportRuntimeSnapshot> ScoutReports { get; set; } = new();
@@ -20,6 +20,8 @@ public sealed class KnowledgeRuntimeSnapshot
     public List<LocationConditionKnowledgeRuntimeSnapshot> LocationConditions { get; set; } = new();
     /// <summary>Schema 3: hazards the expedition has noticed.</summary>
     public List<KnownHazardRuntimeSnapshot> KnownHazards { get; set; } = new();
+    /// <summary>Schema 4: markers for missing scouts.</summary>
+    public List<KnownMissingScoutRuntimeSnapshot> KnownMissingScouts { get; set; } = new();
 
     public static KnowledgeRuntimeSnapshot Capture(KnowledgeState knowledge)
     {
@@ -37,7 +39,9 @@ public sealed class KnowledgeRuntimeSnapshot
             LocationConditions = knowledge.KnownLocationConditions.OrderBy(item => item.LocationId, StringComparer.Ordinal)
                 .Select(LocationConditionKnowledgeRuntimeSnapshot.FromState).ToList(),
             KnownHazards = knowledge.KnownHazards.OrderBy(item => item.HazardId, StringComparer.Ordinal)
-                .Select(KnownHazardRuntimeSnapshot.FromState).ToList()
+                .Select(KnownHazardRuntimeSnapshot.FromState).ToList(),
+            KnownMissingScouts = knowledge.KnownMissingScouts.OrderBy(item => item.Id, StringComparer.Ordinal)
+                .Select(KnownMissingScoutRuntimeSnapshot.FromState).ToList()
         };
     }
 
@@ -78,8 +82,33 @@ public sealed class KnowledgeRuntimeSnapshot
             if (knowledge.FindHazard(hazard.HazardId) != null) throw new InvalidOperationException($"Known hazard '{hazard.HazardId}' occurs more than once in saved knowledge.");
             knowledge.LearnHazard(hazard.ToState());
         }
+        foreach (var missing in KnownMissingScouts ?? new())
+        {
+            if (knowledge.FindMissingScout(missing.Id) != null) throw new InvalidOperationException($"Missing scout '{missing.Id}' occurs more than once in saved knowledge.");
+            knowledge.LearnMissingScout(missing.ToState());
+        }
         return knowledge;
     }
+}
+
+public sealed class KnownMissingScoutRuntimeSnapshot
+{
+    public string Id { get; set; } = string.Empty;
+    public List<string> Names { get; set; } = new();
+    public RuntimeHexCoordSnapshot AreaCenter { get; set; } = new();
+    public int AreaRadius { get; set; }
+    public int LastKnownDay { get; set; }
+
+    public static KnownMissingScoutRuntimeSnapshot FromState(KnownMissingScoutState state) => new()
+    {
+        Id = state.Id,
+        Names = state.Names.ToList(),
+        AreaCenter = RuntimeHexCoordSnapshot.FromState(state.AreaCenter),
+        AreaRadius = state.AreaRadius,
+        LastKnownDay = state.LastKnownDay
+    };
+
+    public KnownMissingScoutState ToState() => new(Id, Names ?? new List<string>(), (AreaCenter ?? new RuntimeHexCoordSnapshot()).ToState(), AreaRadius, LastKnownDay);
 }
 
 public sealed class KnownHazardRuntimeSnapshot

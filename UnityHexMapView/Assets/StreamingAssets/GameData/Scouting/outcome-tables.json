@@ -1,6 +1,7 @@
 {
   "documentType": "scout-outcome-rules",
   "schemaVersion": 2,
+  "missingScouts": { "holdOutDays": 15, "selfReturnZeroStars": 25, "selfReturnFiveStars": 75 },
   "items": [
     { "behavior": "Cautious", "severity": "Light",  "zeroStars": { "late": 50 }, "fiveStars": { "late": 10 } },
     { "behavior": "Cautious", "severity": "Severe", "zeroStars": { "late": 80 }, "fiveStars": { "late": 30 } },

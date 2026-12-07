@@ -13,6 +13,8 @@ public enum ScoutMissionFocus
     FactionSigns,
     Ruins,
     /// <summary>Weather and dangerous paths (core concept 6.3).</summary>
-    Hazards
+    Hazards,
+    /// <summary>Signs of missing scouts; pinpoints where they lie (core concept 6.3).</summary>
+    MissingPersons
 }
 }

@@ -312,10 +312,19 @@ Kundschafter können **von der Basis oder von der Expedition aus** vorausgeschic
   - Riskant geht er hindurch und sieht mehr; unerfahren wird er oft verletzt, in schweren Gefahren
     kann er verschollen gehen. Erfahren kommt er meist heil durch.
   - Ohne Gefahr auf dem Weg kommt jeder pünktlich und heil zurück.
-- Ausgänge: pünktlich zurück, verspätet, verletzt, verschollen. Verschollene sind nicht endgültig
-  verloren: Sie können später wieder auftauchen oder bei einem Volk festgehalten sein. Wer nicht zurückkommt, erzeugt
-  Ungewissheit („Mara hätte heute zurück sein sollen.“) und hinterlässt Spuren, die man später finden
-  kann.
+- Ausgänge: pünktlich zurück, verspätet, verletzt, verschollen. Wer nicht zurückkommt, erzeugt
+  Ungewissheit („Mara hätte heute zurück sein sollen.“).
+- **Verschollene** (Owner-Entscheidung vom 7. Dezember 2026) bleiben verletzt an der Stelle der Gefahr
+  zurück. Sie gelten als vermisst, bis man sie findet oder sie zurückkehren:
+  - Die Karte zeigt eine eigene Markierung „{Name} verschollen“ in der **ungefähren Gegend**, nicht auf
+    dem genauen Feld. Namen sind in allen Texten Platzhalter, denn es gibt viele Kundschafter. Gefunden wird ein Verschollener, wenn eine Expedition (auch eine spätere) bis an
+    sein Feld herankommt. Ein Kundschafter mit Schwerpunkt „Vermisste“ kann die Stelle genau ausmachen.
+  - **Verletzt hält er sich nur begrenzt** (Zeit, die in den Daten steht); der Bericht sagt das
+    vorher in Worten. Wer ihn rechtzeitig findet, nimmt ihn verletzt mit; danach findet man ihn tot.
+  - Ein Verschollener kann es **verletzt auch allein zurückschaffen**, zu dem, der ihn geschickt hat,
+    oder in die Basis. Ob und wann, entscheidet der Zufall aus dem Startwert, gewichtet nach Erfahrung
+    (Ausnahme aus Abschnitt 3.2). Bis dahin gilt er als vermisst.
+  - Festgehalten bei einem Volk zu sein, kommt später mit den Ruf-Stufen als eigene Variante dazu.
 - Kundschafter kehren zu dem zurück, der sie geschickt hat. Wer aus der Basis schickt, kann warten
   (Zeit vergeht, die Welt verändert sich) oder ohne den Kundschafter aufbrechen.
 - Völker können Kundschafter entdecken. Das wirkt auf den Ruf.

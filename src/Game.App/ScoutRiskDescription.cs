@@ -20,9 +20,11 @@ public static class ScoutRiskDescription
         int durationDays,
         ScoutMissionBehavior behavior,
         HazardDefinitionSet? hazards = null,
-        HazardTextResolver? hazardTexts = null)
+        HazardTextResolver? hazardTexts = null,
+        ScoutTextResolver? scoutTexts = null)
     {
         if (game == null) throw new ArgumentNullException(nameof(game));
+        scoutTexts ??= ScoutTextResolver.BuiltIn;
         var fromBase = game.Expedition.Status != ExpeditionStatus.Active;
         var lines = new List<string>();
         var stars = new List<int>();
@@ -32,7 +34,7 @@ public static class ScoutRiskDescription
                 ? game.Roster.FindMember(id) is { } rosterMember ? (rosterMember.Name, rosterMember.Stars) : (id, 0)
                 : game.Expedition.FindMember(id) is { } member ? (member.Name, member.StarLevel) : (id, 0);
             stars.Add(starCount);
-            lines.Add($"{name} ist {ExperienceWord(starCount)} ({starCount} {(starCount == 1 ? "Stern" : "Sterne")}).");
+            lines.Add(scoutTexts.Experience(name, ExperienceWord(starCount), starCount));
         }
 
         lines.Add(behavior switch

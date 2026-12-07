@@ -56,7 +56,7 @@ public sealed class AdvanceBaseTimeCommand
         {
             var text = resolution.Report != null
                 ? $"{resolution.Report.Title}: {resolution.Report.Body}"
-                : resolution.Status == ScoutMissionStatus.Missing ? "Ein Kundschafter ist nicht zurückgekehrt." : "Ein Kundschafter ist überfällig.";
+                : resolution.Status == ScoutMissionStatus.Missing ? resolution.Summary ?? "Ein Kundschafter ist nicht zurückgekehrt." : "Ein Kundschafter ist überfällig.";
             game.Base.AddArchiveEntry($"Welttag {game.World.WorldDay}: {text}");
         }
 
