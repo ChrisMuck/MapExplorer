@@ -775,9 +775,10 @@ public sealed class ExpeditionScreenController : MonoBehaviour
     private void RefreshAlert(GameState state)
     {
         var overdue = 0;
-        foreach (var mission in state.Expedition.ScoutMissions)
+        foreach (var mission in state.ScoutMissions)
         {
-            if (mission.Status == ScoutMissionStatus.Active && mission.ExpectedReturnWorldDay < state.World.WorldDay)
+            if (mission.Status == ScoutMissionStatus.Overdue ||
+                mission.Status == ScoutMissionStatus.Active && mission.ExpectedReturnWorldDay < state.World.WorldDay)
             {
                 overdue += 1;
             }
@@ -852,10 +853,11 @@ public sealed class ExpeditionScreenController : MonoBehaviour
         if (reportAvatar != null)
         {
             ApplySceneVisual(reportAvatar, returnScene?.VisualId ?? "placeholder-scout", false);
-            var mission = state.Expedition.ScoutMissions.FirstOrDefault(item => item.Id == report.MissionId);
+            var mission = state.ScoutMissions.FirstOrDefault(item => item.Id == report.MissionId);
+            // Scouts leave from the base, so their names live in the roster, not in the expedition.
             var names = mission == null
                 ? "berichtender Scout"
-                : string.Join(" und ", mission.ScoutMemberIds.Select(id => state.Expedition.FindMember(id)?.Name ?? id));
+                : string.Join(" und ", mission.ScoutMemberIds.Select(id => state.Expedition.FindMember(id)?.Name ?? state.Roster.FindMember(id)?.Name ?? id));
             reportAvatar.tooltip = $"Platzhalterporträt: {names}";
         }
 

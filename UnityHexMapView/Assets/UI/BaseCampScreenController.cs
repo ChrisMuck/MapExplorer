@@ -354,7 +354,7 @@ public sealed class BaseCampScreenController : MonoBehaviour
         var main = Div("p-main");
         main.Add(Lbl(member.Name, "p-name", "serif"));
         main.Add(Lbl(RoleText(member.Role), "p-role", "mono"));
-        main.Add(RichLbl(Stars(member.Level), "p-stars"));
+        main.Add(RichLbl(Stars(member.Stars), "p-stars"));
         row.Add(main);
 
         var side = Div("p-side");
@@ -383,8 +383,8 @@ public sealed class BaseCampScreenController : MonoBehaviour
 
         SetText("detail-name", member.Name);
         SetText("detail-role", RoleText(member.Role));
-        SetRichText("detail-stars", Stars(member.Level));
-        SetText("detail-level", $"Stufe {member.Level}");
+        SetRichText("detail-stars", Stars(member.Stars));
+        SetText("detail-level", $"Erfahrung {member.Stars} von 5");
         SetText("detail-bio", string.IsNullOrWhiteSpace(member.Bio) ? "—" : "„" + member.Bio + "“");
 
         var status = root.Q<Label>("detail-status");
