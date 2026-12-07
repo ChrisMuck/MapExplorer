@@ -543,6 +543,8 @@ public sealed class SceneDescriptionResolver
         if (when.RoleAbsentAll.Any(view.Group.HasRole)) return false;
         if (!MatchesAnyOverlap(when.KnowledgeKnownAny, view.Group.KnownEvidenceDefinitionIds)) return false;
         if (when.ReputationAtLeast.HasValue && view.Group.Context.ReputationWith(when.ReputationFactionId) < when.ReputationAtLeast.Value) return false;
+        if (!MatchesAnyOverlap(when.FlagsSetAny, view.Group.Context.SetFlagIds)) return false;
+        if (when.FlagsNotSetAll.Any(view.Group.Context.SetFlagIds.Contains)) return false;
         if (!MatchesAny(when.ContactStatusAny, view.ContactStatus)) return false;
         if (when.IdentityStage != null && when.IdentityStage != view.IdentityStage) return false;
         if (when.KnowledgeLevelAtLeast != null && KnowledgeRank(view.KnowledgeLevel) < KnowledgeRank(when.KnowledgeLevelAtLeast)) return false;

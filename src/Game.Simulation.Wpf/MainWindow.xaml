@@ -348,6 +348,8 @@
                         <ListBox x:Name="WorldFactionsList" />
                         <TextBlock Text="Fundstücke" FontWeight="SemiBold" Margin="0,10,0,6" />
                         <ListBox x:Name="WorldFindItemsList" />
+                        <TextBlock Text="Merker" FontWeight="SemiBold" Margin="0,10,0,6" />
+                        <ListBox x:Name="WorldFlagsList" />
                     </StackPanel>
                     <StackPanel Grid.Column="2">
                         <TextBlock Text="Prozesse, Trigger und Situationen" FontWeight="SemiBold" Margin="0,0,0,6" />

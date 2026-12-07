@@ -111,6 +111,8 @@ var reputationTests = new ReputationTests();
 reputationTests.RunAll();
 var findItemTests = new FindItemTests();
 findItemTests.RunAll();
+var mysteryBuildingBlockTests = new MysteryBuildingBlockTests();
+mysteryBuildingBlockTests.RunAll();
 var factionContactSceneTests = new FactionContactSceneTests();
 factionContactSceneTests.RunAll();
 var scoutReturnSceneTests = new ScoutReturnSceneTests();

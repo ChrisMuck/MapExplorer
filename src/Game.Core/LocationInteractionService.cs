@@ -15,8 +15,9 @@ public sealed class LocationRequirementContext
     public static readonly LocationRequirementContext Empty = new(Array.Empty<string>(), Array.Empty<string>());
 
     public LocationRequirementContext(IEnumerable<string> knownEvidenceDefinitionIds, IEnumerable<string> carriedItemDefinitionIds,
-        IReadOnlyDictionary<string, ReputationLevel>? reputations = null)
+        IReadOnlyDictionary<string, ReputationLevel>? reputations = null, IEnumerable<string>? setFlagIds = null)
     {
+        SetFlagIds = new HashSet<string>(setFlagIds ?? Array.Empty<string>(), StringComparer.Ordinal);
         KnownEvidenceDefinitionIds = new HashSet<string>(knownEvidenceDefinitionIds ?? Array.Empty<string>(), StringComparer.Ordinal);
         CarriedItemDefinitionIds = new HashSet<string>(carriedItemDefinitionIds ?? Array.Empty<string>(), StringComparer.Ordinal);
         Reputations = new Dictionary<string, ReputationLevel>(
@@ -33,6 +34,9 @@ public sealed class LocationRequirementContext
     public IReadOnlyCollection<string> KnownEvidenceDefinitionIds { get; }
 
     public IReadOnlyCollection<string> CarriedItemDefinitionIds { get; }
+
+    /// <summary>Flags set in the world by earlier decisions (core concept 4.2).</summary>
+    public IReadOnlyCollection<string> SetFlagIds { get; }
 }
 
 /// <summary>An action that is not offered, with the reason it is hidden.</summary>
@@ -425,6 +429,9 @@ public sealed class LocationInteractionService
                 return LocationOptionHiddenReason.ModifierInactive;
             case LocationRequirementKind.AnchorKind:
                 return LocationOptionHiddenReason.AnchorMismatch;
+            case LocationRequirementKind.FlagSetAny:
+            case LocationRequirementKind.FlagNotSet:
+                return LocationOptionHiddenReason.FlagMismatch;
             default:
                 return requirement.Disclosure == LocationRequirementDisclosure.HiddenUntilSupported
                     ? LocationOptionHiddenReason.NotYetDisclosed
@@ -515,6 +522,10 @@ public sealed class LocationInteractionService
                 return requirement.Values.Any(context.KnownEvidenceDefinitionIds.Contains);
             case LocationRequirementKind.ItemCarriedAny:
                 return requirement.Values.Any(context.CarriedItemDefinitionIds.Contains);
+            case LocationRequirementKind.FlagSetAny:
+                return requirement.Values.Any(context.SetFlagIds.Contains);
+            case LocationRequirementKind.FlagNotSet:
+                return !requirement.Values.Any(context.SetFlagIds.Contains);
             case LocationRequirementKind.ReputationAtLeast:
                 return requirement.MinimumReputation.HasValue && context.ReputationWith(requirement.FactionId) >= requirement.MinimumReputation.Value;
             default:

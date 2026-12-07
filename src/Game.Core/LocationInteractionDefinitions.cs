@@ -142,7 +142,11 @@ public enum LocationRequirementKind
     /// <summary>The expedition carries at least one of the listed finding or leverage definitions.</summary>
     ItemCarriedAny,
     /// <summary>The reputation with a faction has reached a level; shown locked with its reason (core concept 5.3).</summary>
-    ReputationAtLeast
+    ReputationAtLeast,
+    /// <summary>At least one of the listed flags is set; otherwise the option is hidden (core concept 4.2).</summary>
+    FlagSetAny,
+    /// <summary>None of the listed flags is set; otherwise the option is hidden (core concept 4.2).</summary>
+    FlagNotSet
 }
 
 /// <summary>
@@ -157,6 +161,8 @@ public enum LocationOptionHiddenReason
     StateMismatch,
     ModifierInactive,
     AnchorMismatch,
+    /// <summary>The flags of a mystery do not fit: the story has not got there, or has moved past it.</summary>
+    FlagMismatch,
     AlreadyResolved,
     NotYetDisclosed
 }
@@ -199,6 +205,14 @@ public enum LocationEffectKind
     RollFindingTable,
     /// <summary>Recovers the find item lying at this find site (core concept 4.4).</summary>
     RecoverFindItem,
+    /// <summary>Sets the flag named by the reference id (core concept 4.2).</summary>
+    SetFlag,
+    /// <summary>Clears the flag named by the reference id.</summary>
+    ClearFlag,
+    /// <summary>Gives the expedition the lead named by the reference id: archive text and a vague map area.</summary>
+    AddLead,
+    /// <summary>Raises the open question named by the reference id.</summary>
+    RaiseQuestion,
     EstablishRelatedFactionContact,
     RaiseWorldTrigger,
     ScheduleConsequence

@@ -29,6 +29,7 @@ public sealed class WorldRuntimeSnapshot
     public List<HazardRuntimeSnapshot> Hazards { get; set; } = new();
     public List<MissingScoutRuntimeSnapshot> MissingScouts { get; set; } = new();
     public List<FindItemRuntimeSnapshot> FindItems { get; set; } = new();
+    public List<WorldFlagRuntimeSnapshot> Flags { get; set; } = new();
 
     public static WorldRuntimeSnapshot Capture(WorldState world)
     {
@@ -50,7 +51,8 @@ public sealed class WorldRuntimeSnapshot
             FindingTableRolls = world.FindingTableRolls.Select(FindingTableRollRuntimeSnapshot.FromState).ToList(),
             Hazards = world.Hazards.Select(HazardRuntimeSnapshot.FromState).ToList(),
             MissingScouts = world.MissingScouts.Select(MissingScoutRuntimeSnapshot.FromState).ToList(),
-            FindItems = world.FindItems.Select(FindItemRuntimeSnapshot.FromState).ToList()
+            FindItems = world.FindItems.Select(FindItemRuntimeSnapshot.FromState).ToList(),
+            Flags = world.Flags.Select(WorldFlagRuntimeSnapshot.FromState).ToList()
         };
     }
 
@@ -92,8 +94,20 @@ public sealed class WorldRuntimeSnapshot
             (FindingTableRolls ?? new List<FindingTableRollRuntimeSnapshot>()).Select(roll => roll.ToState()),
             (Hazards ?? new List<HazardRuntimeSnapshot>()).Select(hazard => hazard.ToState()),
             (MissingScouts ?? new List<MissingScoutRuntimeSnapshot>()).Select(missing => missing.ToState()),
-            (FindItems ?? new List<FindItemRuntimeSnapshot>()).Select(item => item.ToState()));
+            (FindItems ?? new List<FindItemRuntimeSnapshot>()).Select(item => item.ToState()),
+            (Flags ?? new List<WorldFlagRuntimeSnapshot>()).Select(flag => flag.ToState()));
     }
+}
+
+public sealed class WorldFlagRuntimeSnapshot
+{
+    public string Id { get; set; } = "";
+    public int SetOnDay { get; set; }
+    public string? SourceId { get; set; }
+
+    public static WorldFlagRuntimeSnapshot FromState(WorldFlagState state) => new() { Id = state.Id, SetOnDay = state.SetOnDay, SourceId = state.SourceId };
+
+    public WorldFlagState ToState() => new(Id, SetOnDay, SourceId);
 }
 
 public sealed class FindItemRuntimeSnapshot

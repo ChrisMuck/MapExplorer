@@ -16,9 +16,11 @@ public sealed class MoveExpeditionResult
         IEnumerable<HazardOutcome>? hazardOutcomes = null,
         IEnumerable<KnownHazardState>? noticedHazards = null,
         bool needsHazardConfirmation = false,
-        IEnumerable<string>? foundMissingScouts = null)
+        IEnumerable<string>? foundMissingScouts = null,
+        IEnumerable<string>? followedLeads = null)
     {
         Success = success;
+        FollowedLeads = (followedLeads ?? Enumerable.Empty<string>()).ToList();
         FoundMissingScouts = (foundMissingScouts ?? Enumerable.Empty<string>()).ToList();
         HazardWarnings = (hazardWarnings ?? Enumerable.Empty<HazardWarning>()).ToList();
         HazardWarningTexts = (hazardWarningTexts ?? Enumerable.Empty<string>()).ToList();
@@ -65,14 +67,18 @@ public sealed class MoveExpeditionResult
     /// <summary>Missing scouts the expedition found next to this step, in words (core concept 6.3).</summary>
     public IReadOnlyList<string> FoundMissingScouts { get; }
 
+    /// <summary>Leads the expedition followed with this step: their places are now known (core concept 4.2).</summary>
+    public IReadOnlyList<string> FollowedLeads { get; }
+
     public static MoveExpeditionResult Moved(HexCoord from, HexCoord to, int cost,
         IEnumerable<SceneDescriptionResult>? arrivalScenes = null,
         IEnumerable<HazardOutcome>? hazardOutcomes = null,
         IEnumerable<KnownHazardState>? noticedHazards = null,
-        IEnumerable<string>? foundMissingScouts = null)
+        IEnumerable<string>? foundMissingScouts = null,
+        IEnumerable<string>? followedLeads = null)
     {
         return new MoveExpeditionResult(true, from, to, cost, arrivalScenes, null,
-            hazardOutcomes: hazardOutcomes, noticedHazards: noticedHazards, foundMissingScouts: foundMissingScouts);
+            hazardOutcomes: hazardOutcomes, noticedHazards: noticedHazards, foundMissingScouts: foundMissingScouts, followedLeads: followedLeads);
     }
 
     public static MoveExpeditionResult ConfirmHazards(HexCoord from, HexCoord to, IReadOnlyList<HazardWarning> warnings, IEnumerable<string> warningTexts)

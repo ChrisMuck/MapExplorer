@@ -9,7 +9,7 @@ namespace Game.Core
 /// <summary>Serialization-safe player knowledge. It contains no objective WorldState references.</summary>
 public sealed class KnowledgeRuntimeSnapshot
 {
-    public const int CurrentSchemaVersion = 5;
+    public const int CurrentSchemaVersion = 6;
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public List<TileKnowledgeRuntimeSnapshot> Tiles { get; set; } = new();
     public List<ScoutReportRuntimeSnapshot> ScoutReports { get; set; } = new();
@@ -24,6 +24,9 @@ public sealed class KnowledgeRuntimeSnapshot
     public List<KnownMissingScoutRuntimeSnapshot> KnownMissingScouts { get; set; } = new();
     /// <summary>Schema 5: what is known about whom find items belong to.</summary>
     public List<KnownItemOriginRuntimeSnapshot> KnownItemOrigins { get; set; } = new();
+    /// <summary>Schema 6: leads and open questions of the mysteries.</summary>
+    public List<KnownLeadRuntimeSnapshot> KnownLeads { get; set; } = new();
+    public List<OpenQuestionRuntimeSnapshot> OpenQuestions { get; set; } = new();
 
     public static KnowledgeRuntimeSnapshot Capture(KnowledgeState knowledge)
     {
@@ -45,7 +48,9 @@ public sealed class KnowledgeRuntimeSnapshot
             KnownMissingScouts = knowledge.KnownMissingScouts.OrderBy(item => item.Id, StringComparer.Ordinal)
                 .Select(KnownMissingScoutRuntimeSnapshot.FromState).ToList(),
             KnownItemOrigins = knowledge.KnownItemOrigins.OrderBy(item => item.ItemId, StringComparer.Ordinal)
-                .Select(KnownItemOriginRuntimeSnapshot.FromState).ToList()
+                .Select(KnownItemOriginRuntimeSnapshot.FromState).ToList(),
+            KnownLeads = knowledge.KnownLeads.Select(KnownLeadRuntimeSnapshot.FromState).ToList(),
+            OpenQuestions = knowledge.OpenQuestions.Select(OpenQuestionRuntimeSnapshot.FromState).ToList()
         };
     }
 
@@ -96,8 +101,48 @@ public sealed class KnowledgeRuntimeSnapshot
             if (knowledge.FindItemOrigin(origin.ItemId) != null) throw new InvalidOperationException($"Item origin '{origin.ItemId}' occurs more than once in saved knowledge.");
             knowledge.LearnItemOrigin(origin.ToState());
         }
+        foreach (var lead in KnownLeads ?? new())
+        {
+            if (knowledge.FindLead(lead.Id) != null) throw new InvalidOperationException($"Lead '{lead.Id}' occurs more than once in saved knowledge.");
+            knowledge.LearnLead(lead.ToState());
+        }
+        foreach (var question in OpenQuestions ?? new())
+            if (!knowledge.RaiseQuestion(question.ToState())) throw new InvalidOperationException($"Question '{question.Id}' occurs more than once in saved knowledge.");
         return knowledge;
     }
+}
+
+public sealed class KnownLeadRuntimeSnapshot
+{
+    public string Id { get; set; } = "";
+    public string MysteryId { get; set; } = "";
+    public RuntimeHexCoordSnapshot AreaCenter { get; set; } = new();
+    public int AreaRadius { get; set; }
+    public int LearnedOnDay { get; set; }
+    public int? FollowedOnDay { get; set; }
+
+    public static KnownLeadRuntimeSnapshot FromState(KnownLeadState state) => new()
+    {
+        Id = state.Id,
+        MysteryId = state.MysteryId,
+        AreaCenter = RuntimeHexCoordSnapshot.FromState(state.AreaCenter),
+        AreaRadius = state.AreaRadius,
+        LearnedOnDay = state.LearnedOnDay,
+        FollowedOnDay = state.FollowedOnDay
+    };
+
+    public KnownLeadState ToState() => new(Id, MysteryId, (AreaCenter ?? new RuntimeHexCoordSnapshot()).ToState(), AreaRadius, LearnedOnDay, FollowedOnDay);
+}
+
+public sealed class OpenQuestionRuntimeSnapshot
+{
+    public string Id { get; set; } = "";
+    public string MysteryId { get; set; } = "";
+    public int RaisedOnDay { get; set; }
+
+    public static OpenQuestionRuntimeSnapshot FromState(OpenQuestionState state) => new() { Id = state.Id, MysteryId = state.MysteryId, RaisedOnDay = state.RaisedOnDay };
+
+    public OpenQuestionState ToState() => new(Id, MysteryId, RaisedOnDay);
 }
 
 public sealed class KnownItemOriginRuntimeSnapshot

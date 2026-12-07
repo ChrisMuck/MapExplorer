@@ -173,7 +173,7 @@ public static class LocationRequirementContexts
         var carried = expedition.FieldFindings.Select(item => item.DefinitionId)
             .Concat(game.LeverageItems.ItemIds);
         var reputations = game.Factions.ToDictionary(faction => faction.Id, game.ReputationOf, StringComparer.Ordinal);
-        return new LocationRequirementContext(knownEvidence, carried, reputations);
+        return new LocationRequirementContext(knownEvidence, carried, reputations, game.World.Flags.Select(flag => flag.Id));
     }
 }
 
@@ -456,6 +456,17 @@ public sealed class ResolveLocationActionCommand
                 continue;
             }
 
+            if (effect.Kind == LocationEffectKind.AddLead || effect.Kind == LocationEffectKind.RaiseQuestion)
+            {
+                // The lead's or question's own words say what came up; the effect text is only a fallback.
+                var mysteries = findingAcquisitionService?.Mysteries;
+                var said = mysteries == null || effect.ReferenceId == null ? Array.Empty<string>()
+                    : effect.Kind == LocationEffectKind.AddLead ? mysteries.AddLead(game, effect.ReferenceId) : mysteries.RaiseQuestion(game, effect.ReferenceId);
+                if (said.Count > 0) texts.AddRange(said);
+                else texts.Add(effect.Text);
+                continue;
+            }
+
             expeditionMoved |= ApplyEffect(game, location, effect, actionTags, causedByTraceId, findingAcquisitionService);
             texts.Add(effect.Text);
         }
@@ -552,6 +563,14 @@ public sealed class ResolveLocationActionCommand
                 if (effect.ReferenceId == null) throw new InvalidOperationException("RollFindingTable effect needs a table reference.");
                 if (findingAcquisitionService == null) throw new InvalidOperationException("RollFindingTable effect requires authored finding content.");
                 findingAcquisitionService.RollTable(game, location, effect.ReferenceId);
+                return false;
+            case LocationEffectKind.SetFlag:
+                if (effect.ReferenceId == null) throw new InvalidOperationException("SetFlag effect needs a flag id.");
+                game.World.SetFlag(new WorldFlagState(effect.ReferenceId, game.World.WorldDay, location.Id));
+                return false;
+            case LocationEffectKind.ClearFlag:
+                if (effect.ReferenceId == null) throw new InvalidOperationException("ClearFlag effect needs a flag id.");
+                game.World.ClearFlag(effect.ReferenceId);
                 return false;
             case LocationEffectKind.EstablishRelatedFactionContact:
                 var relatedFactionIds = location.FactionRelations.Select(relation => relation.FactionId)

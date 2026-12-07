@@ -196,6 +196,20 @@ Beispiel: Wer zuerst an die Brücke kommt, hört von einem Wächter, dass Brenn 
 trug. Die Gelehrte bemerkt, dass das Zeichen an den Pfeilern verwittert ist und irgendwo vollständig
 sein muss. Beides führt nach Halven.
 
+Ein Geheimnis besteht aus drei Bausteinen:
+
+- **Merker** halten fest, was durch Entscheidungen geschehen ist (der Wächter wurde gewarnt, das Grab
+  blieb unberührt). Sie gehören zur Welt. Optionen und Szenentexte können verlangen, dass ein Merker
+  gesetzt oder nicht gesetzt ist; passt es nicht, fehlt die Option.
+- **Spuren** stehen als Text im Archiv und als vager Bereich auf der Karte. Der Ort liegt darin, aber
+  nicht unbedingt in der Mitte. Erreicht die Expedition ihn, ist die Spur verfolgt und der Ort bekannt.
+- **Offene Fragen** entstehen unterwegs und gelten als beantwortet, sobald die Expedition das passende
+  Wissen hat. Sie ersetzen ein Questlog.
+
+Ein Geheimnis ist ein eigenes Datendokument. Es enthält auch die Optionen seiner Orte und nennt
+Rollen wie „Hüter der Höhle“ oder „Brückenwache“. In erzeugten Welten besetzt der Generator diese
+Rollen mit ausgewürfelten Völkern, die Texte nutzen Platzhalter; auf der ersten Insel sind sie fest.
+
 ### 4.3 Begegnungen
 
 Kurze, von Hand geschriebene Situationen ohne große Kette: eine Händlerin an der Furt, ein verletzter
