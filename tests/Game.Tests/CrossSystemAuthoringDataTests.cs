@@ -78,6 +78,14 @@ internal sealed class CrossSystemAuthoringDataTests
         game.Base.AddKnowledgePoints(15);
         var medicineBefore = game.Expedition.Medicine;
 
+        // Tolerated ("geduldet"): supplies are shown, but locked until the people welcome the expedition.
+        var tolerated = application.OpenFactionInteraction(game, "coastal-people", game.Expedition.Position);
+        var lockedSupplies = game.ActiveFactionInteraction!.Offers.Single(offer => offer.Id == "offer-knowledge-for-supplies");
+        AssertTrue(tolerated.Success && !lockedSupplies.IsAvailable, "Supplies wait for a better reputation");
+        AssertEqual("Erst ab Ruf „willkommen“.", lockedSupplies.LockedReason, "The locked offer names the level it needs");
+        application.CloseFactionInteraction(game);
+        game.FindFaction("coastal-people")!.Adjust(trustDelta: 20);
+
         var opened = application.OpenFactionInteraction(game, "coastal-people", game.Expedition.Position);
         var supplies = application.PurchaseFactionOffer(game, "offer-knowledge-for-supplies");
         var medicine = application.PurchaseFactionOffer(game, "offer-knowledge-for-medicine");

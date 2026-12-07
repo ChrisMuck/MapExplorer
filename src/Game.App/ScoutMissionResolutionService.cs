@@ -227,9 +227,12 @@ public sealed class ScoutMissionResolutionService
             selfReturnDay = Math.Min(holdsOutUntil, Math.Max(today + 1, wayBack));
         }
 
+        // Whoever vanishes in foreign territory is held by its people and comes free in conversation (core concept 6.3).
+        var heldBy = danger.Kind == ScoutDangerKind.Territory ? danger.SourceId : null;
+        if (heldBy != null) selfReturnDay = null;
         var id = $"missing-{mission.Id}";
         game.World.AddMissingScout(new MissingScoutState(id, mission.Id, members, danger.Coord, danger.WorldDay, holdsOutUntil,
-            selfReturnDay, mission.SentFromBase, game.Expedition.ExpeditionNumber));
+            selfReturnDay, mission.SentFromBase, game.Expedition.ExpeditionNumber, heldBy));
 
         // The marker covers the rough area; the real spot lies inside it, not necessarily in its middle.
         var around = new[] { danger.Coord }.Concat(danger.Coord.Neighbors()).ToList();
@@ -284,7 +287,7 @@ public sealed class ScoutMissionResolutionService
         var found = new List<string>();
         if (game.Expedition.Status != ExpeditionStatus.Active) return found;
         var day = game.World.WorldDay;
-        foreach (var missing in game.World.MissingScouts.Where(item => item.Coord.DistanceTo(game.Expedition.Position) <= 1).ToList())
+        foreach (var missing in game.World.MissingScouts.Where(item => item.HeldByFactionId == null && item.Coord.DistanceTo(game.Expedition.Position) <= 1).ToList())
         {
             var alive = missing.IsAliveOn(day);
             var mission = game.ScoutMissions.FirstOrDefault(item => item.Id == missing.MissionId);
@@ -323,7 +326,7 @@ public sealed class ScoutMissionResolutionService
         return found;
     }
 
-    private static void Resolve(GameState game, MissingScoutState missing)
+    internal static void Resolve(GameState game, MissingScoutState missing)
     {
         game.World.RemoveMissingScout(missing.Id);
         game.Knowledge.ForgetMissingScout(missing.Id);
@@ -361,6 +364,7 @@ public sealed class ScoutMissionResolutionService
         {
             ScoutDangerResult.Late => ScoutTextResolver.DangerLate,
             ScoutDangerResult.Injured => ScoutTextResolver.DangerInjured,
+            ScoutDangerResult.Missing when danger.Kind == ScoutDangerKind.Territory => ScoutTextResolver.MissingVanishedTerritory,
             ScoutDangerResult.Missing => ScoutTextResolver.MissingVanished,
             _ => ScoutTextResolver.DangerThrough
         };
@@ -496,6 +500,16 @@ public sealed class ScoutMissionResolutionService
                 .Any(step => OffsetFromOrigin(mission.Origin, offset, step).DistanceTo(missing.Coord) <= ScoutMissingRules.SearchRange);
             if (!near) continue;
             var names = missing.Members.Select(member => member.Name).ToList();
+            if (missing.HeldByFactionId != null)
+            {
+                var known = game.Knowledge.FindMissingScout(missing.Id);
+                game.Knowledge.LearnMissingScout(new KnownMissingScoutState(missing.Id, names, known?.AreaCenter ?? missing.Coord,
+                    known?.AreaRadius ?? ScoutMissingRules.MarkerRadius, game.World.WorldDay, missing.HeldByFactionId));
+                var faction = game.FindFaction(missing.HeldByFactionId);
+                yield return scoutTexts.Format(ScoutTextResolver.MissingTracedToFaction, names, DirectionText(mission.Direction), faction?.Name ?? missing.HeldByFactionId);
+                continue;
+            }
+
             game.Knowledge.LearnMissingScout(new KnownMissingScoutState(missing.Id, names, missing.Coord, 0, game.World.WorldDay));
             yield return scoutTexts.Format(ScoutTextResolver.MissingPinpointed, names, DirectionText(mission.Direction));
         }

@@ -45,8 +45,15 @@ public sealed class MissingScoutState
         int holdsOutUntilDay,
         int? selfReturnDay,
         bool sentFromBase,
-        int expeditionNumber)
+        int expeditionNumber,
+        string? heldByFactionId = null)
     {
+        HeldByFactionId = string.IsNullOrWhiteSpace(heldByFactionId) ? null : heldByFactionId!.Trim();
+        if (HeldByFactionId != null && selfReturnDay.HasValue)
+        {
+            throw new ArgumentException("Scouts held by a faction do not make it back alone.", nameof(selfReturnDay));
+        }
+
         if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Missing scout id must not be empty.", nameof(id));
         if (string.IsNullOrWhiteSpace(missionId)) throw new ArgumentException("Mission id must not be empty.", nameof(missionId));
         this.members = (members ?? throw new ArgumentNullException(nameof(members))).ToList();
@@ -78,7 +85,14 @@ public sealed class MissingScoutState
     public bool SentFromBase { get; }
     public int ExpeditionNumber { get; }
 
-    public bool IsAliveOn(int worldDay) => worldDay <= HoldsOutUntilDay;
+    /// <summary>The faction that holds the scouts; they come free in conversation, not by searching the spot.</summary>
+    public string? HeldByFactionId { get; }
+
+    /// <summary>Held scouts are cared for; injured ones lying out at the danger hold out only so long.</summary>
+    public bool IsAliveOn(int worldDay) => HeldByFactionId != null || worldDay <= HoldsOutUntilDay;
+
+    /// <summary>From this reputation on, a faction lets the scouts it holds go (core concept 6.3).</summary>
+    public const ReputationLevel ReleasedFrom = ReputationLevel.Tolerated;
 }
 
 /// <summary>What the player knows about missing scouts: a marker on a rough area, or the exact spot.</summary>
@@ -86,8 +100,9 @@ public sealed class KnownMissingScoutState
 {
     private readonly List<string> names;
 
-    public KnownMissingScoutState(string id, IEnumerable<string> names, HexCoord areaCenter, int areaRadius, int lastKnownDay)
+    public KnownMissingScoutState(string id, IEnumerable<string> names, HexCoord areaCenter, int areaRadius, int lastKnownDay, string? heldByFactionId = null)
     {
+        HeldByFactionId = string.IsNullOrWhiteSpace(heldByFactionId) ? null : heldByFactionId!.Trim();
         if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Missing scout id must not be empty.", nameof(id));
         if (areaRadius < 0) throw new ArgumentOutOfRangeException(nameof(areaRadius));
         Id = id;
@@ -103,6 +118,9 @@ public sealed class KnownMissingScoutState
     public int AreaRadius { get; }
     public int LastKnownDay { get; }
     public bool Pinpointed => AreaRadius == 0;
+
+    /// <summary>Known once the player learned which faction holds the scouts.</summary>
+    public string? HeldByFactionId { get; }
 }
 
 /// <summary>

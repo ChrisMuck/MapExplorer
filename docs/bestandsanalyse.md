@@ -94,7 +94,7 @@ erkennbaren Zuständen der Welt mit festen Folgen (Abschnitt 3.6).
 **Stand Schritt 1 (Branch `rebuild/regeln-statt-wuerfel`):** Ortsaktionen und Rettung sind fest;
 Voraussetzungen „Wissen bekannt“ und „Gegenstand dabei“ gibt es; fehlende Rollen, fehlendes Wissen,
 fehlende Gegenstände, unpassende Zustände und erledigte Aktionen blenden Optionen aus. „Ruf mindestens“
-folgt mit den Ruf-Stufen (Schritt 5), „Merker gesetzt“ mit dem Geheimnis-Format (Schritt 7).
+kam mit den Ruf-Stufen (Schritt 5), „Merker gesetzt“ folgt mit dem Geheimnis-Format (Schritt 7).
 
 Zufall darf die Entwicklung der Welt bestimmen, aber nie das Vorankommen der Expedition (Kernkonzept
 3.2, präzisiert am 6. Dezember 2026). Weitere Zufallsstellen außerhalb der Ortsaktionen:
@@ -161,6 +161,37 @@ Grauen-Logik der Beispielkette lässt sich darauf abbilden.
 
 **Zu entscheiden:** ob Ruf ein eigener Wert ist oder aus Vertrauen und Zorn berechnet wird
 (Abschnitt 4).
+
+**Stand Schritt 5 (Branch `rebuild/ruf-stufen`):** Owner-Entscheidungen vom 7. Dezember 2026.
+
+- **Berechnung:** Die Stufe ist Vertrauen minus Zorn: bis −20 feindlich, bis 9 fremd, bis 29
+  geduldet, bis 59 willkommen, ab 60 befreundet. Die Grenzen stehen in
+  `Factions/reputation-levels.json` (`ReputationRules`, `GameState.ReputationOf`). Furcht zählt
+  nicht.
+- **Dauerhaft feindlich:** `FactionState.MarkPermanentlyHostile` und die Ortswirkung
+  `MakeFactionPermanentlyHostile` halten die Stufe auf „feindlich“, egal wie viel Vertrauen danach
+  entsteht.
+- **Gespräch:** Jedes Fraktionsprofil legt in `factions.json` fest, ab welcher Stufe es redet
+  (`talksFrom`), und optional einen eigenen Ablehnungstext. Aufgeschlossene Völker reden mit
+  Fremden; Vorsichtige wie die Grenzwächter und Abwehrende wie die Grauen reden erst ab „geduldet“.
+  Mit „feindlich“ redet niemand. Die Haltung im Gespräch (offen, wachsam, angespannt) folgt der
+  Stufe. Kontaktszenen bekommen die Merkmale `reputation:…` und `reputation-at-least:…`.
+- **Angebote:** `offers.json` verlangt `requiresReputation` statt eines Kontaktstatus;
+  `freeFromReputation` macht ein Angebot kostenlos. Verpflegung gibt es ab „willkommen“ gegen
+  Wissenspunkte und ab „befreundet“ ohne Kosten; die übrigen Angebote gibt es ab „geduldet“.
+  Angebote über der Stufe werden gesperrt mit Grund gezeigt.
+- **Orte und Szenen:** Die Voraussetzung `ReputationAtLeast` (Fraktion und Stufe) zeigt eine Option
+  gesperrt mit Grund. Die Szenenbedingung `reputationAtLeast` wählt Texte nach dem Ruf.
+- **Festgehaltene Kundschafter:** Wer in einem fremden Gebiet verschwindet, ist bei diesem Volk
+  festgehalten (`MissingScoutState.HeldByFactionId`). Er stirbt nicht, kommt nicht allein zurück und
+  wird an der Stelle nicht gefunden. Im Gespräch erfährt die Expedition davon, und die Markierung
+  nennt das Volk. Ein Kundschafter mit Schwerpunkt „Vermisste“ bringt eine Spur zu diesem Volk.
+  Ab „geduldet“ gibt das Volk ihn frei (`GameApplication.ReclaimHeldScouts`).
+- **Noch offen:**
+  - Der Kontaktstatus bleibt für „bekannt, Gerücht, Kontakt“ bestehen. „Open“ und „Hostile“ werden
+    nicht mehr ausgewertet.
+  - Ruf durch zurückgegebene Fundstücke kommt mit Schritt 6.
+  - Oberfläche für Ruf und das Zurückfordern kommt mit Schritt 9.
 
 ### 3.6 Expedition und Reise: anpassen
 
@@ -284,7 +315,6 @@ Anzupassen:
     als Vorlagen mit Platzhalter `{names}` in `Scenes/Locales/de.json`, mit einer Form für einen und
     einer für mehrere Kundschafter (`ScoutTextResolver`).
 - **Noch offen:**
-  - Festgehalten bei einem Volk zu sein, kommt mit den Ruf-Stufen (Schritt 5).
   - WPF und Unity haben noch keine Oberfläche für das Aussenden aus der Basis, die
     Risikobeschreibung und die Markierung Verschollener; sie kommt mit Schritt 9.
 

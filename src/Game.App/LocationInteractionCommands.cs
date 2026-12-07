@@ -172,7 +172,8 @@ public static class LocationRequirementContexts
             .Select(item => item.DefinitionId);
         var carried = expedition.FieldFindings.Select(item => item.DefinitionId)
             .Concat(game.LeverageItems.ItemIds);
-        return new LocationRequirementContext(knownEvidence, carried);
+        var reputations = game.Factions.ToDictionary(faction => faction.Id, game.ReputationOf, StringComparer.Ordinal);
+        return new LocationRequirementContext(knownEvidence, carried, reputations);
     }
 }
 
@@ -507,6 +508,9 @@ public sealed class ResolveLocationActionCommand
                 return false;
             case LocationEffectKind.ChangeFactionFear:
                 game.FindFaction(effect.FactionId ?? "")?.Adjust(fearDelta: effect.Amount);
+                return false;
+            case LocationEffectKind.MakeFactionPermanentlyHostile:
+                game.FindFaction(effect.FactionId ?? "")?.MarkPermanentlyHostile();
                 return false;
             case LocationEffectKind.AddEvidence:
                 game.Knowledge.AddEvidence(new EvidenceState(

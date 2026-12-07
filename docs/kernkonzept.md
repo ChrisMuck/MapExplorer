@@ -241,6 +241,13 @@ der Felswand …) und ein Fundstück.
 | **Grenzwächter** | regelstreng, wortkarg, nicht grausam | die Brücke über die Schlucht | verborgene Grenzen, Warnzeichen, Wort halten; Angriff ist nicht die Lösung |
 | **Die Grauen** (die Verborgenen) | still, scheu, gefährlich für Lärmende | die Tür im Osten | dass die Gefährlichen nicht die Bösen sein müssen; wer schützt eigentlich was? |
 
+Diese drei Völker sind der **erste Satz** für das MVP und die von Hand geschriebene erste Insel, kein
+fester Bestand. Weitere Völker, Haltungen, Fundstücke und Fundorte kommen als Daten dazu. In
+generierten Welten ist **nicht festgelegt, wer offen, vorsichtig oder abwehrend ist**: der Generator
+würfelt die Haltung jedes Volks mit dem Startwert aus und wählt dazu eines der Haltungsprofile
+(Abschnitt 10). Ein neuer Durchlauf verrät also nicht, wie ein Volk zur Expedition steht; die Grauen
+oder die Grenzwächter sind nicht von vornherein die „Feinde“.
+
 ### 5.3 Ruf
 
 Jede Fraktion hat einen Ruf in fünf Stufen: **feindlich, fremd, geduldet, willkommen, befreundet.**
@@ -260,6 +267,16 @@ Jede Fraktion hat einen Ruf in fünf Stufen: **feindlich, fremd, geduldet, willk
 - Ruf ist **kein eigener Wert**. Taten ändern Vertrauen, Zorn und Furcht einer Fraktion; die
   Ruf-Stufe wird daraus berechnet. Furcht wirkt auf Reaktionen, nicht auf die Stufe. Die genauen
   Werte bleiben für den Spieler verborgen; er sieht die Stufe und das Verhalten der Leute.
+- **Berechnung** (Owner-Entscheidung vom 7. Dezember 2026): Vertrauen minus Zorn, mit festen Grenzen
+  in den Daten: bis −20 feindlich, bis 9 fremd, bis 29 geduldet, bis 59 willkommen, ab 60 befreundet.
+- **Dauerhaft feindlich:** Ein gebrochenes Versprechen oder ein Angriff kann ein Volk für immer
+  feindlich machen (Wirkung in den Daten). Dann bleibt die Stufe „feindlich“, egal wie viel Vertrauen
+  danach entsteht.
+- **Gespräch:** Jedes Volk legt in seinen Daten fest, ab welcher Stufe es redet. Darunter bleibt die
+  Begegnung verschlossen, und der Spieler erfährt den Grund. Mit „feindlich“ redet niemand.
+- **Angebote** verlangen eine Ruf-Stufe. Verpflegung gibt es ab „willkommen“ gegen Wissenspunkte und
+  ab „befreundet“ ohne Kosten; Tauschwaren kommen mit den Fundstücken dazu. Angebote über der
+  aktuellen Stufe werden gesperrt mit Grund gezeigt.
 - **Ausbauen:** Ruf soll mehr öffnen als Handel: Führer, die Wege abkürzen, Warnungen vor Gefahren,
   Spuren, die nur Freunde bekommen. Dann wird auch „zurückgeben oder behalten“ eine schwerere Wahl.
 
@@ -324,7 +341,9 @@ Kundschafter können **von der Basis oder von der Expedition aus** vorausgeschic
   - Ein Verschollener kann es **verletzt auch allein zurückschaffen**, zu dem, der ihn geschickt hat,
     oder in die Basis. Ob und wann, entscheidet der Zufall aus dem Startwert, gewichtet nach Erfahrung
     (Ausnahme aus Abschnitt 3.2). Bis dahin gilt er als vermisst.
-  - Festgehalten bei einem Volk zu sein, kommt später mit den Ruf-Stufen als eigene Variante dazu.
+  - Wer in einem **fremden Gebiet** verschwindet, ist bei diesem Volk **festgehalten** und stirbt
+    nicht. Ab Ruf „geduldet“ kann die Expedition ihn im Gespräch zurückfordern; darunter braucht es
+    zuerst Taten, die den Ruf heben.
 - Kundschafter kehren zu dem zurück, der sie geschickt hat. Wer aus der Basis schickt, kann warten
   (Zeit vergeht, die Welt verändert sich) oder ohne den Kundschafter aufbrechen.
 - Völker können Kundschafter entdecken. Das wirkt auf den Ruf.
@@ -419,6 +438,13 @@ Aufbauspiel und keine Wirtschaft.
   deren Platzbedingungen („Höhle nahe dem Fischerdorf an der Küste“, „Lager flussaufwärts“) und erzeugt
   die Fundorte.
 - Der Generator ist **deterministisch**: gleicher Startwert, gleiche Welt.
+- **Rollen werden ausgewürfelt, nicht festgeschrieben:** Welches Volk welche Haltung hat, welches
+  Haltungsprofil, welches Zeichen und welches Gebiet es bekommt, entscheidet der Startwert. Ein
+  Haltungsprofil nennt seine Haltung (`disposition`); gibt es mehrere Profile für dieselbe Haltung, wählt
+  der Startwert eines davon. Inhalte, die für generierte Welten gedacht sind, nennen deshalb kein
+  bestimmtes Volk, sondern nutzen Platzhalter (`{faction}`) oder allgemeine Worte. Nur die von Hand
+  geschriebene erste Insel hat feste Völker mit festen Rollen: Sie ist der MVP und wird später das
+  **geführte Tutorial**; danach folgen generierte Welten.
 - Orte bestehen aus **Archetyp, Variante, Modifiern, Inhaltsprofil und Zustand**. Neue Inhalte
   entstehen vorrangig innerhalb der vorhandenen Archetypen; ein neuer Archetyp ist eine eigene
   Entscheidung.
@@ -530,6 +556,9 @@ Aufbauspiel und keine Wirtschaft.
 - Ein **Validator** prüft Verweise und die Regeln dieses Konzepts: jede Erkenntnis an mindestens zwei
   Stellen, jeder Ort eines Geheimnisses mit mindestens zwei Spuren, jeder Schlüssel aus einem anderen
   Geheimnis, jede bemerkte Gelegenheit mit passender Aktion.
+- **Erweiterbar:** Der erste Satz an Völkern, Haltungsprofilen, Fundstücken, Fundorten, Geheimnissen und
+  Gefahren ist nur das MVP. Neue Einträge kommen als Daten dazu, ohne Codeänderung; Code kennt keine
+  einzelnen Völker oder Fundstücke beim Namen.
 - Geheimnisse werden zunächst **als JSON mit Validator** geschrieben; ein eigenes Werkzeug (Content
   Workbench) kommt später.
 

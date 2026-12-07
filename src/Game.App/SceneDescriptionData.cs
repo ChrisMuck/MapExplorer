@@ -90,7 +90,7 @@ public sealed class SceneFragmentConditionDefinition
         "reportReliabilityAtLeast", "reportReliabilityBelow", "hasFindings", "hasLeads",
         "wasOverdue", "hasLostEquipment", "hasCompanion", "isSecondHandAccount", "isUrgent",
         "hasOwnArchiveEntryForLocation", "currentObservationDiffersFromStored",
-        "hasLostExpeditionRecordForLocation", "rolePresentAny", "roleAbsentAll", "knowledgeKnownAny"
+        "hasLostExpeditionRecordForLocation", "rolePresentAny", "roleAbsentAll", "knowledgeKnownAny", "reputationAtLeast"
     }, StringComparer.Ordinal);
 
     public SceneFragmentConditionDefinition(JObject source)
@@ -129,6 +129,11 @@ public sealed class SceneFragmentConditionDefinition
         RolePresentAny = Strings(source, "rolePresentAny");
         RoleAbsentAll = Strings(source, "roleAbsentAll");
         KnowledgeKnownAny = Strings(source, "knowledgeKnownAny");
+        if (source["reputationAtLeast"] is JObject reputation)
+        {
+            ReputationFactionId = OptionalText(reputation, "faction") ?? throw new LocationDataException("reputationAtLeast needs a faction.");
+            ReputationAtLeast = CrossSystemDataLoader.ParseReputationLevel(OptionalText(reputation, "level") ?? string.Empty, "reputationAtLeast.level");
+        }
 
         var roles = Enum.GetNames(typeof(ExpeditionMemberRole));
         ValidateAll(RolePresentAny, "rolePresentAny", roles);
@@ -185,8 +190,13 @@ public sealed class SceneFragmentConditionDefinition
     /// <summary>The expedition knows at least one of these evidence definitions.</summary>
     public IReadOnlyList<string> KnowledgeKnownAny { get; }
 
+    /// <summary>For texts after earlier deeds: the reputation with this faction is at least <see cref="ReputationAtLeast"/>.</summary>
+    public string? ReputationFactionId { get; }
+
+    public ReputationLevel? ReputationAtLeast { get; }
+
     /// <summary>Whether the condition depends on the current group or its knowledge (location scenes only).</summary>
-    public bool UsesGroupConditions => RolePresentAny.Count > 0 || RoleAbsentAll.Count > 0 || KnowledgeKnownAny.Count > 0;
+    public bool UsesGroupConditions => RolePresentAny.Count > 0 || RoleAbsentAll.Count > 0 || KnowledgeKnownAny.Count > 0 || ReputationAtLeast.HasValue;
 
     private static IReadOnlyList<string> Strings(JObject item, string field) =>
         SceneFragmentScopeDefinition.Normalize((item[field] as JArray)?.Values<string>());

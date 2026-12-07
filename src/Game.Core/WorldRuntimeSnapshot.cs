@@ -120,6 +120,7 @@ public sealed class MissingScoutRuntimeSnapshot
     public int? SelfReturnDay { get; set; }
     public bool SentFromBase { get; set; }
     public int ExpeditionNumber { get; set; }
+    public string? HeldByFactionId { get; set; }
 
     public static MissingScoutRuntimeSnapshot FromState(MissingScoutState state) => new()
     {
@@ -131,7 +132,8 @@ public sealed class MissingScoutRuntimeSnapshot
         HoldsOutUntilDay = state.HoldsOutUntilDay,
         SelfReturnDay = state.SelfReturnDay,
         SentFromBase = state.SentFromBase,
-        ExpeditionNumber = state.ExpeditionNumber
+        ExpeditionNumber = state.ExpeditionNumber,
+        HeldByFactionId = state.HeldByFactionId
     };
 
     public MissingScoutState ToState() => new(
@@ -143,7 +145,8 @@ public sealed class MissingScoutRuntimeSnapshot
         HoldsOutUntilDay,
         SelfReturnDay,
         SentFromBase,
-        ExpeditionNumber);
+        ExpeditionNumber,
+        HeldByFactionId);
 }
 
 public sealed class HazardFootprintRuntimeSnapshot

@@ -249,7 +249,7 @@
     {"id": "location.marked-grave.title", "text": "Markiertes Grab"},
     {"id": "location.marked-grave.subtitle", "text": "Untersuchungsstelle"},
     {"id": "location.marked-grave.short", "text": "Ein sorgfältig markiertes Grab am Wegesrand."},
-    {"id": "location.marked-grave.desc", "text": "Zeichen und Steine deuten auf eine Grenzwächter-Bestattung hin."},
+    {"id": "location.marked-grave.desc", "text": "Zeichen und Steine deuten auf eine sorgfältige Bestattung hin; jemand pflegt diesen Ort."},
     {"id": "location.marked-grave.found", "text": "Ein markiertes Grab wurde entdeckt."},
     {"id": "location.marked-grave.done", "text": "Das markierte Grab wurde untersucht."},
     {"id": "location.abandoned-camp.title", "text": "Verlassenes Lager"},
@@ -506,6 +506,16 @@
     {"id": "scout.danger.through.many", "text": "{names} kamen gut hindurch."},
     {"id": "scout.risk.experience", "text": "{name} ist {experience} ({stars})."},
     {"id": "scout.risk.stars.one", "text": "{count} Stern"},
-    {"id": "scout.risk.stars.many", "text": "{count} Sterne"}
+    {"id": "scout.risk.stars.many", "text": "{count} Sterne"},
+    {"id": "scout.missing.vanished-territory.one", "text": "Von {names} fehlt seitdem jede Spur."},
+    {"id": "scout.missing.vanished-territory.many", "text": "Von {names} fehlt seitdem jede Spur."},
+    {"id": "scout.missing.traced-to-faction.one", "text": "Im {direction} führen die Spuren von {names} ins Gebiet von {faction}."},
+    {"id": "scout.missing.traced-to-faction.many", "text": "Im {direction} führen die Spuren von {names} ins Gebiet von {faction}."},
+    {"id": "scout.held.revealed.one", "text": "Bei {faction} ist {names}: festgehalten, aber unversehrt."},
+    {"id": "scout.held.revealed.many", "text": "Bei {faction} sind {names}: festgehalten, aber unversehrt."},
+    {"id": "scout.held.refused.one", "text": "{faction} lassen {names} erst gehen, wenn die Expedition bei ihnen geduldet ist."},
+    {"id": "scout.held.refused.many", "text": "{faction} lassen {names} erst gehen, wenn die Expedition bei ihnen geduldet ist."},
+    {"id": "scout.held.released.one", "text": "{names} darf gehen und schließt sich der Expedition wieder an."},
+    {"id": "scout.held.released.many", "text": "{names} dürfen gehen und schließen sich der Expedition wieder an."}
   ]
 }

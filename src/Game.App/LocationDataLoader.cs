@@ -241,14 +241,25 @@ public static class LocationDataLoader
             anchorKind = parsedAnchor;
         }
 
+        ReputationLevel? reputation = null;
+        if (kind == LocationRequirementKind.ReputationAtLeast)
+        {
+            if (string.IsNullOrWhiteSpace(dto.FactionId)) throw new LocationDataException("A ReputationAtLeast requirement needs a factionId.");
+            reputation = CrossSystemDataLoader.ParseReputationLevel(dto.Reputation ?? string.Empty, "requirement.reputation");
+            if (reputation == ReputationLevel.Hostile) throw new LocationDataException("A ReputationAtLeast requirement of 'feindlich' is always met; leave it out.");
+        }
+
+        var defaultReason = reputation.HasValue ? $"Erst ab Ruf „{ReputationRules.Word(reputation.Value)}“." : "Requirement is not met.";
         return new LocationRequirementDefinition(
             $"req-{dto.Kind}".ToLowerInvariant(),
             kind,
             dto.Values,
             role,
             anchorKind,
-            string.IsNullOrWhiteSpace(dto.UnmetReason) ? "Requirement is not met." : dto.UnmetReason!,
-            ParseEnum(dto.Disclosure, LocationRequirementDisclosure.Known));
+            string.IsNullOrWhiteSpace(dto.UnmetReason) ? defaultReason : dto.UnmetReason!,
+            ParseEnum(dto.Disclosure, LocationRequirementDisclosure.Known),
+            dto.FactionId,
+            reputation);
     }
 
     private static LocationCostDefinition BuildCost(CostDto dto)
@@ -593,6 +604,8 @@ public static class LocationDataLoader
         public string? AnchorKind { get; set; }
         public string? UnmetReason { get; set; }
         public string? Disclosure { get; set; }
+        public string? FactionId { get; set; }
+        public string? Reputation { get; set; }
     }
 
     private sealed class CostDto

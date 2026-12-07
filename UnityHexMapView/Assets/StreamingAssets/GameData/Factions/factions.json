@@ -4,6 +4,7 @@
   "items": [
     {
       "id": "welcoming",
+      "disposition": "welcoming",
       "label": "Aufgeschlossen",
       "values": [ "trade", "help", "curiosity" ],
       "tabooActionTags": [ "disturb", "exploit" ],
@@ -32,12 +33,14 @@
         }
       },
       "contactStyle": "open",
+      "talksFrom": "fremd",
       "leadershipStyle": "council",
       "observationRange": 1,
       "observationChannels": [ "territory", "route", "watch" ]
     },
     {
       "id": "neutral-cautious",
+      "disposition": "neutral-cautious",
       "label": "Vorsichtig",
       "values": [ "restraint", "knowledge", "secrecy" ],
       "tabooActionTags": [ "disturb", "ignore-warning", "map" ],
@@ -67,12 +70,15 @@
         }
       },
       "contactStyle": "guarded",
+      "talksFrom": "geduldet",
+      "refusalText": "Niemand antwortet. Mit Fremden wird hier nicht gesprochen; erst wer sich als vertrauenswürdig erwiesen hat, bekommt ein Wort.",
       "leadershipStyle": "border-commander",
       "observationRange": 2,
       "observationChannels": [ "territory", "route", "watch" ]
     },
     {
       "id": "hostile",
+      "disposition": "hostile",
       "label": "Abwehrend",
       "values": [ "territory", "strength", "secrecy" ],
       "tabooActionTags": [ "cross", "disturb", "map" ],
@@ -102,6 +108,8 @@
         }
       },
       "contactStyle": "indirect",
+      "talksFrom": "geduldet",
+      "refusalText": "Niemand zeigt sich. Wer hier wohnt, bleibt verborgen, bis die Expedition etwas getan hat, das zählt.",
       "leadershipStyle": "hidden-command",
       "observationRange": 2,
       "observationChannels": [ "territory", "route", "watch" ]

@@ -262,11 +262,16 @@ public sealed class SceneGroupView
 
     private readonly List<(ExpeditionMemberRole Role, string Name)> members;
 
-    public SceneGroupView(IEnumerable<(ExpeditionMemberRole Role, string Name)> contributingMembers, IEnumerable<string> knownEvidenceDefinitionIds)
+    public SceneGroupView(IEnumerable<(ExpeditionMemberRole Role, string Name)> contributingMembers, IEnumerable<string> knownEvidenceDefinitionIds,
+        LocationRequirementContext? context = null)
     {
         members = (contributingMembers ?? Array.Empty<(ExpeditionMemberRole Role, string Name)>()).ToList();
         KnownEvidenceDefinitionIds = (knownEvidenceDefinitionIds ?? Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToList();
+        Context = context ?? LocationRequirementContext.Empty;
     }
+
+    /// <summary>What the expedition knows, carries and how the factions see it.</summary>
+    public LocationRequirementContext Context { get; }
 
     public IReadOnlyList<(ExpeditionMemberRole Role, string Name)> ContributingMembers => members;
 
@@ -278,7 +283,7 @@ public sealed class SceneGroupView
         var contributing = expedition.Members
             .Where(LocationInteractionService.CanContributeRole)
             .Select(member => (member.Role, member.Name));
-        return new SceneGroupView(contributing, context?.KnownEvidenceDefinitionIds ?? Array.Empty<string>());
+        return new SceneGroupView(contributing, context?.KnownEvidenceDefinitionIds ?? Array.Empty<string>(), context);
     }
 
     public bool HasRole(string role) => members.Any(member => member.Role.ToString() == role);
@@ -537,6 +542,7 @@ public sealed class SceneDescriptionResolver
         if (when.RolePresentAny.Count > 0 && !when.RolePresentAny.Any(view.Group.HasRole)) return false;
         if (when.RoleAbsentAll.Any(view.Group.HasRole)) return false;
         if (!MatchesAnyOverlap(when.KnowledgeKnownAny, view.Group.KnownEvidenceDefinitionIds)) return false;
+        if (when.ReputationAtLeast.HasValue && view.Group.Context.ReputationWith(when.ReputationFactionId) < when.ReputationAtLeast.Value) return false;
         if (!MatchesAny(when.ContactStatusAny, view.ContactStatus)) return false;
         if (when.IdentityStage != null && when.IdentityStage != view.IdentityStage) return false;
         if (when.KnowledgeLevelAtLeast != null && KnowledgeRank(view.KnowledgeLevel) < KnowledgeRank(when.KnowledgeLevelAtLeast)) return false;

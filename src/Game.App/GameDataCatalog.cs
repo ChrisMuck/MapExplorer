@@ -80,7 +80,8 @@ public sealed class GameDataCatalog
         "scout-mission-types",
         "scout-focuses",
         "scout-outcome-rules",
-        "scout-report-templates"
+        "scout-report-templates",
+        "reputation-levels"
     };
 
     private static readonly HashSet<string> TargetAuthoringDocumentTypes = new(StringComparer.Ordinal)
