@@ -282,6 +282,9 @@
       "removedActionIds": [],
       "compatibleModifierIds": ["modifier-faction-owned", "modifier-guarded", "modifier-watched", "modifier-occupied", "modifier-invitation"],
       "defaultContentProfileId": "content-fishing-village"
-    }
+    },
+    {"id": "collapsed-shelter", "archetypeId": "investigation-site", "addedActionIds": ["action-shore-up-and-recover", "action-dig-out-unsecured"], "removedActionIds": [], "compatibleModifierIds": ["modifier-watched", "modifier-faction-owned"], "defaultContentProfileId": "content-collapsed-shelter"},
+    {"id": "disturbed-earth", "archetypeId": "investigation-site", "addedActionIds": ["action-dig-up-earth"], "removedActionIds": [], "compatibleModifierIds": ["modifier-watched", "modifier-faction-owned"], "defaultContentProfileId": "content-disturbed-earth"},
+    {"id": "rock-niche", "archetypeId": "investigation-site", "addedActionIds": ["action-take-find"], "removedActionIds": [], "compatibleModifierIds": ["modifier-watched", "modifier-faction-owned"], "defaultContentProfileId": "content-rock-niche"}
   ]
 }

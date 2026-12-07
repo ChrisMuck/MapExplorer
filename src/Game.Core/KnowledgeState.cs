@@ -10,6 +10,7 @@ public sealed class KnowledgeState
     private readonly Dictionary<HexCoord, KnowledgeLevel> tileKnowledge = new();
     private readonly Dictionary<string, KnownHazardState> knownHazards = new(StringComparer.Ordinal);
     private readonly Dictionary<string, KnownMissingScoutState> knownMissingScouts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, KnownItemOriginState> knownItemOrigins = new(StringComparer.Ordinal);
     private readonly List<ScoutReportState> scoutReports = new();
     private readonly List<DeliveredMissionOutcomeState> deliveredMissionOutcomes = new();
     private readonly List<EvidenceState> evidence = new();
@@ -48,6 +49,17 @@ public sealed class KnowledgeState
     }
 
     public bool ForgetMissingScout(string id) => id != null && knownMissingScouts.Remove(id);
+
+    /// <summary>What the expedition knows about whom its find items belong to (core concept 4.4).</summary>
+    public IReadOnlyCollection<KnownItemOriginState> KnownItemOrigins => knownItemOrigins.Values;
+
+    public KnownItemOriginState? FindItemOrigin(string itemId) => itemId != null && knownItemOrigins.TryGetValue(itemId, out var known) ? known : null;
+
+    public void LearnItemOrigin(KnownItemOriginState known)
+    {
+        if (known == null) throw new ArgumentNullException(nameof(known));
+        knownItemOrigins[known.ItemId] = known;
+    }
 
     public KnowledgeLevel GetTileKnowledge(HexCoord coord)
     {

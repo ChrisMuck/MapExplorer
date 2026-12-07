@@ -73,6 +73,7 @@ public sealed class WorldGenBridge
     private readonly PlacementTable? placement;
     private readonly IReadOnlyDictionary<string, string>? variantLabels;
     private readonly IReadOnlyDictionary<string, LocationInitialStates>? variantInitialStates;
+    private readonly FindItemDefinitionSet? findItems;
 
     /// <param name="variantLabels">Display names by catalog variant id; a variant without one is shown by its id.</param>
     public WorldGenBridge(
@@ -80,8 +81,10 @@ public sealed class WorldGenBridge
         FactionProfileDefinitionSet? factionProfiles = null,
         PlacementTable? placement = null,
         IReadOnlyDictionary<string, string>? variantLabels = null,
-        IReadOnlyDictionary<string, LocationInitialStates>? variantInitialStates = null)
+        IReadOnlyDictionary<string, LocationInitialStates>? variantInitialStates = null,
+        FindItemDefinitionSet? findItems = null)
     {
+        this.findItems = findItems;
         this.factionSignatures = factionSignatures;
         this.factionProfiles = factionProfiles;
         this.placement = placement;
@@ -140,6 +143,8 @@ public sealed class WorldGenBridge
                 reactionProfileId: ResolveReactionProfileId(faction.Attitude, generated.Params.Seed, factionIds[faction.Id]),
                 signatureProfileId: signatureProfiles.TryGetValue(faction.Id, out var profileId) ? profileId : "unassigned"))
             .ToList();
+        // Find sites get their item now: which one and whose is campaign truth from the seed (core concept 4.4).
+        if (findItems != null) FindItemService.PlaceGenerated(world, factions, findItems, generated.Params.Seed);
         return new WorldGenerationBridgeResult(world, ToCore(generated.Base), factions);
     }
 
@@ -424,6 +429,7 @@ public sealed class WorldGenBridge
         "Gefahrenzone" => "hazard-site",
         "Landmarke" => "natural-phenomenon",
         "Grenzzeichen" => "territorial-marker",
+        "Fundort" => "investigation-site",
         _ => "natural-phenomenon"
     };
 

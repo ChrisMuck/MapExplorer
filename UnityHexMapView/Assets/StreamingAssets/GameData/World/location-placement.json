@@ -428,6 +428,57 @@
         }
       ],
       "stopWhenExhausted": true
+    },
+    {
+      "id": "placement-find-sites",
+      "archetype": "Fundort",
+      "count": {
+        "kind": "landDensity",
+        "factor": 0.8,
+        "min": 1,
+        "minPerFaction": 1
+      },
+      "candidates": "land",
+      "anchor": "point",
+      "score": [
+        {
+          "term": "remote",
+          "weight": 0.6
+        },
+        {
+          "term": "constant",
+          "weight": 0.4
+        }
+      ],
+      "variantRules": [
+        {
+          "when": "forest",
+          "variants": [
+            {
+              "name": "disturbed-earth"
+            },
+            {
+              "name": "collapsed-shelter"
+            }
+          ]
+        },
+        {
+          "when": "always",
+          "variants": [
+            {
+              "name": "collapsed-shelter"
+            },
+            {
+              "name": "rock-niche"
+            },
+            {
+              "name": "disturbed-earth"
+            }
+          ]
+        }
+      ],
+      "neutral": true,
+      "stopWhenExhausted": true
     }
   ],
   "settlements": {

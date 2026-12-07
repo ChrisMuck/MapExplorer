@@ -175,6 +175,14 @@
     {"id": "frag-open-faction-capital", "group": "opening", "appliesTo": {"variantIds": ["faction-capital"]}, "textId": "scene.fragment.open.faction-capital"},
     {"id": "frag-open-faction-town", "group": "opening", "appliesTo": {"variantIds": ["faction-town"]}, "textId": "scene.fragment.open.faction-town"},
     {"id": "frag-open-faction-village", "group": "opening", "appliesTo": {"variantIds": ["faction-village"]}, "textId": "scene.fragment.open.faction-village"},
-    {"id": "frag-open-fishing-village", "group": "opening", "appliesTo": {"variantIds": ["fishing-village"]}, "textId": "scene.fragment.open.fishing-village"}
+    {"id": "frag-open-fishing-village", "group": "opening", "appliesTo": {"variantIds": ["fishing-village"]}, "textId": "scene.fragment.open.fishing-village"},
+    {"id": "frag-open-collapsed-shelter", "group": "opening", "appliesTo": {"variantIds": ["collapsed-shelter"]}, "textId": "scene.fragment.open.collapsed-shelter"},
+    {"id": "frag-open-disturbed-earth", "group": "opening", "appliesTo": {"variantIds": ["disturbed-earth"]}, "textId": "scene.fragment.open.disturbed-earth"},
+    {"id": "frag-open-rock-niche", "group": "opening", "appliesTo": {"variantIds": ["rock-niche"]}, "textId": "scene.fragment.open.rock-niche"},
+    {"id": "frag-notice-collapsed-shelter-engineer", "group": "notice", "appliesTo": {"variantIds": ["collapsed-shelter"]}, "when": {"knownOperationalStatesAny": ["holds-item"], "rolePresentAny": ["Engineer"]}, "announcesActionId": "action-shore-up-and-recover", "textId": "scene.fragment.notice.collapsed-shelter.engineer"},
+    {"id": "frag-notice-collapsed-shelter-no-engineer", "group": "notice", "appliesTo": {"variantIds": ["collapsed-shelter"]}, "when": {"knownOperationalStatesAny": ["holds-item"], "roleAbsentAll": ["Engineer"]}, "textId": "scene.fragment.notice.collapsed-shelter.no-engineer"},
+    {"id": "frag-notice-disturbed-earth-scout", "group": "notice", "appliesTo": {"variantIds": ["disturbed-earth"]}, "when": {"knownOperationalStatesAny": ["holds-item"], "rolePresentAny": ["Scout"]}, "announcesActionId": "action-dig-up-earth", "textId": "scene.fragment.notice.disturbed-earth.scout"},
+    {"id": "frag-loc-find-site-op-emptied", "group": "operational-state", "appliesTo": {"variantIds": ["collapsed-shelter", "disturbed-earth", "rock-niche"]}, "when": {"knownOperationalStatesAny": ["emptied"]}, "textId": "scene.fragment.find-site.operational.emptied"},
+    {"id": "frag-loc-find-site-op-holds-item", "group": "operational-state", "appliesTo": {"variantIds": ["collapsed-shelter", "disturbed-earth", "rock-niche"]}, "when": {"knownOperationalStatesAny": ["holds-item"]}, "textId": "scene.fragment.find-site.operational.holds-item"}
   ]
 }

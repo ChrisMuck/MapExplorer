@@ -3,6 +3,8 @@ using Game.Core;
 
 public sealed class GeneratorVariantContentTests
 {
+    private static readonly string[] FindSites = { "collapsed-shelter", "disturbed-earth", "rock-niche" };
+
     private static readonly string[] AuthoredBefore =
     {
         "broken-bridge", "marked-grave", "abandoned-camp", "sealed-gate", "border-warning-sign", "restless-marsh", "wind-carved-peak", "first-contact",
@@ -27,8 +29,10 @@ public sealed class GeneratorVariantContentTests
         if (!condition) throw new InvalidOperationException(message);
     }
 
+    // Find sites hold one find item each (core concept 4.4) instead of field findings and evidence.
     private static IEnumerable<string> NewVariants(GameDataCatalog catalog) =>
-        catalog.Placement!.Groups.SelectMany(group => group.VariantRules).SelectMany(rule => rule.Variants).Distinct().Where(variant => !AuthoredBefore.Contains(variant));
+        catalog.Placement!.Groups.Where(group => group.Id != "placement-find-sites")
+            .SelectMany(group => group.VariantRules).SelectMany(rule => rule.Variants).Distinct().Where(variant => !AuthoredBefore.Contains(variant));
 
     private static void EveryGeneratorVariantHasFindingsAndEvidence()
     {
@@ -51,7 +55,7 @@ public sealed class GeneratorVariantContentTests
         var seen = new HashSet<string>();
         foreach (var location in GeneratedLocations(catalog))
         {
-            if (AuthoredBefore.Contains(location.VariantId!)) continue;
+            if ((AuthoredBefore.Contains(location.VariantId!) || FindSites.Contains(location.VariantId!))) continue;
             seen.Add(location.VariantId!);
             foreach (var table in catalog.Authoring.FindingTables.Values)
             {
@@ -70,7 +74,7 @@ public sealed class GeneratorVariantContentTests
     {
         var catalog = Catalog();
         var checkedLocations = 0;
-        foreach (var location in GeneratedLocations(catalog).Where(location => !AuthoredBefore.Contains(location.VariantId!)))
+        foreach (var location in GeneratedLocations(catalog).Where(location => !(AuthoredBefore.Contains(location.VariantId!) || FindSites.Contains(location.VariantId!))))
         {
             AssertTrue(location.EvidenceSeedIds.FirstOrDefault() == "evidence-site-" + location.VariantId, "Evidence seed of a '" + location.VariantId + "' location comes first");
             checkedLocations++;

@@ -133,6 +133,12 @@ public sealed class GameDataCatalog
         HazardDataLoader.DocumentType
     };
 
+    // Optional: without the document the world has no find items.
+    private static readonly HashSet<string> FindItemDocumentTypes = new(StringComparer.Ordinal)
+    {
+        FindItemDataLoader.DocumentType
+    };
+
     private static readonly HashSet<string> TutorialDocumentTypes = new(StringComparer.Ordinal)
     {
         "tutorial-campaign"
@@ -191,7 +197,8 @@ public sealed class GameDataCatalog
         WorldGenerationPresetCatalog worldGeneration,
         TutorialCampaignDefinition tutorial,
         IEnumerable<GameDataDocumentInfo> documents,
-        HazardDefinitionSet? hazards = null)
+        HazardDefinitionSet? hazards = null,
+        FindItemDefinitionSet? findItems = null)
     {
         RootPath = RequireText(rootPath, nameof(rootPath));
         UsesManifest = usesManifest;
@@ -229,6 +236,8 @@ public sealed class GameDataCatalog
         Hazards = hazards ?? HazardDefinitionSet.Empty;
         HazardTexts = new HazardTextResolver(textId => scenes.Texts.Resolve(textId));
         ScoutTexts = new ScoutTextResolver(textId => scenes.Texts.Resolve(textId));
+        FindItems = findItems ?? FindItemDefinitionSet.Empty;
+        FindItemTexts = new FindItemTextResolver(textId => scenes.Texts.ContainsInDefaultLocale(textId) ? scenes.Texts.Resolve(textId) : textId);
         this.documents = (documents ?? throw new ArgumentNullException(nameof(documents))).ToList();
     }
 
@@ -258,6 +267,11 @@ public sealed class GameDataCatalog
     public HazardDefinitionSet Hazards { get; }
     /// <summary>Localized hazard notices and warnings.</summary>
     public HazardTextResolver HazardTexts { get; }
+
+    /// <summary>Kinds of find items and the hand-placed ones of authored worlds (core concept 4.4).</summary>
+    public FindItemDefinitionSet FindItems { get; }
+
+    public FindItemTextResolver FindItemTexts { get; }
 
     /// <summary>Scout texts with name placeholders (missing scouts and their markers).</summary>
     public ScoutTextResolver ScoutTexts { get; }
@@ -305,6 +319,7 @@ public sealed class GameDataCatalog
         var placementDocuments = sources.Where(source => LocationPlacementDocumentTypes.Contains(source.DocumentType)).Select(source => source.Json).ToList();
         var tutorialDocuments = sources.Where(source => TutorialDocumentTypes.Contains(source.DocumentType)).Select(source => source.Json).ToList();
         var hazardDocuments = sources.Where(source => HazardDocumentTypes.Contains(source.DocumentType)).Select(source => source.Json).ToList();
+        var findItemDocuments = sources.Where(source => FindItemDocumentTypes.Contains(source.DocumentType)).Select(source => source.Json).ToList();
 
         var unsupported = sources
             .Where(source => !LocationDocumentTypes.Contains(source.DocumentType)
@@ -316,7 +331,8 @@ public sealed class GameDataCatalog
                 && !VisualDefinitionDocumentTypes.Contains(source.DocumentType)
                 && !LocationPlacementDocumentTypes.Contains(source.DocumentType)
                 && !TutorialDocumentTypes.Contains(source.DocumentType)
-                && !HazardDocumentTypes.Contains(source.DocumentType))
+                && !HazardDocumentTypes.Contains(source.DocumentType)
+                && !FindItemDocumentTypes.Contains(source.DocumentType))
             .Select(source => $"{source.RelativePath} ({source.DocumentType})")
             .ToList();
         if (unsupported.Count > 0)
@@ -348,6 +364,11 @@ public sealed class GameDataCatalog
             if (placement != null) LocationPlacementLoader.ValidateAgainstCatalog(placement, authoring, seed => crossSystem.Evidence.Find(seed) != null);
             var tutorial = TutorialCampaignDataLoader.LoadFromJson(tutorialDocuments, locations);
             var hazards = hazardDocuments.Count == 0 ? HazardDefinitionSet.Empty : HazardDataLoader.LoadFromJson(hazardDocuments, scenes.Texts.ContainsInDefaultLocale);
+            var findItems = findItemDocuments.Count == 0 ? FindItemDefinitionSet.Empty : FindItemDataLoader.LoadFromJson(findItemDocuments, scenes.Texts.ContainsInDefaultLocale);
+            if (findItemDocuments.Count > 0)
+            {
+                FindItemDataLoader.Validate(findItems, variantExists: variant => authoring.ScenarioProfiles.Values.Any(scenario => scenario.VariantId == variant));
+            }
             return new GameDataCatalog(
                 rootPath,
                 usesManifest,
@@ -362,7 +383,8 @@ public sealed class GameDataCatalog
                 worldGeneration,
                 tutorial,
                 sources.Select(source => new GameDataDocumentInfo(source.RelativePath, source.DocumentType, source.SchemaVersion)),
-                hazards);
+                hazards,
+                findItems);
         }
         catch (LocationDataException)
         {

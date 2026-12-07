@@ -197,6 +197,8 @@ public enum LocationEffectKind
     AddEvidence,
     AddFinding,
     RollFindingTable,
+    /// <summary>Recovers the find item lying at this find site (core concept 4.4).</summary>
+    RecoverFindItem,
     EstablishRelatedFactionContact,
     RaiseWorldTrigger,
     ScheduleConsequence

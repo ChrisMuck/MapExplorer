@@ -254,6 +254,7 @@
         "operational": { "initial": "dark", "values": ["dark", "lit", "ruined"] },
         "presence": { "initial": "unknown", "values": ["unknown", "watched", "abandoned"] }
       }
-    }
+    },
+    {"id": "state-find-site", "archetypeId": "investigation-site", "channels": {"interaction": {"initial": "untouched", "values": ["untouched", "inspected"]}, "operational": {"initial": "holds-item", "values": ["holds-item", "emptied"]}, "presence": {"initial": "abandoned", "values": ["abandoned", "watched"]}}}
   ]
 }

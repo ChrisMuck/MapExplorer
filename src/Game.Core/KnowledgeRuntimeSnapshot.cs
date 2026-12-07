@@ -9,7 +9,7 @@ namespace Game.Core
 /// <summary>Serialization-safe player knowledge. It contains no objective WorldState references.</summary>
 public sealed class KnowledgeRuntimeSnapshot
 {
-    public const int CurrentSchemaVersion = 4;
+    public const int CurrentSchemaVersion = 5;
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public List<TileKnowledgeRuntimeSnapshot> Tiles { get; set; } = new();
     public List<ScoutReportRuntimeSnapshot> ScoutReports { get; set; } = new();
@@ -22,6 +22,8 @@ public sealed class KnowledgeRuntimeSnapshot
     public List<KnownHazardRuntimeSnapshot> KnownHazards { get; set; } = new();
     /// <summary>Schema 4: markers for missing scouts.</summary>
     public List<KnownMissingScoutRuntimeSnapshot> KnownMissingScouts { get; set; } = new();
+    /// <summary>Schema 5: what is known about whom find items belong to.</summary>
+    public List<KnownItemOriginRuntimeSnapshot> KnownItemOrigins { get; set; } = new();
 
     public static KnowledgeRuntimeSnapshot Capture(KnowledgeState knowledge)
     {
@@ -41,7 +43,9 @@ public sealed class KnowledgeRuntimeSnapshot
             KnownHazards = knowledge.KnownHazards.OrderBy(item => item.HazardId, StringComparer.Ordinal)
                 .Select(KnownHazardRuntimeSnapshot.FromState).ToList(),
             KnownMissingScouts = knowledge.KnownMissingScouts.OrderBy(item => item.Id, StringComparer.Ordinal)
-                .Select(KnownMissingScoutRuntimeSnapshot.FromState).ToList()
+                .Select(KnownMissingScoutRuntimeSnapshot.FromState).ToList(),
+            KnownItemOrigins = knowledge.KnownItemOrigins.OrderBy(item => item.ItemId, StringComparer.Ordinal)
+                .Select(KnownItemOriginRuntimeSnapshot.FromState).ToList()
         };
     }
 
@@ -87,8 +91,31 @@ public sealed class KnowledgeRuntimeSnapshot
             if (knowledge.FindMissingScout(missing.Id) != null) throw new InvalidOperationException($"Missing scout '{missing.Id}' occurs more than once in saved knowledge.");
             knowledge.LearnMissingScout(missing.ToState());
         }
+        foreach (var origin in KnownItemOrigins ?? new())
+        {
+            if (knowledge.FindItemOrigin(origin.ItemId) != null) throw new InvalidOperationException($"Item origin '{origin.ItemId}' occurs more than once in saved knowledge.");
+            knowledge.LearnItemOrigin(origin.ToState());
+        }
         return knowledge;
     }
+}
+
+public sealed class KnownItemOriginRuntimeSnapshot
+{
+    public string ItemId { get; set; } = "";
+    public bool OwnerKnown { get; set; }
+    public string? OwnerFactionId { get; set; }
+    public List<string> NotFromFactionIds { get; set; } = new();
+
+    public static KnownItemOriginRuntimeSnapshot FromState(KnownItemOriginState state) => new()
+    {
+        ItemId = state.ItemId,
+        OwnerKnown = state.OwnerKnown,
+        OwnerFactionId = state.OwnerFactionId,
+        NotFromFactionIds = state.NotFromFactionIds.ToList()
+    };
+
+    public KnownItemOriginState ToState() => new(ItemId, OwnerKnown, OwnerFactionId, NotFromFactionIds);
 }
 
 public sealed class KnownMissingScoutRuntimeSnapshot

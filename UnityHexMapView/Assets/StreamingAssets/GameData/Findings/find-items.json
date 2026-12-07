@@ -1,0 +1,132 @@
+{
+  "documentType": "find-items",
+  "schemaVersion": 1,
+  "contentVersion": 1,
+  "originStudyDays": 1,
+  "items": [
+    {
+      "id": "find-item-carved-amulet",
+      "nameTextId": "find-item.carved-amulet.name",
+      "descriptionTextId": "find-item.carved-amulet.desc",
+      "ownership": "people",
+      "siteVariantIds": [
+        "collapsed-shelter",
+        "disturbed-earth",
+        "rock-niche"
+      ],
+      "trustOnReturn": 12,
+      "knowledgePoints": 5,
+      "analysisDays": 2
+    },
+    {
+      "id": "find-item-woven-sash",
+      "nameTextId": "find-item.woven-sash.name",
+      "descriptionTextId": "find-item.woven-sash.desc",
+      "ownership": "people",
+      "siteVariantIds": [
+        "collapsed-shelter",
+        "rock-niche"
+      ],
+      "trustOnReturn": 12,
+      "knowledgePoints": 4,
+      "analysisDays": 2
+    },
+    {
+      "id": "find-item-signal-horn",
+      "nameTextId": "find-item.signal-horn.name",
+      "descriptionTextId": "find-item.signal-horn.desc",
+      "ownership": "people",
+      "siteVariantIds": [
+        "collapsed-shelter",
+        "disturbed-earth"
+      ],
+      "trustOnReturn": 15,
+      "knowledgePoints": 6,
+      "analysisDays": 3
+    },
+    {
+      "id": "find-item-ancestor-staff",
+      "nameTextId": "find-item.ancestor-staff.name",
+      "descriptionTextId": "find-item.ancestor-staff.desc",
+      "ownership": "people",
+      "siteVariantIds": [
+        "disturbed-earth",
+        "rock-niche"
+      ],
+      "trustOnReturn": 18,
+      "knowledgePoints": 8,
+      "analysisDays": 3
+    },
+    {
+      "id": "find-item-sealed-pouch",
+      "nameTextId": "find-item.sealed-pouch.name",
+      "descriptionTextId": "find-item.sealed-pouch.desc",
+      "ownership": "either",
+      "siteVariantIds": [
+        "collapsed-shelter",
+        "disturbed-earth",
+        "rock-niche"
+      ],
+      "trustOnReturn": 10,
+      "knowledgePoints": 6,
+      "analysisDays": 2
+    },
+    {
+      "id": "find-item-old-compass",
+      "nameTextId": "find-item.old-compass.name",
+      "descriptionTextId": "find-item.old-compass.desc",
+      "ownership": "nobody",
+      "siteVariantIds": [
+        "collapsed-shelter",
+        "disturbed-earth",
+        "rock-niche"
+      ],
+      "trustOnReturn": 0,
+      "knowledgePoints": 6,
+      "analysisDays": 2
+    },
+    {
+      "id": "find-item-map-fragment",
+      "nameTextId": "find-item.map-fragment.name",
+      "descriptionTextId": "find-item.map-fragment.desc",
+      "ownership": "nobody",
+      "siteVariantIds": [
+        "collapsed-shelter",
+        "rock-niche"
+      ],
+      "trustOnReturn": 0,
+      "knowledgePoints": 8,
+      "analysisDays": 3
+    },
+    {
+      "id": "find-item-rusted-tools",
+      "nameTextId": "find-item.rusted-tools.name",
+      "descriptionTextId": "find-item.rusted-tools.desc",
+      "ownership": "nobody",
+      "siteVariantIds": [
+        "collapsed-shelter",
+        "disturbed-earth"
+      ],
+      "trustOnReturn": 0,
+      "knowledgePoints": 4,
+      "analysisDays": 1
+    }
+  ],
+  "authoredPlacements": [
+    {
+      "locationId": "tutorial-collapsed-shelter",
+      "itemId": "find-item-signal-horn",
+      "ownerFactionId": "border-wardens"
+    },
+    {
+      "locationId": "tutorial-disturbed-earth",
+      "itemId": "find-item-ancestor-staff",
+      "ownerFactionId": "hidden-ones"
+    },
+    {
+      "locationId": "tutorial-rock-niche",
+      "itemId": "find-item-carved-amulet",
+      "ownerFactionId": "coastal-people"
+    }
+  ]
+}

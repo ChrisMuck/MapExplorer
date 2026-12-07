@@ -330,6 +330,25 @@ Anzupassen:
 - Fundtabellen ziehen heute zufällig (`RollFindingTable`, deterministisch über die Welt). Für Fundorte
   legt künftig der Generator beim Erzeugen der Welt fest, was wo liegt.
 
+**Stand Schritt 6 (Branch `rebuild/fundorte`):** Owner-Entscheidungen vom 7. Dezember 2026.
+
+- Fundorte sind drei neue Varianten des Untersuchungsorts (eingestürzter Unterstand, unscheinbare
+  Stelle mit aufgewühlter Erde, Felsnische), kein neuer Archetyp. Der Generator setzt sie mit der
+  Gruppe `placement-find-sites` (mindestens einer pro Volk); die Brücke legt auf jeden Fundort ein
+  Fundstück und würfelt mit dem Startwert, welches und wem es gehört, jedes Volk mindestens eins.
+- Fundstück-Vorlagen liegen in `Findings/find-items.json` (`ownership`: people, nobody, either;
+  Fundort-Varianten, Vertrauen bei Rückgabe, Wissenspunkte, Auswertungstage). Sie nennen kein Volk.
+  Die erste Insel legt ihre drei Fundstücke von Hand (`authoredPlacements`), eins pro Volk.
+- Rollen: Ohne Ingenieurin kann man in den Unterstand kriechen, und dabei wird sicher jemand verletzt
+  (die Option sagt es vorher). Aufgewühlte Erde bemerkt nur eine Kundschafterin; ohne sie fehlt die
+  Option. Eine Gelehrte erkennt beim Bergen sofort, wem das Stück gehört.
+- Vorzeigen im Gespräch sagt, ob es diesem Volk gehört; Zurückgeben bringt Vertrauen (ein Stück hebt
+  „fremd“ auf „geduldet“). In der Basis liegt es in der **Fundkammer**: dem Archiv übergeben
+  (Basistage, dann Wissenspunkte, Stück weg), Herkunft bestimmen lassen (Basistage, Stück bleibt) oder
+  auf die nächste Expedition mitnehmen. Geht die Expedition verloren, ist es verloren.
+- Tausch gegen Vorräte kommt später, wenn die Folgenfrage (Abschnitt 22 im Kernkonzept) entschieden ist.
+- Die Fundtabellen der übrigen Untersuchungsorte bleiben vorerst unverändert.
+
 ### 3.10 Verzögerte Folgen: passt
 
 Welt-Auslöser, geplante Folgen und Weltphasen-Effekte sind genau der Mechanismus für „die Welt

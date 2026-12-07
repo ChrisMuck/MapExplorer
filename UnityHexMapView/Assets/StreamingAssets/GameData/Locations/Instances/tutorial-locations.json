@@ -70,6 +70,75 @@
       "modifierIds": ["modifier-sealed", "modifier-guarded"],
       "contentProfileId": "content-sealed-gate",
       "initialState": { "interaction": "untouched", "operational": "sealed", "presence": "unknown" }
+    },
+    {
+      "id": "tutorial-collapsed-shelter",
+      "nameTextId": "location.instance.tutorial-collapsed-shelter.name",
+      "locationKind": "Ruin",
+      "archetypeId": "investigation-site",
+      "variantId": "collapsed-shelter",
+      "anchor": {
+        "kind": "Point",
+        "hexes": [
+          [
+            10,
+            17
+          ]
+        ]
+      },
+      "modifierIds": [],
+      "contentProfileId": "content-collapsed-shelter",
+      "initialState": {
+        "interaction": "untouched",
+        "operational": "holds-item",
+        "presence": "abandoned"
+      }
+    },
+    {
+      "id": "tutorial-disturbed-earth",
+      "nameTextId": "location.instance.tutorial-disturbed-earth.name",
+      "locationKind": "Ruin",
+      "archetypeId": "investigation-site",
+      "variantId": "disturbed-earth",
+      "anchor": {
+        "kind": "Point",
+        "hexes": [
+          [
+            20,
+            14
+          ]
+        ]
+      },
+      "modifierIds": [],
+      "contentProfileId": "content-disturbed-earth",
+      "initialState": {
+        "interaction": "untouched",
+        "operational": "holds-item",
+        "presence": "abandoned"
+      }
+    },
+    {
+      "id": "tutorial-rock-niche",
+      "nameTextId": "location.instance.tutorial-rock-niche.name",
+      "locationKind": "Ruin",
+      "archetypeId": "investigation-site",
+      "variantId": "rock-niche",
+      "anchor": {
+        "kind": "Point",
+        "hexes": [
+          [
+            22,
+            12
+          ]
+        ]
+      },
+      "modifierIds": [],
+      "contentProfileId": "content-rock-niche",
+      "initialState": {
+        "interaction": "untouched",
+        "operational": "holds-item",
+        "presence": "abandoned"
+      }
     }
   ]
 }

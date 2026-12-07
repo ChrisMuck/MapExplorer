@@ -1024,6 +1024,9 @@
       "findingPoolIds": [],
       "consequencePoolIds": [],
       "connectionTags": ["settlement", "watched-route"]
-    }
+    },
+    {"id": "scenario-collapsed-shelter", "archetypeId": "investigation-site", "variantId": "collapsed-shelter", "stateProfileId": "state-find-site", "contentProfileId": "content-collapsed-shelter", "worldgen": {"anchorKinds": ["Point"], "terrainTagsAny": [], "initialModifierPoolIds": [], "claimEligibility": "never"}, "actionSet": {"sharedActionIds": ["action-mark", "action-leave"], "initialAdditionalActionIds": ["action-shore-up-and-recover", "action-dig-out-unsecured"], "maximumVisibleAdditionalActions": 3, "contextActionRules": [], "stateActionRules": []}, "evidencePoolIds": [], "findingPoolIds": [], "consequencePoolIds": [], "connectionTags": ["find-site"]},
+    {"id": "scenario-disturbed-earth", "archetypeId": "investigation-site", "variantId": "disturbed-earth", "stateProfileId": "state-find-site", "contentProfileId": "content-disturbed-earth", "worldgen": {"anchorKinds": ["Point"], "terrainTagsAny": [], "initialModifierPoolIds": [], "claimEligibility": "never"}, "actionSet": {"sharedActionIds": ["action-mark", "action-leave"], "initialAdditionalActionIds": ["action-dig-up-earth"], "maximumVisibleAdditionalActions": 3, "contextActionRules": [], "stateActionRules": []}, "evidencePoolIds": [], "findingPoolIds": [], "consequencePoolIds": [], "connectionTags": ["find-site"]},
+    {"id": "scenario-rock-niche", "archetypeId": "investigation-site", "variantId": "rock-niche", "stateProfileId": "state-find-site", "contentProfileId": "content-rock-niche", "worldgen": {"anchorKinds": ["Point"], "terrainTagsAny": [], "initialModifierPoolIds": [], "claimEligibility": "never"}, "actionSet": {"sharedActionIds": ["action-mark", "action-leave"], "initialAdditionalActionIds": ["action-take-find"], "maximumVisibleAdditionalActions": 3, "contextActionRules": [], "stateActionRules": []}, "evidencePoolIds": [], "findingPoolIds": [], "consequencePoolIds": [], "connectionTags": ["find-site"]}
   ]
 }

@@ -216,6 +216,14 @@ der Felswand …) und ein Fundstück.
   tauschen Fundstücke auch gegen Vorräte.
 - Mindestens ein Fundstück pro Fraktion pro Durchlauf, damit Rückgaben als Weg zu jeder Fraktion
   möglich sind.
+- **Entschieden am 7. Dezember 2026:** Wem ein Fundstück gehört, würfelt der Generator mit dem
+  Startwert aus; die Vorlagen nennen kein Volk. Fehlt die Rolle zum Sichern, ist die Folge sicher und
+  vorher genannt (wer ohne Stützen in den Unterstand kriecht, verletzt sich); fehlt die Rolle zum
+  Bemerken, fehlt die Möglichkeit ganz. **Vorzeigen** sagt, ob es dem Volk gehört.
+- Zurückgebrachte Fundstücke liegen in der **Fundkammer** der Basis. Von dort gehen sie ans Archiv
+  (Auswertung über Basistage, dann Wissenspunkte; das Stück ist weg), werden nur auf ihre Herkunft
+  untersucht (Basistage, das Stück bleibt) oder kommen auf die nächste Expedition mit, um sie
+  zurückzugeben. Was eine verlorene Expedition trug, ist verloren.
 
 ## 5. Einwohner und Ruf
 
@@ -367,6 +375,8 @@ Aufbauspiel und keine Wirtschaft.
 - **Tragkraft:** 1 Vorrat pro Person, 4 pro Träger. Spezialisten statt Träger heißt weniger Tage
   unterwegs.
 - **Vorräte und Medizin auffüllen.**
+- **Fundkammer:** zurückgebrachte Fundstücke warten hier auf Archiv, Herkunftsbestimmung oder die
+  nächste Expedition (Abschnitt 4.4).
 - **Funde auswerten:** kostet Basistage, nie Wissenspunkte. Die Auswertungsliste beginnt leer und füllt
   sich nur mit echten Funden. Ergebnisse liefern oft neue Spuren oder Schlüssel.
 - **Verletzte pflegen** kostet Zeit; bis dahin können sie nicht mit.

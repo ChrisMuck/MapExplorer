@@ -19,7 +19,7 @@ namespace WorldGen
 
     public enum PlacementCountKind
     {
-        /// <summary>land cells / 350 x Factor x location density, at least Min.</summary>
+        /// <summary>land cells / 350 x Factor x location density, at least Min and at least MinPerFaction per faction.</summary>
         LandDensity,
         /// <summary>Base plus Add for every step whose land size is reached.</summary>
         Steps,
@@ -49,6 +49,8 @@ namespace WorldGen
         public int Max { get; set; }
         public int Base { get; set; }
         public int ExtraWithTaboo { get; set; }
+        /// <summary>LandDensity: at least this many locations per faction (find sites need one item per faction).</summary>
+        public int MinPerFaction { get; set; }
         public List<PlacementStep> Steps { get; set; } = new List<PlacementStep>();
     }
 
@@ -295,6 +297,21 @@ namespace WorldGen
                         Score = { new PlacementScoreTerm(PlacementTerm.Constant, 1) },
                         StopWhenExhausted = true,
                         VariantRules = { new PlacementVariantRule(PlacementCondition.Always, "border-stones", "border-warning-sign", "skull-marks", "wind-ribbons") }
+                    },
+                    new PlacementGroup
+                    {
+                        // Find sites (core concept 4.4): each holds one find item; the bridge decides which and whose.
+                        Id = "placement-find-sites",
+                        Archetype = "Fundort",
+                        Count = new PlacementCount { Kind = PlacementCountKind.LandDensity, Factor = 0.8, Min = 1, MinPerFaction = 1 },
+                        Score = { new PlacementScoreTerm(PlacementTerm.Remote, 0.6), new PlacementScoreTerm(PlacementTerm.Constant, 0.4) },
+                        Neutral = true,
+                        StopWhenExhausted = true,
+                        VariantRules =
+                        {
+                            new PlacementVariantRule(PlacementCondition.Forest, "disturbed-earth", "collapsed-shelter"),
+                            new PlacementVariantRule(PlacementCondition.Always, "collapsed-shelter", "rock-niche", "disturbed-earth")
+                        }
                     }
                 }
             };
